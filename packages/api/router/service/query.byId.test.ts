@@ -43,8 +43,10 @@ describe('service.byId - redacts reviewer location per their own field-visibilit
  * Regression: the service's own published/deleted status was never checked - every nested relation (phones,
  * emails, locations) filtered on visibility, but the service record itself didn't, so an unpublished or
  * soft-deleted service's full details were fetchable by anyone who had its id. The service's own flags being
- * published was also enough to pass the old check even when its parent organization is unpublished or deleted
- * - a hidden org's service still leaked in full.
+ * published was also enough to pass the old check even when its parent organization is unpublished or
+ * deleted
+ *
+ * - A hidden org's service still leaked in full.
  */
 describe('service.byId - only returns a published, non-deleted service with a published, non-deleted org', () => {
 	it('includes published/deleted and an organization filter in the where clause', async () => {
