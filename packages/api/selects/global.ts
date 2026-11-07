@@ -197,6 +197,16 @@ export const globalWhere = {
 			deleted: false,
 		} as const
 	},
+	isPublicWithOrg() {
+		return {
+			published: true,
+			deleted: false,
+			organization: {
+				published: true,
+				deleted: false,
+			},
+		} as const
+	},
 	attributesByTag(tags: string[]): Prisma.AttributeWhereInput {
 		return {
 			active: true,

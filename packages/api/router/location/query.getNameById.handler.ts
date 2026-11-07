@@ -1,4 +1,5 @@
 import { prisma } from '@weareinreach/db'
+import { globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
 import { type TGetNameByIdSchema } from './query.getNameById.schema'
@@ -11,7 +12,7 @@ const getNameById = async ({ input, ctx }: TRPCHandlerParams<TGetNameByIdSchema>
 		ctx.session?.user?.permissions.some((p) => DATA_PORTAL_PERMISSIONS.includes(p))
 	)
 	const result = await prisma.orgLocation.findUniqueOrThrow({
-		where: { id: input, ...(callerHasDataPortalAccess ? {} : { published: true, deleted: false }) },
+		where: { id: input, ...(callerHasDataPortalAccess ? {} : globalWhere.isPublicWithOrg()) },
 		select: { name: true },
 	})
 	return result

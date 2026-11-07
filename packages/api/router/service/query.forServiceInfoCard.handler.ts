@@ -14,13 +14,16 @@ const forServiceInfoCard = async ({ input, ctx }: TRPCHandlerParams<TForServiceI
 		isEditMode && ctx.session?.user?.permissions.some((p) => DATA_PORTAL_PERMISSIONS.includes(p))
 	)
 	const recordVisiblity = { ...(!canSeeAll && globalWhere.isPublic()) }
+	// Separate from recordVisiblity: when reached via a location id, the location's own flags aren't enough -
+	// its parent organization must also be checked, or a hidden org's location can still surface its services.
+	const locationVisiblity = { ...(!canSeeAll && globalWhere.isPublicWithOrg()) }
 
 	const result = await prisma.orgService.findMany({
 		where: {
 			...recordVisiblity,
 			...(isIdFor('organization', parentId)
 				? { organization: { id: parentId, ...recordVisiblity } }
-				: { locations: { some: { location: { id: parentId, ...recordVisiblity } } } }),
+				: { locations: { some: { location: { id: parentId, ...locationVisiblity } } } }),
 			...(remoteOnly
 				? { attributes: { some: { attribute: { active: true, tag: 'offers-remote-services' } } } }
 				: {}),

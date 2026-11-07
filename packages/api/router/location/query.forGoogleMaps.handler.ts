@@ -33,7 +33,7 @@ const forGoogleMaps = async ({ input, ctx }: TRPCHandlerParams<TForGoogleMapsSch
 		)
 		const result = await prisma.orgLocation.findMany({
 			where: {
-				...(!canSeeAll && globalWhere.isPublic()),
+				...(!canSeeAll && globalWhere.isPublicWithOrg()),
 				id: { in: locationIds },
 				AND: [
 					{ latitude: { not: 0 } },

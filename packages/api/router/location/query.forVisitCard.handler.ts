@@ -10,7 +10,7 @@ const forVisitCard = async ({ input }: TRPCHandlerParams<TForVisitCardSchema>) =
 	try {
 		const result = await prisma.orgLocation.findUnique({
 			where: {
-				...globalWhere.isPublic(),
+				...globalWhere.isPublicWithOrg(),
 				id: input,
 			},
 			select: {

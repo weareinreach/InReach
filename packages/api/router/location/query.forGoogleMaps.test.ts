@@ -51,5 +51,25 @@ describe('forGoogleMaps - isEditMode only bypasses visibility for Data Portal st
 
 		const call = findManyMock.mock.calls.at(-1)?.[0]
 		expect(call?.where).not.toHaveProperty('published')
+		expect(call?.where).not.toHaveProperty('organization')
+	})
+})
+
+/**
+ * Regression: a location's own published/deleted status was enough to pass the old check even when its parent
+ * organization is unpublished or deleted.
+ */
+describe('forGoogleMaps - also requires the parent organization to be published and non-deleted', () => {
+	it('includes an organization filter for an anonymous caller', async () => {
+		await forGoogleMaps({
+			ctx: { session: null },
+			input: { locationIds: ['oloc_test'], isEditMode: false },
+		} as never)
+
+		expect(findManyMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({ organization: { published: true, deleted: false } }),
+			})
+		)
 	})
 })

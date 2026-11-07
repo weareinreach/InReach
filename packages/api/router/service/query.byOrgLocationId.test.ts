@@ -65,10 +65,32 @@ describe('service.byOrgLocationId - visibility', () => {
 				where: expect.objectContaining({
 					published: true,
 					deleted: false,
-					locations: { some: { orgLocationId: 'oloc_test', location: { published: true, deleted: false } } },
+					locations: {
+						some: {
+							orgLocationId: 'oloc_test',
+							location: {
+								published: true,
+								deleted: false,
+								organization: { published: true, deleted: false },
+							},
+						},
+					},
 				}),
 			})
 		)
+	})
+
+	/**
+	 * Regression: the location's own flags were enough to pass the old check even when its parent organization
+	 * is unpublished or deleted - a hidden org's location still surfaced its services here.
+	 */
+	it("also requires the location's parent organization to be published and non-deleted", async () => {
+		await byOrgLocationId({ input: { orgLocationId: 'oloc_test' } } as never)
+
+		const call = findManyMock.mock.calls.at(-1)?.[0] as {
+			where: { locations: { some: { location: { organization: unknown } } } }
+		}
+		expect(call.where.locations.some.location.organization).toEqual({ published: true, deleted: false })
 	})
 })
 

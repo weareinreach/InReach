@@ -87,7 +87,42 @@ describe('service.byId - only returns a published, non-deleted service', () => {
 
 		expect(findUniqueOrThrowMock).toHaveBeenCalledWith(
 			expect.objectContaining({
-				where: { id: 'osvc_test', published: true, deleted: false },
+				where: {
+					id: 'osvc_test',
+					published: true,
+					deleted: false,
+					organization: { published: true, deleted: false },
+				},
+			})
+		)
+	})
+})
+
+/**
+ * Regression: the service's own published/deleted status being true was enough to pass the old check even
+ * when its parent organization is unpublished or deleted - a hidden org's service still leaked in full.
+ */
+describe('service.byId - also requires the parent organization to be published and non-deleted', () => {
+	it('includes an organization filter in the where clause', async () => {
+		findUniqueOrThrowMock.mockResolvedValue({
+			id: 'osvc_test',
+			serviceName: null,
+			services: [],
+			serviceAreas: [],
+			hours: [],
+			reviews: [],
+			attributes: [],
+			phones: [],
+			emails: [],
+			locations: [],
+			description: null,
+		} as never)
+
+		await byId({ input: { id: 'osvc_test' } } as never)
+
+		expect(findUniqueOrThrowMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({ organization: { published: true, deleted: false } }),
 			})
 		)
 	})
