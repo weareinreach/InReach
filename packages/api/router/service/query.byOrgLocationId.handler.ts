@@ -13,7 +13,7 @@ const byOrgLocationId = async ({ input }: TRPCHandlerParams<TByOrgLocationIdSche
 		// linked to (not just the requested one) with no check that THOSE were visible either.
 		where: {
 			...globalWhere.isPublic(),
-			locations: { some: { ...input, location: globalWhere.isPublic() } },
+			locations: { some: { ...input, location: globalWhere.isPublicWithOrg() } },
 		},
 		select: {
 			serviceName: globalSelect.freeText(),

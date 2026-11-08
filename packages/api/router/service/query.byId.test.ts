@@ -1,36 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { hiddenLocationReview } from './hiddenLocationReview.fixture'
+
 vi.mock('@weareinreach/db', () => ({ prisma: { orgService: { findUniqueOrThrow: vi.fn() } } }))
 
 const { prisma } = await import('@weareinreach/db')
 const { default: byId } = await import('./query.byId.handler')
 
 const findUniqueOrThrowMock = vi.mocked(prisma.orgService.findUniqueOrThrow)
-
-const hiddenLocationReview = {
-	id: 'orvw_test',
-	rating: 5,
-	reviewText: 'Helpful',
-	user: {
-		name: 'Jane Doe',
-		image: 'https://example.org/jane.png',
-		fieldVisibility: {
-			name: true,
-			image: true,
-			currentCity: false,
-			currentGovDist: false,
-			currentCountry: false,
-		},
-		permissions: [],
-	},
-	language: null,
-	langConfidence: null,
-	translatedText: [],
-	lcrCity: 'Springfield',
-	lcrGovDist: { tsKey: 'gov.il', tsNs: 'gov-dist' },
-	lcrCountry: { tsNs: 'country', tsKey: 'country.us' },
-	createdAt: new Date('2026-01-01'),
-}
 
 /**
  * Regression: this nested reviews block used to select lcrCity/lcrGovDist/lcrCountry directly with no
@@ -65,10 +42,14 @@ describe('service.byId - redacts reviewer location per their own field-visibilit
 /**
  * Regression: the service's own published/deleted status was never checked - every nested relation (phones,
  * emails, locations) filtered on visibility, but the service record itself didn't, so an unpublished or
- * soft-deleted service's full details were fetchable by anyone who had its id.
+ * soft-deleted service's full details were fetchable by anyone who had its id. The service's own flags being
+ * published was also enough to pass the old check even when its parent organization is unpublished or
+ * deleted
+ *
+ * - A hidden org's service still leaked in full.
  */
-describe('service.byId - only returns a published, non-deleted service', () => {
-	it('includes published/deleted in the where clause', async () => {
+describe('service.byId - only returns a published, non-deleted service with a published, non-deleted org', () => {
+	it('includes published/deleted and an organization filter in the where clause', async () => {
 		findUniqueOrThrowMock.mockResolvedValue({
 			id: 'osvc_test',
 			serviceName: null,
@@ -87,7 +68,12 @@ describe('service.byId - only returns a published, non-deleted service', () => {
 
 		expect(findUniqueOrThrowMock).toHaveBeenCalledWith(
 			expect.objectContaining({
-				where: { id: 'osvc_test', published: true, deleted: false },
+				where: {
+					id: 'osvc_test',
+					published: true,
+					deleted: false,
+					organization: { published: true, deleted: false },
+				},
 			})
 		)
 	})

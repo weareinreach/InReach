@@ -1,29 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-const hiddenLocationReview = {
-	id: 'orvw_test',
-	rating: 5,
-	reviewText: 'Helpful',
-	user: {
-		name: 'Jane Doe',
-		image: 'https://example.org/jane.png',
-		fieldVisibility: {
-			name: true,
-			image: true,
-			currentCity: false,
-			currentGovDist: false,
-			currentCountry: false,
-		},
-		permissions: [],
-	},
-	language: null,
-	langConfidence: null,
-	translatedText: [],
-	lcrCity: 'Springfield',
-	lcrGovDist: { tsKey: 'gov.il', tsNs: 'gov-dist' },
-	lcrCountry: { tsNs: 'country', tsKey: 'country.us' },
-	createdAt: new Date('2026-01-01'),
-}
+import { hiddenLocationReview } from './hiddenLocationReview.fixture'
 
 vi.mock('@weareinreach/db', () => ({
 	prisma: {
@@ -65,10 +42,32 @@ describe('service.byOrgLocationId - visibility', () => {
 				where: expect.objectContaining({
 					published: true,
 					deleted: false,
-					locations: { some: { orgLocationId: 'oloc_test', location: { published: true, deleted: false } } },
+					locations: {
+						some: {
+							orgLocationId: 'oloc_test',
+							location: {
+								published: true,
+								deleted: false,
+								organization: { published: true, deleted: false },
+							},
+						},
+					},
 				}),
 			})
 		)
+	})
+
+	/**
+	 * Regression: the location's own flags were enough to pass the old check even when its parent organization
+	 * is unpublished or deleted - a hidden org's location still surfaced its services here.
+	 */
+	it("also requires the location's parent organization to be published and non-deleted", async () => {
+		await byOrgLocationId({ input: { orgLocationId: 'oloc_test' } } as never)
+
+		const call = findManyMock.mock.calls.at(-1)?.[0] as {
+			where: { locations: { some: { location: { organization: unknown } } } }
+		}
+		expect(call.where.locations.some.location.organization).toEqual({ published: true, deleted: false })
 	})
 })
 

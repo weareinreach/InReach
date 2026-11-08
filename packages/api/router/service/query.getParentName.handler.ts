@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server'
 
 import { prisma } from '@weareinreach/db'
+import { globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
 import { type TGetParentNameSchema } from './query.getParentName.schema'
@@ -13,18 +14,20 @@ const getParentName = ({ input, ctx }: TRPCHandlerParams<TGetParentNameSchema>) 
 	const callerHasDataPortalAccess = Boolean(
 		ctx.session?.user?.permissions.some((p) => DATA_PORTAL_PERMISSIONS.includes(p))
 	)
-	const visible = callerHasDataPortalAccess ? {} : { published: true, deleted: false }
+	const orgVisible = callerHasDataPortalAccess ? {} : globalWhere.isPublic()
+	// A location's own flags aren't enough here either - its parent organization must be checked too.
+	const locationVisible = callerHasDataPortalAccess ? {} : globalWhere.isPublicWithOrg()
 
 	switch (true) {
 		case Boolean(slug): {
 			return prisma.organization.findUniqueOrThrow({
-				where: { slug, ...visible },
+				where: { slug, ...orgVisible },
 				select: { name: true },
 			})
 		}
 		case Boolean(orgLocationId): {
 			return prisma.orgLocation.findUniqueOrThrow({
-				where: { id: orgLocationId, ...visible },
+				where: { id: orgLocationId, ...locationVisible },
 				select: { name: true },
 			})
 		}

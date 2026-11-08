@@ -12,6 +12,8 @@ const getByOrgId = async ({ ctx, input }: TRPCHandlerParams<TGetByOrgIdSchema>) 
 		where: {
 			organization: {
 				id: input.orgId,
+				published: true,
+				deleted: false,
 			},
 			...globalWhere.isPublic(),
 		},

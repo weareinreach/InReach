@@ -30,7 +30,28 @@ describe('getParentName - visibility', () => {
 		await getParentName({ ctx: { session: null }, input: { orgLocationId: 'oloc_test' } } as never)
 
 		expect(locationFindMock).toHaveBeenCalledWith(
-			expect.objectContaining({ where: { id: 'oloc_test', published: true, deleted: false } })
+			expect.objectContaining({
+				where: {
+					id: 'oloc_test',
+					published: true,
+					deleted: false,
+					organization: { published: true, deleted: false },
+				},
+			})
+		)
+	})
+
+	/**
+	 * Regression: the location's own flags were enough to pass the old check even when its parent organization
+	 * is unpublished or deleted.
+	 */
+	it('also requires the location branch to check the parent organization', async () => {
+		await getParentName({ ctx: { session: null }, input: { orgLocationId: 'oloc_test' } } as never)
+
+		expect(locationFindMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({ organization: { published: true, deleted: false } }),
+			})
 		)
 	})
 
@@ -41,5 +62,14 @@ describe('getParentName - visibility', () => {
 		} as never)
 
 		expect(orgFindMock).toHaveBeenCalledWith(expect.objectContaining({ where: { slug: 'test-org' } }))
+	})
+
+	it('does not filter the location branch for a staff caller with Data Portal access', async () => {
+		await getParentName({
+			ctx: { session: { user: { permissions: ['dataPortalManager'] } } },
+			input: { orgLocationId: 'oloc_test' },
+		} as never)
+
+		expect(locationFindMock).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'oloc_test' } }))
 	})
 })

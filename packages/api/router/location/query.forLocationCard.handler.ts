@@ -21,7 +21,7 @@ const forLocationCard = async ({ input, ctx }: TRPCHandlerParams<TForLocationCar
 		const result = await prisma.orgLocation.findUniqueOrThrow({
 			where: {
 				id,
-				...(!canSeeAll && globalWhere.isPublic()),
+				...(!canSeeAll && globalWhere.isPublicWithOrg()),
 			},
 			select: {
 				id: true,
