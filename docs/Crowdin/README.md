@@ -193,3 +193,43 @@ The keys in `packages/crowdin/constants.ts`'s `branches` object (`main`, `dev`, 
 1. **No location-scoped (`oloc_`) translation keys exist yet.** `OrgLocation` create/update handlers don't create any `TranslationKey` rows today — there's no existing free-text field on a location that's synced to Crowdin. If/when one is added, its key format will need to be designed from scratch (there's no existing precedent to match), but both the real-time path (`buildContextUrl`) and the context-backfill script already know how to build the right URL for it once the `oloc_<id>` segment appears in a key.
 2. **Exhaustiveness of write paths.** Re-verified 2026-10-30 by searching for every caller of `addSingleKey`/`addMultipleKeys`/`updateSingleKey`/`updateMultipleKeys`/`upsertSingleKey`/`addSingleKeyFromNestedFreetextCreate`/`syncDatabaseStringIfChanged` directly (broader than the previous `tsKey.create` pattern search, which is how `service/mutation.duplicate.handler.ts` and `bulkSearchReplace/mutation.replaceText.handler.ts` were found missing from §1's table and added). Believed complete as of this date, but should be re-verified again if this doc is revisited, since new mutations could introduce additional call sites without following the existing convention.
 3. **`upsertMany` handlers (orgEmail, and any future ones) don't pass a location ID** even when the record is linked to one or more locations, since the relation is many-to-many and there's no single unambiguous choice. These fall back to the org-level URL. Not incorrect, just less specific than it could be.
+
+---
+
+## Pending work: hide/delete-by-publish-status (not yet built)
+
+Staff proposed using Crowdin's `isHidden` flag (confirmed available in `@crowdin/crowdin-api-client`, settable on create or via PATCH `/isHidden`) to hide strings for unpublished orgs/locations/services, delete strings for orgs marked Deleted or Unaffirming/Unresponsive (delete already has a primitive, `removeSingleKey`), and gate new real-time syncs on publish status going forward. Staff approved the concept; the design below reflects decisions made 2026-11-07, but no code has been written yet.
+
+### Visibility rule (decided)
+
+- `Organization` has `published`/`deleted` booleans plus an `unpublishedReason` enum (`NEW`, `IN_PROGRESS`, `WAITING`, `INACTIVE`, `UNAFFIRMING`, `UNRESPONSIVE` — schema.prisma:2265-2272; no reason value for deletion, which is tracked purely via the separate `deleted` boolean).
+- `OrgLocation` and `OrgService` each have only a flat `published`/`deleted` boolean pair — no reason taxonomy, confirmed by a code comment at `EditModeBarPublish.schema.ts:6-9`.
+- Decided rule, since there's no reason taxonomy at the child level: org unpublished → cascade-hide every child location/service's strings regardless of the child's own flag. Org published → each location/service's own `published`/`deleted` governs its own strings. Combined: a string is **deleted** if `child.deleted OR organization.deleted`; otherwise **hidden** if `!organization.published OR !child.published`.
+- `OrgService.organizationId` is nullable — a service with no organization should be treated as hidden by default (no org to be published).
+
+### No DB-level cascade exists, and none should be added
+
+Confirmed via `packages/api/router/component/mutation.EditModeBarPublish.handler.ts` and `.EditModeBarDelete.handler.ts`: toggling `Organization.published`/`deleted` never touches child `OrgLocation`/`OrgService` rows — each of the three models is an independently-toggled flag with no app-level cascade today. A second bypass path, `quicklink/mutation.updateServiceLocationData.handler.ts`, flips `OrgLocation.published` directly without going through `EditModeBarPublish` at all.
+
+A literal write-time cascade (setting `child.published = false` whenever the parent unpublishes) was considered and rejected: it's destructive, since re-publishing the org would need to know the child's own flag value from _before_ the org-driven override, which a direct overwrite throws away. The visibility rule above must be computed at read time (join to the parent, AND the two flags) rather than written to the child row.
+
+### Outstanding before implementation
+
+1. Decide the single shared chokepoint for the Crowdin-visibility call — likely a function invoked from all three `EditModeBarPublish` branches, all three `EditModeBarDelete` branches, and `updateServiceLocationData`, rather than duplicated per call site.
+2. The org-level branches of that chokepoint need to re-evaluate (and re-sync) _all_ of that org's locations'/services' Crowdin strings when the org's own flag flips, since nothing else will trigger that re-evaluation.
+3. One-time historical backfill once the live logic ships — nothing has applied this rule retroactively.
+4. Stale `crowdinId` after a delete-then-recreate scenario still has no defined fallback.
+5. See the broader visibility-enforcement gap below — it should land before or alongside this work, since the same "join to parent, AND the flags" logic is needed by both.
+
+---
+
+## Related, non-Crowdin finding: public read-path visibility gap (2026-11-07)
+
+While scoping the hide/delete work above, we checked whether the rest of the app already enforces "org published AND child published" wherever it serves `OrgLocation`/`OrgService` data publicly — since Crowdin's planned logic needs the same join, and reusing an existing invariant is better than inventing a parallel one. It does not exist consistently:
+
+- **Correct (checks both levels):** search (`query.searchDistanceV1/V2/V3.handler.ts`, explicit `AND loc.published AND org.published AND NOT loc.deleted AND NOT org.deleted`; `org.ts:456-460` has a comment noting this was a deliberate fix for a prior leak), and the public org page loader (`query.getBySlug.handler.ts`, `query.forOrgPage.handler.ts` — org-level enforced by the outer query, child-level by the nested `where`).
+- **Missing (child-only, no parent check):** the entire public `location.*` router — `getById`, `getByOrgId`, `getNameById`, `forLocationCard`, `forVisitCard`, `forGoogleMaps`, `forLocationPage`, `getAlerts` — and most public `service.*` endpoints — `byId`, `byOrgLocationId`, `forServiceModal`, `getParentName` (location branch). `forServiceInfoCard` is inconsistent: checks the org when called with an org id, skips it when called with a location id.
+
+Practical effect: calling these endpoints directly with a known location/service id can return full details for a record whose own flags say published even though its parent Organization is unpublished or soft-deleted. The org page itself composes correctly (so normal browsing hides the gap), but the endpoints don't enforce it themselves. This is a data-exposure issue independent of translations — tracked here because it was found during Crowdin scoping.
+
+**Fixed in [PR #2159](https://github.com/weareinreach/InReach/pull/2159)**, via a shared `globalWhere.isPublicWithOrg()` helper (`packages/api/selects/global.ts`) applied to all 13 affected call sites (the 12 above, plus `forServiceInfoCard`'s inconsistent location-id branch). The Crowdin cascade logic above can reuse the same helper/pattern instead of duplicating the join.

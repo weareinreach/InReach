@@ -43,7 +43,12 @@ describe('location.getAlerts', () => {
 		expect(findManyMock).toHaveBeenCalledWith(
 			expect.objectContaining({
 				where: {
-					location: { id: 'oloc_1', published: true, deleted: false },
+					location: {
+						id: 'oloc_1',
+						published: true,
+						deleted: false,
+						organization: { published: true, deleted: false },
+					},
 					attribute: { active: true, categories: { some: { category: { active: true, tag: 'alerts' } } } },
 					active: true,
 				},
@@ -64,6 +69,24 @@ describe('location.getAlerts', () => {
 			expect.objectContaining({
 				where: expect.objectContaining({
 					location: expect.objectContaining({ published: true, deleted: false }),
+				}),
+			})
+		)
+	})
+
+	/**
+	 * Regression: the location's own flags were enough to pass the old check even when its parent organization
+	 * is unpublished or deleted - a hidden org's location still leaked its alert banner text.
+	 */
+	it('also requires the location’s parent organization to be published and non-deleted', async () => {
+		findManyMock.mockResolvedValueOnce([])
+
+		await getAlerts({ input: { id: 'oloc_1' } } as never)
+
+		expect(findManyMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({
+					location: expect.objectContaining({ organization: { published: true, deleted: false } }),
 				}),
 			})
 		)

@@ -11,7 +11,7 @@ const forLocationPage = async ({ input }: TRPCHandlerParams<TForLocationPageSche
 		where: {
 			id: input.id,
 			orgId: input.organizationId,
-			...globalWhere.isPublic(),
+			...globalWhere.isPublicWithOrg(),
 		},
 		select: {
 			id: true,

@@ -66,5 +66,22 @@ describe('forLocationCard - isEditMode only bypasses visibility for Data Portal 
 
 		const call = findUniqueOrThrowMock.mock.calls.at(-1)?.[0]
 		expect(call?.where).not.toHaveProperty('published')
+		expect(call?.where).not.toHaveProperty('organization')
+	})
+})
+
+/**
+ * Regression: a location's own published/deleted status was enough to pass the old check even when its parent
+ * organization is unpublished or deleted.
+ */
+describe('forLocationCard - also requires the parent organization to be published and non-deleted', () => {
+	it('includes an organization filter for an anonymous caller', async () => {
+		await forLocationCard({ ctx: { session: null }, input: { id: 'oloc_test', isEditMode: false } } as never)
+
+		expect(findUniqueOrThrowMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({ organization: { published: true, deleted: false } }),
+			})
+		)
 	})
 })

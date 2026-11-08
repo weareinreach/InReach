@@ -7,7 +7,7 @@ import { type TForServiceModalSchema } from './query.forServiceModal.schema'
 
 const forServiceModal = async ({ input }: TRPCHandlerParams<TForServiceModalSchema>) => {
 	const result = await prisma.orgService.findUniqueOrThrow({
-		where: { id: input, ...globalWhere.isPublic() },
+		where: { id: input, ...globalWhere.isPublicWithOrg() },
 		select: {
 			id: true,
 			services: { select: { tag: { select: { tsKey: true } } }, where: { tag: { active: true } } },

@@ -64,3 +64,21 @@ describe('location.forLocationPage - org/location ownership', () => {
 		).rejects.toThrow()
 	})
 })
+
+/**
+ * Regression: the location's own published/deleted status was enough to pass the old check even when its
+ * parent organization is unpublished or deleted - a hidden org's location page still rendered in full.
+ */
+describe('location.forLocationPage - also requires the parent organization to be published and non-deleted', () => {
+	it('includes an organization filter in the where clause', async () => {
+		findMock.mockResolvedValue(location as never)
+
+		await forLocationPage({ input: { id: 'oloc_test', organizationId: 'orgn_correct' } } as never)
+
+		expect(findMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({ organization: { published: true, deleted: false } }),
+			})
+		)
+	})
+})
