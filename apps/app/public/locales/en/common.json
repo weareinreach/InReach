@@ -38,6 +38,7 @@
 		"verified-information-detail": "The information on this page was last updated {{dateString}}. InReach prioritizes accuracy and user safety, and updates all information regularly.  For more information on our vetting process, please visit our Vetting Process page on InReach.org.",
 		"verified-reviewer": "InReach Verified Reviewer"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": { "back-to-dynamic": "Back to <u>{{page}}</u>", "back-to-search": "Back to search" },
 	"can-help-people-in": "Can help people located anywhere in {{location}}",
 	"cancel": "Cancel",
@@ -147,8 +148,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Language",
 	"language_all-other": "All other languages",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "Please choose a language",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "Common languages",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",
