@@ -24,7 +24,7 @@ export const job20261121_add_bluesky_social_media = {
 			data: {
 				id: generateId('socialMediaService'),
 				name: 'Bluesky',
-				urlBase: ['bsky.app'],
+				urlBase: ['https://bsky.app/profile/'],
 				logoIcon: 'carbon:logo-bluesky',
 				active: true,
 				key: {
