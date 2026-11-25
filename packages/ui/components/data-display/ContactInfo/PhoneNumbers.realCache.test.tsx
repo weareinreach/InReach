@@ -86,6 +86,9 @@ describe('PhoneNumbers + PhoneDrawer - real cache: create, save, see it without 
 			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
 		})
 
+		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
+		await userEvent.click(await screen.findByText('main'))
+
 		await clickSave()
 		await waitFor(() => expect(screen.queryByRole('heading', { name: /Add New/ })).not.toBeInTheDocument())
 
@@ -120,7 +123,7 @@ describe('PhoneNumbers + PhoneDrawer - real cache: create, save, see it without 
 			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
 		})
 
-		await userEvent.click(screen.getByRole('combobox', { name: 'Type' }))
+		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
 		await userEvent.click(await screen.findByText('main'))
 		await userEvent.click(screen.getByRole('checkbox', { name: /published/i }))
 
@@ -155,6 +158,8 @@ describe('PhoneNumbers + PhoneDrawer - real cache: edit, save, reopen shows the 
 		await waitFor(() => {
 			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0199')
 		})
+		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
+		await userEvent.click(await screen.findByText('main'))
 		await clickSave()
 		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
 
@@ -214,6 +219,8 @@ describe('PhoneNumbers + PhoneDrawer - real cache: a failed save must not corrup
 		await waitFor(() => {
 			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0199')
 		})
+		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
+		await userEvent.click(await screen.findByText('main'))
 
 		server.use(mockMutationFailure('orgPhone.upsert'))
 
@@ -333,6 +340,8 @@ describe('PhoneNumbers + PhoneDrawer - real cache: "Create new" from a location 
 		await waitFor(() => {
 			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0123')
 		})
+		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
+		await userEvent.click(await screen.findByText('main'))
 		await clickSave()
 		await waitFor(() => expect(screen.queryByRole('heading', { name: /Add New/ })).not.toBeInTheDocument())
 

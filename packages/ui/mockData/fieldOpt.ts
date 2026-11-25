@@ -98,26 +98,36 @@ export const phoneTypes = [
 		id: 'phtp_01GXRXCWJG3F358K8QBX7C08R7',
 		tsKey: 'fax',
 		tsNs: 'phone-type',
+		descriptionRequired: false,
+		descriptionGuidance: null,
 	},
 	{
 		id: 'phtp_01GXRXCWJGZQDYF577AGZASTPQ',
 		tsKey: 'hotline',
 		tsNs: 'phone-type',
+		descriptionRequired: false,
+		descriptionGuidance: null,
 	},
 	{
 		id: 'phtp_01GXRXCWJGNF3JF8DEY1EWP1JW',
 		tsKey: 'office',
 		tsNs: 'phone-type',
+		descriptionRequired: false,
+		descriptionGuidance: null,
 	},
 	{
 		id: 'phtp_01GXRXCWJG7PGQH1A6GGBKATZ4',
 		tsKey: 'sms',
 		tsNs: 'phone-type',
+		descriptionRequired: false,
+		descriptionGuidance: null,
 	},
 	{
 		id: 'phtp_01GXRXCWJGCZFWCHBGFA5AE5YK',
 		tsKey: 'whatsapp',
 		tsNs: 'phone-type',
+		descriptionRequired: false,
+		descriptionGuidance: null,
 	},
 ] satisfies ApiOutput['fieldOpt']['phoneTypes']
 

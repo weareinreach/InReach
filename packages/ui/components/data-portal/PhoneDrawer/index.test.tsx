@@ -19,8 +19,14 @@ const countriesFixture = [
 	{ id: 'country_gb', cca2: 'GB', name: 'United Kingdom', flag: '🇬🇧' },
 ]
 const phoneTypesFixture = [
-	{ value: 'phoneType_main', label: 'Main' },
-	{ value: 'phoneType_fax', label: 'Fax' },
+	{ value: 'phoneType_main', label: 'Main', descriptionRequired: false, descriptionGuidance: null },
+	{ value: 'phoneType_fax', label: 'Fax', descriptionRequired: false, descriptionGuidance: null },
+	{
+		value: 'phoneType_hotline',
+		label: 'Hotline/Helpline',
+		descriptionRequired: true,
+		descriptionGuidance: 'Describe how this line operates',
+	},
 ]
 
 vi.mock('~ui/lib/trpcClient', () => ({
@@ -32,6 +38,7 @@ vi.mock('~ui/lib/trpcClient', () => ({
 		},
 		fieldOpt: {
 			phoneTypes: { useQuery: vi.fn() },
+			phoneTypeSuggestions: { useQuery: vi.fn() },
 			countries: { useQuery: vi.fn() },
 		},
 		useUtils: vi.fn(),
@@ -45,6 +52,7 @@ const forEditDrawerMock = vi.mocked(trpc.orgPhone.forEditDrawer.useQuery)
 const upsertMutationMock = vi.mocked(trpc.orgPhone.upsert.useMutation)
 const locationLinkMutationMock = vi.mocked(trpc.orgPhone.locationLink.useMutation)
 const phoneTypesMock = vi.mocked(trpc.fieldOpt.phoneTypes.useQuery)
+const phoneTypeSuggestionsMock = vi.mocked(trpc.fieldOpt.phoneTypeSuggestions.useQuery)
 const countriesMock = vi.mocked(trpc.fieldOpt.countries.useQuery)
 const useUtilsMock = vi.mocked(trpc.useUtils)
 
@@ -66,6 +74,7 @@ const existingPhone = {
 	deleted: false,
 	countryId: 'country_us',
 	phoneTypeId: 'phoneType_main',
+	phoneTypeNew: null,
 	description: '',
 	locationOnly: false,
 	serviceOnly: false,
@@ -106,6 +115,7 @@ const setup = ({
 		isLoading: false,
 	})) as never)
 	phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
+	phoneTypeSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
 	useUtilsMock.mockReturnValue(utilsStub)
 
 	const upsertMutate = vi.fn()
@@ -140,6 +150,18 @@ const settleLastMutation = (payload: Record<string, unknown>) => {
 const openDrawer = async () => {
 	await userEvent.click(screen.getByRole('button', { name: /Add New Phone|Edit Phone/ }))
 	await waitFor(() => expect(screen.getByRole('heading', { name: /Add New|Edit/ })).toBeInTheDocument())
+}
+
+/**
+ * A phone type is now required to save - used by tests that aren't about Type behavior themselves. Clears
+ * first since editing an existing phone starts with its current type already filled in (typing would
+ * otherwise append instead of replace).
+ */
+const selectPhoneType = async (label = 'Fax') => {
+	const typeInput = screen.getByLabelText('Type', { exact: false })
+	await userEvent.clear(typeInput)
+	await userEvent.type(typeInput, label)
+	await userEvent.click(await screen.findByText(label))
 }
 
 describe('PhoneDrawer - opening and loading', () => {
@@ -192,35 +214,75 @@ describe('PhoneDrawer - opening and loading', () => {
 })
 
 describe('PhoneDrawer - type / description field', () => {
-	it('selecting a real phone type hides the Description field', async () => {
+	/**
+	 * No more "Custom Text" - the Description field is always available as a supplementary note, regardless of
+	 * which type (if any) is selected.
+	 */
+	it('the Description field is always visible, even with a real type selected', async () => {
 		setup()
 		await openDrawer()
-		expect(screen.queryByLabelText('Description')).not.toBeInTheDocument()
-	})
-
-	it('selecting Custom Text reveals the Description field', async () => {
-		setup()
-		await openDrawer()
-		await userEvent.click(screen.getByRole('combobox', { name: 'Type' }))
-		await userEvent.click(await screen.findByText('Custom Text (enter below)'))
 		expect(screen.getByLabelText('Description')).toBeInTheDocument()
 	})
 
-	/**
-	 * UI-side half of the phoneTypeId-clearing bug proven at the API layer in mutation.upsert.handler.test.ts -
-	 * this confirms the _drawer_ correctly sends `null` (not that the server does anything sane with it, which
-	 * is the separate, already-failing API test).
-	 */
-	it('sends phoneTypeId: null when Type is changed to Custom Text and saved', async () => {
+	it('typing an existing type name and selecting it connects phoneTypeId, not phoneTypeNew', async () => {
 		const { upsertMutate } = setup()
 		await openDrawer()
-		await userEvent.click(screen.getByRole('combobox', { name: 'Type' }))
-		await userEvent.click(await screen.findByText('Custom Text (enter below)'))
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.clear(typeInput)
+		await userEvent.type(typeInput, 'Fax')
+		await userEvent.click(await screen.findByText('Fax'))
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalled())
-		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown }]
+		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown; phoneTypeNew: unknown }]
+		expect(payload.phoneTypeId).toBe('phoneType_fax')
+		expect(payload.phoneTypeNew).toBeUndefined()
+	})
+
+	/**
+	 * No existing type matches "Warmline" - the dropdown offers a "+ Create new type" option, and choosing it
+	 * resolves to `phoneTypeNew` instead of `phoneTypeId` (the server redirects to an existing match or creates
+	 * a new one - see mutation.upsert.handler.test.ts for that half).
+	 */
+	it('typing a brand-new type name and choosing "Create new type" sends phoneTypeNew', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.clear(typeInput)
+		await userEvent.type(typeInput, 'Warmline')
+		await userEvent.click(await screen.findByText('+ Create new type: "Warmline"'))
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(upsertMutate).toHaveBeenCalled())
+		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown; phoneTypeNew: unknown }]
 		expect(payload.phoneTypeId).toBeNull()
+		expect(payload.phoneTypeNew).toBe('Warmline')
+	})
+
+	it('blocks saving a phone with a number but no type selected', async () => {
+		const { upsertMutate } = setup({ createNew: true, initialData: null })
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550179' },
+		})
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(screen.getByText('A phone type is required')).toBeInTheDocument())
+		expect(upsertMutate).not.toHaveBeenCalled()
+	})
+
+	/** Hotline/Helpline (fixture) has descriptionRequired: true - picking it without a description blocks save. */
+	it('blocks saving a descriptionRequired type with no description', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.clear(typeInput)
+		await userEvent.type(typeInput, 'Hotline')
+		await userEvent.click(await screen.findByText('Hotline/Helpline'))
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(screen.getByText('Describe how this line operates')).toBeInTheDocument())
+		expect(upsertMutate).not.toHaveBeenCalled()
 	})
 })
 
@@ -558,6 +620,7 @@ describe('PhoneDrawer - sequential create (duplicate-id suspicion)', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
 		const firstPayload = upsertMutate.mock.calls[0]![0] as { id: string }
@@ -579,6 +642,7 @@ describe('PhoneDrawer - sequential create (duplicate-id suspicion)', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(2))
 		const secondPayload = upsertMutate.mock.calls[1]![0] as { id: string }
@@ -606,6 +670,7 @@ describe('PhoneDrawer - create success side effects', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
 
@@ -652,6 +717,7 @@ describe('PhoneDrawer - create success side effects', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
 
@@ -706,6 +772,7 @@ describe('PhoneDrawer - creating a new phone from a location context links it to
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 
 		const submitted = await saveAndSettle(upsertMutate)
 
@@ -722,6 +789,7 @@ describe('PhoneDrawer - creating a new phone from a location context links it to
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 
 		const submitted = await saveAndSettle(upsertMutate)
 
@@ -755,6 +823,7 @@ describe('PhoneDrawer - creating with Published unchecked', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
@@ -866,6 +935,7 @@ describe('PhoneDrawer - two independent phone instances (cross-contamination)', 
 			isLoading: false,
 		})) as never)
 		phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
+		phoneTypeSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
 		useUtilsMock.mockReturnValue(utilsStub)
 		const upsertMutate = vi.fn()
 		upsertMutationMock.mockReturnValue({ mutate: upsertMutate, isPending: false } as never)

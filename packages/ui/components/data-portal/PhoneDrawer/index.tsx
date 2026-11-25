@@ -1,26 +1,30 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
 	Box,
+	Combobox,
 	createPolymorphicComponent,
 	Drawer,
 	Group,
 	LoadingOverlay,
+	TextInput as MantineTextInput,
 	Modal,
 	Stack,
 	Text,
 	Title,
+	useCombobox,
 } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { getExampleNumber } from 'libphonenumber-js'
 import examples from 'libphonenumber-js/examples.mobile.json'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
-import { type Resolver, useForm } from 'react-hook-form'
-import { Checkbox, Select, TextInput } from 'react-hook-form-mantine'
+import { type Control, type Resolver, useController, useForm } from 'react-hook-form'
+import { Checkbox, TextInput } from 'react-hook-form-mantine'
 import { isValidPhoneNumber } from 'react-phone-number-input'
 import { z } from 'zod'
 
+import { type ApiOutput } from '@weareinreach/api'
 import { type TUpsertSchema } from '@weareinreach/api/router/orgPhone/mutation.upsert.schema'
 import { generateId } from '@weareinreach/db/lib/idGen'
 import { Breadcrumb } from '~ui/components/core/Breadcrumb'
@@ -44,11 +48,181 @@ const FormSchema = z.object({
 	deleted: z.boolean().default(false),
 	countryId: z.string(),
 	phoneTypeId: z.string().nullable(),
+	// Set instead of `phoneTypeId` when the typed type name doesn't match an existing one - there is no
+	// more "Custom Text" type-less state, every phone always resolves to a real PhoneType, existing or
+	// newly created (mirrors the server's own `phoneTypeNew` field in mutation.upsert.schema.ts).
+	phoneTypeNew: z.string().nullable(),
 	description: z.string().nullable(),
 	locationOnly: z.boolean().optional(),
 	serviceOnly: z.boolean().optional(),
 })
 type FormSchema = z.infer<typeof FormSchema>
+
+type PhoneTypeOption = {
+	value: string
+	label: string
+	descriptionRequired?: boolean
+	descriptionGuidance?: string | null
+}
+type PhoneTypeSuggestion = ApiOutput['fieldOpt']['phoneTypeSuggestions'][number]
+
+const CREATE_NEW_OPTION = '__create_new__'
+const FREE_TEXT_PREFIX = '__freetext__:'
+
+/**
+ * No more "Custom Text" - this is a required type-ahead that either connects to an existing PhoneType or
+ * resolves to a brand-new one server-side (`phoneTypeNew`), with fuzzy-match suggestions (existing types and
+ * popular not-yet-promoted free text) surfaced as the safety net against typos turning into stray duplicate
+ * types - see docs/Crowdin/README.md's "PhoneDrawer redesign" section for the full design.
+ */
+const PhoneTypeCombobox = ({
+	control,
+	phoneTypes,
+	initialLabel,
+}: {
+	control: Control<FormSchema>
+	phoneTypes: PhoneTypeOption[] | undefined
+	initialLabel: string
+}) => {
+	const { field: idField, fieldState: idFieldState } = useController({ control, name: 'phoneTypeId' })
+	const { field: newField } = useController({ control, name: 'phoneTypeNew' })
+	const [searchValue, setSearchValue] = useState(initialLabel)
+	const [debouncedSearch] = useDebouncedValue(searchValue, 250)
+	const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() })
+
+	const trimmedSearch = searchValue.trim()
+	const exactMatch = useMemo(
+		() => phoneTypes?.find(({ label }) => label.toLowerCase() === trimmedSearch.toLowerCase()),
+		[phoneTypes, trimmedSearch]
+	)
+	const filteredTypes = useMemo(
+		() => (phoneTypes ?? []).filter(({ label }) => label.toLowerCase().includes(trimmedSearch.toLowerCase())),
+		[phoneTypes, trimmedSearch]
+	)
+
+	// Only worth asking the server once there's no local exact match and enough text to be meaningful -
+	// matches the API's own `search: z.string().min(2)`.
+	const { data: suggestions } = api.fieldOpt.phoneTypeSuggestions.useQuery(
+		{ search: debouncedSearch.trim() },
+		{ enabled: debouncedSearch.trim().length >= 2 && !exactMatch }
+	)
+	const existingTypeSuggestions = (suggestions ?? []).filter(
+		(s): s is Extract<PhoneTypeSuggestion, { kind: 'existingType' }> =>
+			s.kind === 'existingType' && !filteredTypes.some((t) => t.value === s.id)
+	)
+	const freeTextSuggestions = (suggestions ?? []).filter(
+		(s): s is Extract<PhoneTypeSuggestion, { kind: 'freeText' }> => s.kind === 'freeText'
+	)
+
+	const resolveToExisting = useCallback(
+		(type: PhoneTypeOption) => {
+			setSearchValue(type.label)
+			idField.onChange(type.value)
+			newField.onChange(null)
+		},
+		[idField, newField]
+	)
+
+	const handleOptionSubmit = useCallback(
+		(value: string) => {
+			if (value === CREATE_NEW_OPTION) {
+				idField.onChange(null)
+				newField.onChange(trimmedSearch)
+			} else if (value.startsWith(FREE_TEXT_PREFIX)) {
+				// A free-text suggestion isn't an existing type yet - fill in its (shared, already-used)
+				// spelling and still resolve as a new type, so Crowdin's Translation Memory can reuse the
+				// translation instead of queuing this exact text fresh again.
+				const label = value.slice(FREE_TEXT_PREFIX.length)
+				setSearchValue(label)
+				idField.onChange(null)
+				newField.onChange(label)
+			} else {
+				const matched = phoneTypes?.find((t) => t.value === value)
+				if (matched) {
+					resolveToExisting(matched)
+				}
+			}
+			combobox.closeDropdown()
+		},
+		[combobox, idField, newField, phoneTypes, resolveToExisting, trimmedSearch]
+	)
+
+	const handleChange = useCallback(
+		(event: React.ChangeEvent<HTMLInputElement>) => {
+			setSearchValue(event.currentTarget.value)
+			combobox.openDropdown()
+			combobox.updateSelectedOptionIndex()
+		},
+		[combobox]
+	)
+
+	// Resolves whatever's currently typed into a real form value on blur (not just on an explicit option
+	// click) - typing an existing type's exact name and tabbing away should connect to it, not require
+	// clicking the dropdown option too.
+	const handleBlur = useCallback(() => {
+		if (!trimmedSearch) {
+			idField.onChange(null)
+			newField.onChange(null)
+		} else if (exactMatch) {
+			idField.onChange(exactMatch.value)
+			newField.onChange(null)
+		} else {
+			idField.onChange(null)
+			newField.onChange(trimmedSearch)
+		}
+		idField.onBlur()
+	}, [exactMatch, idField, newField, trimmedSearch])
+
+	return (
+		<Combobox store={combobox} onOptionSubmit={handleOptionSubmit}>
+			<Combobox.Target withExpandedAttribute>
+				<MantineTextInput
+					label='Type'
+					// Visual asterisk only - no native `required` attribute, which would block submission via
+					// the browser's own constraint validation before React/Zod's nicer error message ever runs.
+					withAsterisk
+					value={searchValue}
+					onChange={handleChange}
+					onFocus={() => combobox.openDropdown()}
+					onBlur={handleBlur}
+					error={idFieldState.error?.message}
+				/>
+			</Combobox.Target>
+			<Combobox.Dropdown>
+				<Combobox.Options mah={280} style={{ overflowY: 'auto' }}>
+					{filteredTypes.map((type) => (
+						<Combobox.Option value={type.value} key={type.value} className={classes.option}>
+							{type.label}
+						</Combobox.Option>
+					))}
+					{existingTypeSuggestions.map((suggestion) => (
+						<Combobox.Option value={suggestion.id} key={suggestion.id} className={classes.option}>
+							<Text size='sm' c='dimmed'>{`Did you mean "${suggestion.label}"?`}</Text>
+						</Combobox.Option>
+					))}
+					{freeTextSuggestions.map((suggestion) => (
+						<Combobox.Option
+							value={`${FREE_TEXT_PREFIX}${suggestion.label}`}
+							key={suggestion.label}
+							className={classes.option}
+						>
+							<Text size='sm' c='dimmed'>
+								{`Did you mean "${suggestion.label}"? (used by ${suggestion.usageCount} other org${suggestion.usageCount === 1 ? '' : 's'})`}
+							</Text>
+						</Combobox.Option>
+					))}
+					{!exactMatch && trimmedSearch && (
+						<Combobox.Option value={CREATE_NEW_OPTION} className={classes.option}>
+							{`+ Create new type: "${trimmedSearch}"`}
+						</Combobox.Option>
+					)}
+					{!trimmedSearch && <Combobox.Empty>Start typing to search phone types</Combobox.Empty>}
+				</Combobox.Options>
+			</Combobox.Dropdown>
+		</Combobox>
+	)
+}
+
 const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 	({ id, createNew = false, ...props }, ref) => {
 		const router = useRouter<'/org/[slug]/edit' | '/org/[slug]/[orgLocationId]/edit'>()
@@ -98,7 +272,9 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 								...data,
 								ext: data.ext ?? '',
 								description: data.description ?? '',
-								phoneTypeId: data.phoneTypeId ?? '',
+								// Never comes from the server - it's a local-only, input-side concept (see
+								// FormSchema above) that always resolves to a real `phoneTypeId` once saved.
+								phoneTypeNew: null,
 							}
 						: data,
 			}
@@ -107,7 +283,13 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 		// `initialData: []` would make react-query treat the query as already-fresh on mount and
 		// never actually fetch, permanently stuck showing zero phone types.
 		const { data: phoneTypes } = api.fieldOpt.phoneTypes.useQuery(undefined, {
-			select: (data) => data.map(({ id: value, tsKey, tsNs }) => ({ value, label: t(tsKey, { ns: tsNs }) })),
+			select: (data) =>
+				data.map(({ id: value, tsKey, tsNs, descriptionRequired, descriptionGuidance }) => ({
+					value,
+					label: t(tsKey, { ns: tsNs }),
+					descriptionRequired,
+					descriptionGuidance,
+				})),
 		})
 		// Same query PhoneNumberEntry already makes internally - React Query dedupes this against
 		// that one rather than firing a second request, so this is free.
@@ -153,9 +335,24 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 								: `Not a valid phone number for ${countryName}`
 							ctx.addIssue({ code: 'custom', path: ['number'], message })
 						}
+						// No more "Custom Text" - every phone with a number needs a real type, existing or newly
+						// typed (resolved server-side to an existing match or a brand-new one).
+						if (data.number && !data.phoneTypeId && !data.phoneTypeNew) {
+							ctx.addIssue({ code: 'custom', path: ['phoneTypeId'], message: 'A phone type is required' })
+						}
+						const resolvedType = data.phoneTypeId
+							? phoneTypes?.find(({ value }) => value === data.phoneTypeId)
+							: undefined
+						if (resolvedType?.descriptionRequired && !data.description) {
+							ctx.addIssue({
+								code: 'custom',
+								path: ['description'],
+								message: resolvedType.descriptionGuidance ?? 'A description is required for this phone type.',
+							})
+						}
 					})
 				) as Resolver<FormSchema>,
-			[countryCca2ById, countryNameById]
+			[countryCca2ById, countryNameById, phoneTypes]
 		)
 		const { control, handleSubmit, formState, reset, watch } = useForm<FormSchema>({
 			resolver: formResolver,
@@ -173,7 +370,10 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 				number: '',
 				countryId: '',
 				ext: '',
-				phoneTypeId: '',
+				// Genuinely unselected, not a "Custom Text" sentinel - the combobox below starts blank and
+				// requires an active choice, it no longer defaults into free text.
+				phoneTypeId: null,
+				phoneTypeNew: null,
 				description: '',
 				published: true,
 				deleted: false,
@@ -343,15 +543,13 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 				// Guarded on success - `reset()` (with or without a values argument) replaces the form's
 				// current values outright, and calling it unconditionally here meant a failed save wiped
 				// the user's just-typed, never-saved edit back to `defaultValues` with no way to recover
-				// it, on top of giving no indication anything had gone wrong. On success, the mutation
-				// returns the raw DB row, where an uncategorized/custom phone's `phoneTypeId` is a
-				// genuine `null` - re-coerced to `''` here for the same reason as the `select` on the
-				// query above (Mantine's `Select` can't use `null` as a real option's selected value).
-				// `keepDirtyValues: false` overrides the form-level default (set below, to stop a
-				// background refetch from clobbering an in-progress edit) - this reset is different:
-				// it's applying what the user just successfully saved, so it should always win outright.
+				// it, on top of giving no indication anything had gone wrong. `keepDirtyValues: false`
+				// overrides the form-level default (set below, to stop a background refetch from
+				// clobbering an in-progress edit) - this reset is different: it's applying what the user
+				// just successfully saved, so it should always win outright. No more `''` coercion needed
+				// here - a real combobox has no "Custom Text" sentinel value to match.
 				if (data) {
-					reset({ ...data, phoneTypeId: data.phoneTypeId ?? '' }, { keepDirtyValues: false })
+					reset({ ...data, phoneTypeNew: null }, { keepDirtyValues: false })
 				}
 			},
 			onSuccess: () => {
@@ -399,7 +597,8 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 						number: '',
 						countryId: '',
 						ext: '',
-						phoneTypeId: '',
+						phoneTypeId: null,
+						phoneTypeNew: null,
 						description: '',
 						published: true,
 						deleted: false,
@@ -416,7 +615,16 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 
 		const values = {
 			phoneTypeId: watch('phoneTypeId'),
+			phoneTypeNew: watch('phoneTypeNew'),
 		}
+		const selectedType = phoneTypes?.find(({ value }) => value === values.phoneTypeId)
+		// Drives the combobox's initial display text for an existing phone - remounted (via the `key` where
+		// it's rendered below) once both the phone's own data and the phone-types list have loaded, same
+		// pattern `PhoneNumberEntry` already uses a few lines down for the same class of "reset() doesn't
+		// propagate into a child's own local state" issue.
+		const initialTypeLabel = initialData?.phoneTypeId
+			? (phoneTypes?.find(({ value }) => value === initialData.phoneTypeId)?.label ?? '')
+			: ''
 
 		const handleClose = useCallback(() => {
 			if (formIsDirty) {
@@ -447,6 +655,7 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 					operation: createNew ? 'create' : 'update',
 					...data,
 					phoneTypeId: data.phoneTypeId || null,
+					phoneTypeNew: data.phoneTypeNew || undefined,
 					// Created from a location's "Create new": linked to that location in the same save, so it
 					// can't end up saved but unlinked. This used to be a second, separate mutation after the
 					// create succeeded, with no error handling if it failed (#2100).
@@ -520,23 +729,25 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 											control={control}
 										/>
 										<TextInput label='Extension' name='ext' control={control} />
-										<Select
-											label='Type'
+										<PhoneTypeCombobox
+											key={`${phoneId}:${initialData?.phoneTypeId ?? ''}:${phoneTypes ? 'loaded' : 'loading'}`}
 											control={control}
-											name='phoneTypeId'
-											data={[...(phoneTypes ?? []), { value: '', label: 'Custom Text (enter below)' }]}
-											comboboxProps={{ zIndex: 10002 }}
-											withCheckIcon={false}
-											classNames={{ option: classes.option }}
+											phoneTypes={phoneTypes}
+											initialLabel={initialTypeLabel}
 										/>
-										{values.phoneTypeId === '' && (
-											<TextInput
-												label='Description'
-												name='description'
-												control={control}
-												placeholder='Enter a custom description'
-											/>
-										)}
+										<TextInput
+											label='Description'
+											name='description'
+											control={control}
+											// Visual asterisk only, same reasoning as the Type field above - native
+											// `required` would bypass the nicer Zod-driven error message entirely.
+											withAsterisk={Boolean(selectedType?.descriptionRequired)}
+											placeholder={
+												selectedType?.descriptionRequired && selectedType.descriptionGuidance
+													? selectedType.descriptionGuidance
+													: "Optional note about this phone (e.g., 'ask for Maria x204')"
+											}
+										/>
 										<Stack w='100%' gap={16}>
 											<Stack>
 												<Checkbox label='Published' name='published' control={control} />
