@@ -932,16 +932,20 @@ model ServiceTagToCategory {
 
 /// Phone number descriptors
 model PhoneType {
-  id             String         @id @default(cuid())
-  type           String         @unique
-  tsKey          String
-  tsNs           String
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  active         Boolean        @default(true)
-  internalNotes  InternalNote[]
-  attachedPhones OrgPhone[]
-  key            TranslationKey @relation(fields: [tsKey, tsNs], references: [key, ns])
+  id                  String         @id @default(cuid())
+  type                String         @unique
+  tsKey               String
+  tsNs                String
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  active              Boolean        @default(true)
+  /// When true, OrgPhone.description is required if this type is selected
+  descriptionRequired Boolean        @default(false)
+  /// Placeholder/helper text shown in the description field when descriptionRequired is true
+  descriptionGuidance String?
+  internalNotes       InternalNote[]
+  attachedPhones      OrgPhone[]
+  key                 TranslationKey @relation(fields: [tsKey, tsNs], references: [key, ns])
 
   @@unique([tsKey, tsNs])
 }

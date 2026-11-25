@@ -35,5 +35,6 @@ export * from './2026-09-25_cleanup-duplicated-street1'
 export * from './2026-10-19_location-contact-cleanup'
 export * from './2026-11-21_add-bluesky-social-media'
 export * from './2026-11-21_new_childcare-service-tag'
+export * from './2026-11-25_phonetype-bucket3-hotline-helpline'
 export * from './20260611000000_backfill_search_arrays'
 // codegen:end
