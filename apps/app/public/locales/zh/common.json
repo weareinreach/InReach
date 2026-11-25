@@ -42,6 +42,7 @@
 		"verified-information-detail": "此页信息的最后更新时间为 {{dateString}}。InReach 将准确性和用户安全放在首位，并定期更新所有信息。 有关我们审核程序的更多信息，请访问 InReach.org 上的审核程序页面。",
 		"verified-reviewer": "进入已验证的审核者"
 	},
+	"bluesky": "蓝斯基文",
 	"breadcrumb": {
 		"back-to-dynamic": "返回 <u>{{page}}</u>",
 		"back-to-search": "返回搜寻"
@@ -164,8 +165,8 @@
 	"inreach-org": "InReach.org",
 	"language": "语言",
 	"language_all-other": "所有其他语言",
-	"language_choose_mobile": "选择语言",
 	"language_choose": "请选择一种语言",
+	"language_choose_mobile": "选择语言",
 	"language_common": "常用语言",
 	"language_select_preferred": "选择您的首选语言",
 	"language_translations": "由 Crowdin 翻译。",

@@ -42,6 +42,7 @@
 		"verified-information-detail": "Информация на этой странице была последний раз обновлена {{dateString}}. InReach приоритизирует точность и безопасность пользователей и регулярно обновляет всю информацию. Для получения дополнительной информации о процессе проверки посетите нашу страницу на InReach.org.",
 		"verified-reviewer": "Проверенный рецензент InReach"
 	},
+	"bluesky": "Синески",
 	"breadcrumb": {
 		"back-to-dynamic": "Вернуться к <u>{{page}}</u>",
 		"back-to-search": "Вернуться к поиску"
@@ -167,8 +168,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Язык",
 	"language_all-other": "Иные языки",
-	"language_choose_mobile": "Выберите язык",
 	"language_choose": "Пожалуйста, выберите язык",
+	"language_choose_mobile": "Выберите язык",
 	"language_common": "Часто встречающиеся языки",
 	"language_select_preferred": "Выберите предпочитаемый язык",
 	"language_translations": "Переведено Crowdin.",

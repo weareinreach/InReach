@@ -42,6 +42,7 @@
 		"verified-information-detail": "Die Informationen auf dieser Seite wurden zuletzt aktualisiert {{dateString}}. InReach priorisiert Genauigkeit und Benutzersicherheit und aktualisiert alle Informationen regelmäßig. Für weitere Informationen zu unserem Überprüfungsprozess besuchen Sie bitte unsere Vetting Process Seite auf InReach.org.",
 		"verified-reviewer": "InReach geprüfter Prüfer"
 	},
+	"bluesky": "Blauesky",
 	"breadcrumb": {
 		"back-to-dynamic": "Zurück zu <u>{{page}}</u>",
 		"back-to-search": "Zurück zur Suche"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Sprache",
 	"language_all-other": "Alle anderen Sprachen",
-	"language_choose_mobile": "Sprache wählen",
 	"language_choose": "Bitte wählen Sie eine Sprache",
+	"language_choose_mobile": "Sprache wählen",
 	"language_common": "Gemeinsame Sprachen",
 	"language_select_preferred": "Wählen Sie Ihre bevorzugte Sprache",
 	"language_translations": "Übersetzt von Crowdin.",

@@ -42,6 +42,7 @@
 		"verified-information-detail": "Die inligting op hierdie bladsy is laas bygewerk {{dateString}}. InReach prioritiseer akkuraatheid en gebruikersveiligheid, en werk alle inligting gereeld op. Vir meer inligting oor ons keuringsproses, besoek asseblief ons keuringsproses-bladsy op InReach.org.",
 		"verified-reviewer": "InReach Geverifieerde beoordelaar"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "Terug na <u>{{page}}</u>",
 		"back-to-search": "Terug na soek"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Taal",
 	"language_all-other": "Alle ander tale",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "Kies asseblief 'n taal",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "Gemeenskaplike tale",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",

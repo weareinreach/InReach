@@ -42,6 +42,7 @@
 		"verified-information-detail": "Taarifa kwenye ukurasa huu ilisasishwa mara ya mwisho {{dateString}}. InReach hupa kipaumbele usahihi na usalama wa mtumiaji, na husasisha taarifa zote mara kwa mara. Kwa habari zaidi juu ya mchakato wetu wa ukaguzi, tafadhali tembelea ukurasa wetu wa Mchakato wa Vetting kwenye InReach.org.",
 		"verified-reviewer": "InReach Verified Reviewer"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "Rudi kwa <u>{{page}}</u>",
 		"back-to-search": "Rudi kutafuta"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Lugha",
 	"language_all-other": "Lugha nyingine zote",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "Tafadhali chagua lugha",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "Lugha za kawaida",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",

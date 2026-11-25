@@ -42,6 +42,7 @@
 		"verified-information-detail": "Bu sayfadaki bilgiler en son güncellendi {{dateString}}. inReach doğruluğa ve kullanıcı güvenliğine öncelik verir ve tüm bilgileri düzenli olarak günceller. İnceleme sürecimiz hakkında daha fazla bilgi için lütfen InReach.org adresindeki İnceleme Süreci sayfamızı ziyaret edin.",
 		"verified-reviewer": "inReach Doğrulanmış İnceleyici"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "<u>{{page}}</u>'e geri dön",
 		"back-to-search": "Aramaya geri dön"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Dil",
 	"language_all-other": "Diğer tüm diller",
-	"language_choose_mobile": "Bir dil seçin",
 	"language_choose": "Lütfen bir dil seçin",
+	"language_choose_mobile": "Bir dil seçin",
 	"language_common": "Ortak diller",
 	"language_select_preferred": "Tercih ettiğiniz dili seçin",
 	"language_translations": "Crowdin tarafından çevrildi.",

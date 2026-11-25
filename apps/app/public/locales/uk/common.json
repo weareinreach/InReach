@@ -42,6 +42,7 @@
 		"verified-information-detail": "Інформація на цій сторінці була востаннє оновлена {{dateString}}. Встановлення пріоритетів визначає точність і безпеку користувача, і регулярно оновлює всю інформацію. Для отримання додаткової інформації про наш процес перевірки, будь ласка, відвідайте нашу сторінку Vetting Process on InReach.org.",
 		"verified-reviewer": "Перевірений рецензер InReach"
 	},
+	"bluesky": "Блюський",
 	"breadcrumb": {
 		"back-to-dynamic": "Повернутися до <u>{{page}}</u>",
 		"back-to-search": "Повернутися до пошуку"
@@ -167,8 +168,8 @@
 	"inreach-org": "InReach. org",
 	"language": "Мова",
 	"language_all-other": "Усі інші мови",
-	"language_choose_mobile": "Виберіть мову",
 	"language_choose": "Будь ласка, оберіть мову",
+	"language_choose_mobile": "Виберіть мову",
 	"language_common": "Поширені мови",
 	"language_select_preferred": "Виберіть бажану мову",
 	"language_translations": "Перекладено Crowdin.",
