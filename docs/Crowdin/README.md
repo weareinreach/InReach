@@ -168,6 +168,12 @@ Things that cost real time to figure out while building this feature — capture
 
 `OrgWebsite` and `OrgService` have a direct `organizationId`/`organization` relation. `OrgPhone` and `OrgEmail` do **not** — they connect to orgs only through join models (`OrganizationPhone`, `OrganizationEmail`). Adding `organization: { connect: ... }` directly to an `OrgPhone`/`OrgEmail` create/update call is a type error (caught by `tsc`, but check the schema first rather than relying on that). `AttributeSupplement` has direct `organizationId`/`locationId`/`serviceId` scalars.
 
+### Data migrations (`packages/db/prisma/data-migrations/`) run automatically on production deploys, but not in local dev
+
+Easy to assume these need a manual `pnpm db:dataMigrate` run after every merge (an earlier version of this doc's own PR descriptions got this wrong) — they don't, for a real Vercel deploy. The chain lives entirely in Turbo's task graph, not any GitHub Actions workflow: `packages/db/turbo.json`'s `generate:data` task has `dependsOn: ["db:dataMigrate", ...]`, and the root `turbo.json`'s `apps/app` `build` task depends on `^generate:data` (i.e. that same task in any upstream workspace dependency, which includes `packages/db`). So `apps/app`'s production build transitively runs `db:dataMigrate` before building, every time, via Turbo's own dependency resolution — no explicit wiring needed per-migration.
+
+**This does not apply to local development.** `next dev` never goes through Turbo's build task graph at all, so nothing auto-triggers a pending migration locally — `pnpm db:dataMigrate` (or `pnpm --filter @weareinreach/db db:dataMigrate`) still needs to be run by hand against your local dev database to see a new migration's effect while developing.
+
 ### `~xxx/*` path aliases work fine in scripts run via bare `tsx`
 
 `tsx` (unlike bare `ts-node`) resolves each package's `tsconfig.json` `paths` automatically, with no extra config, flags, or `tsconfig-paths` registration needed — confirmed by `packages/db/prisma/dataMigrationRunner.ts`, which imports `~db/client` etc. directly and is run via `pnpm with-env tsx ./prisma/dataMigrationRunner.ts`. So a standalone script like `syncCrowdinContext.ts` can freely use `~db/client` instead of a fragile relative path, even though it's never bundled by webpack/Next.js.
