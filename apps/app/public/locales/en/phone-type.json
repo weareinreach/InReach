@@ -1,1 +1,11 @@
-{ "fax": "Fax", "hotline": "Hotline/Helpline", "office": "Office", "sms": "SMS", "whatsapp": "WhatsApp" }
+{
+	"fax": "Fax",
+	"hotline": "Hotline/Helpline",
+	"main": "Main",
+	"mobile": "Mobile",
+	"office": "Office",
+	"sms": "SMS",
+	"toll-free": "Toll-Free",
+	"tty": "TTY",
+	"whatsapp": "WhatsApp"
+}
