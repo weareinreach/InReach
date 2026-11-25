@@ -1,3 +1,5 @@
+import { TRPCError } from '@trpc/server'
+
 import { buildContextUrl, syncDatabaseStringIfChanged } from '@weareinreach/crowdin/api'
 import {
 	generateId,
@@ -5,6 +7,7 @@ import {
 	generateNestedFreeTextUpsert,
 	getAuditedClient,
 	Prisma,
+	slug,
 } from '@weareinreach/db'
 import { handleError } from '~api/lib/errorHandler'
 import {
@@ -31,7 +34,8 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 			countryId,
 			description: desc,
 			orgId,
-			phoneTypeId,
+			phoneTypeId: passedPhoneTypeId,
+			phoneTypeNew,
 			orgLocationId,
 			...data
 		} = input
@@ -40,6 +44,59 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 			op === 'create'
 		const isCreate = isCreateData(operation, data)
 		const id = passedId ?? generateId('orgPhone')
+
+		// Resolve `phoneTypeNew` (the client typed something that didn't match an existing type) to a real
+		// PhoneType id - redirect to an existing type on a case-insensitive exact match rather than creating
+		// a duplicate (e.g. someone typing "main" when "Main" already exists), otherwise create a new one on
+		// the spot. There's no pending/review queue for this - the fuzzy-match suggestions shown client-side
+		// before submit are the safety net against typos turning into stray new types, not a server-side gate.
+		// Preserves the existing three-way distinction `connectOrDisconnectId` relies on below: omitted
+		// (leave the relation untouched) vs. explicit `null` (disconnect) vs. a real id (connect) - only
+		// coalesce to a real id when `phoneTypeNew` actually resolves to one, never force `undefined` to
+		// `null` just because this variable needs reassigning.
+		let phoneTypeId = passedPhoneTypeId
+		if (!phoneTypeId && phoneTypeNew) {
+			const trimmed = phoneTypeNew.trim()
+			const existingType = await prisma.phoneType.findFirst({
+				where: { type: { equals: trimmed, mode: 'insensitive' } },
+				select: { id: true },
+			})
+			if (existingType) {
+				phoneTypeId = existingType.id
+			} else {
+				const created = await prisma.phoneType.create({
+					data: {
+						id: generateId('phoneType'),
+						type: trimmed,
+						key: {
+							create: {
+								key: slug(trimmed),
+								text: trimmed,
+								namespace: { connect: { name: 'phone-type' } },
+							},
+						},
+					},
+					select: { id: true },
+				})
+				phoneTypeId = created.id
+			}
+		}
+
+		// A type whose `descriptionRequired` flag is set (e.g. Hotline/Helpline) can't be saved without a
+		// description - checked here (not in the Zod schema) since it needs a DB lookup against whichever
+		// type just got resolved above.
+		if (phoneTypeId) {
+			const resolvedType = await prisma.phoneType.findUnique({
+				where: { id: phoneTypeId },
+				select: { descriptionRequired: true, descriptionGuidance: true },
+			})
+			if (resolvedType?.descriptionRequired && !desc) {
+				throw new TRPCError({
+					code: 'BAD_REQUEST',
+					message: resolvedType.descriptionGuidance ?? 'A description is required for this phone type.',
+				})
+			}
+		}
 
 		const generateDescription = (): GeneratedDescription | undefined => {
 			if (!desc || !orgId) {

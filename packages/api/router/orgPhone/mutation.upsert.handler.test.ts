@@ -4,6 +4,7 @@ vi.mock('@weareinreach/db', () => ({
 	getAuditedClient: vi.fn(),
 	generateId: vi.fn((prefix: string) => `${prefix}_generated`),
 	generateNestedFreeTextUpsert: vi.fn(),
+	slug: vi.fn((text: string) => text.trim().toLowerCase().replace(/\s+/g, '-')),
 	Prisma: {},
 }))
 vi.mock('@weareinreach/crowdin/api', () => ({
@@ -16,14 +17,24 @@ const { default: upsert } = await import('./mutation.upsert.handler')
 
 const getAuditedClientMock = vi.mocked(getAuditedClient)
 
-const makeTx = () => {
+const makeTx = (phoneTypeOverrides?: { findFirst?: unknown; create?: unknown; findUnique?: unknown }) => {
 	const orgPhoneCreate = vi.fn().mockResolvedValue({ id: 'orgPhone_test' })
 	const orgPhoneUpdate = vi.fn().mockResolvedValue({ id: 'orgPhone_test' })
+	// Default: no descriptionRequired flag, and no existing type to redirect a new type name onto - tests
+	// exercising the phoneTypeNew/descriptionRequired paths pass their own overrides.
+	const phoneTypeFindFirst = vi.fn().mockResolvedValue(phoneTypeOverrides?.findFirst ?? null)
+	const phoneTypeCreate = vi.fn().mockResolvedValue(phoneTypeOverrides?.create ?? { id: 'phoneType_created' })
+	const phoneTypeFindUnique = vi
+		.fn()
+		.mockResolvedValue(
+			phoneTypeOverrides?.findUnique ?? { descriptionRequired: false, descriptionGuidance: null }
+		)
 	getAuditedClientMock.mockReturnValue({
 		$transaction: (cb: (tx: unknown) => unknown) =>
 			cb({ orgPhone: { create: orgPhoneCreate, update: orgPhoneUpdate } }),
+		phoneType: { findFirst: phoneTypeFindFirst, create: phoneTypeCreate, findUnique: phoneTypeFindUnique },
 	} as never)
-	return { orgPhoneCreate, orgPhoneUpdate }
+	return { orgPhoneCreate, orgPhoneUpdate, phoneTypeFindFirst, phoneTypeCreate, phoneTypeFindUnique }
 }
 
 const ctx = { actorId: 'user_test000000000000000000' } as unknown as never
@@ -292,5 +303,116 @@ describe('orgPhone.upsert - created from a location is location-only', () => {
 
 		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
 		expect(data).not.toHaveProperty('locationOnly')
+	})
+})
+
+/**
+ * No more "Custom Text" - a typed type name that doesn't match an existing PhoneType either redirects to a
+ * case-insensitive exact match, or creates a new one on the spot. Neither path leaves a phone with no type.
+ */
+describe('orgPhone.upsert - phoneTypeNew resolution', () => {
+	it('redirects to an existing type on a case-insensitive exact match instead of creating a duplicate', async () => {
+		const { orgPhoneUpdate, phoneTypeFindFirst, phoneTypeCreate } = makeTx({
+			findFirst: { id: 'phoneType_main' },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', phoneTypeNew: 'main' },
+		} as never)
+
+		expect(phoneTypeFindFirst).toHaveBeenCalledWith(
+			expect.objectContaining({ where: { type: { equals: 'main', mode: 'insensitive' } } })
+		)
+		expect(phoneTypeCreate).not.toHaveBeenCalled()
+		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		expect(data.phoneType).toEqual({ connect: { id: 'phoneType_main' } })
+	})
+
+	it('creates a new phone type when nothing matches', async () => {
+		const { orgPhoneUpdate, phoneTypeCreate } = makeTx({
+			findFirst: null,
+			create: { id: 'phoneType_warmline' },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', phoneTypeNew: 'Warmline' },
+		} as never)
+
+		expect(phoneTypeCreate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: expect.objectContaining({ type: 'Warmline' }),
+			})
+		)
+		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		expect(data.phoneType).toEqual({ connect: { id: 'phoneType_warmline' } })
+	})
+
+	it('prefers an explicit phoneTypeId over phoneTypeNew when both are somehow present', async () => {
+		const { orgPhoneUpdate, phoneTypeFindFirst, phoneTypeCreate } = makeTx()
+
+		await upsert({
+			ctx,
+			input: {
+				operation: 'update',
+				id: 'orgPhone_test',
+				phoneTypeId: 'phoneType_explicit',
+				phoneTypeNew: 'Should be ignored',
+			},
+		} as never)
+
+		expect(phoneTypeFindFirst).not.toHaveBeenCalled()
+		expect(phoneTypeCreate).not.toHaveBeenCalled()
+		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		expect(data.phoneType).toEqual({ connect: { id: 'phoneType_explicit' } })
+	})
+})
+
+/**
+ * Types like Hotline/Helpline (Bucket 3) require a description - checked server-side against whichever type
+ * just got resolved, not hardcoded to one type's id.
+ */
+describe('orgPhone.upsert - descriptionRequired enforcement', () => {
+	it('rejects saving a descriptionRequired type with no description', async () => {
+		makeTx({ findUnique: { descriptionRequired: true, descriptionGuidance: 'Explain the hours' } })
+
+		await expect(
+			upsert({
+				ctx,
+				input: { operation: 'update', id: 'orgPhone_test', phoneTypeId: 'phoneType_hotline' },
+			} as never)
+		).rejects.toThrow('Explain the hours')
+	})
+
+	it('allows saving a descriptionRequired type when a description is provided', async () => {
+		const { orgPhoneUpdate } = makeTx({
+			findUnique: { descriptionRequired: true, descriptionGuidance: 'Explain the hours' },
+		})
+
+		await upsert({
+			ctx,
+			input: {
+				operation: 'update',
+				id: 'orgPhone_test',
+				phoneTypeId: 'phoneType_hotline',
+				description: '24/7 crisis line',
+			},
+		} as never)
+
+		expect(orgPhoneUpdate).toHaveBeenCalled()
+	})
+
+	it('does not require a description for a type with descriptionRequired: false', async () => {
+		const { orgPhoneUpdate } = makeTx({
+			findUnique: { descriptionRequired: false, descriptionGuidance: null },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', phoneTypeId: 'phoneType_office' },
+		} as never)
+
+		expect(orgPhoneUpdate).toHaveBeenCalled()
 	})
 })
