@@ -42,6 +42,7 @@
 		"verified-information-detail": "د ‏‎ {{dateString}}‎‏ پاڼې اړوند نور معلومات په فسبوک کې اوګورئ InReach دقت او د کارونکي خوندیتوب ته لومړیتوب ورکوي، او ټول معلومات په منظم ډول تازه کوي. زموږ د ارزونې پروسې په اړه د نورو معلوماتو لپاره، مهرباني وکړئ زموږ د تفتیش پروسې پاڼې په InReach.org کې وګورئ.",
 		"verified-reviewer": "InReach تایید شوی بیاکتونکی"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "بېرته <u>{{page}}</u>ته",
 		"back-to-search": "بېرته لټون ته"
@@ -165,8 +166,8 @@
 	"inreach-org": "انریچ.",
 	"language": "ژبه",
 	"language_all-other": "نورې ټولې ژبې",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "مهرباني وکړئ یوه ژبه غوره کړئ",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "عام ژبې",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",

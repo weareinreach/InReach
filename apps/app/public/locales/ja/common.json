@@ -42,6 +42,7 @@
 		"verified-information-detail": "このページの最終更新日は {{dateString}}です。inReachは正確性とユーザーの安全を優先し、すべての情報を定期的に更新しています。当社の審査プロセスの詳細については、InReach.orgの該当ページをご覧ください。",
 		"verified-reviewer": "InReach認証済みレビュアー"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "<u>{{page}}</u>に戻る",
 		"back-to-search": "検索に戻る"
@@ -164,8 +165,8 @@
 	"inreach-org": "inReach.org",
 	"language": "言語",
 	"language_all-other": "その他すべての言語",
-	"language_choose_mobile": "言語を選択",
 	"language_choose": "言語を選択してください",
+	"language_choose_mobile": "言語を選択",
 	"language_common": "共通言語",
 	"language_select_preferred": "お好みの言語を選択してください",
 	"language_translations": "Crowdin の翻訳",

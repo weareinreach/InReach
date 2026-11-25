@@ -42,6 +42,7 @@
 		"verified-information-detail": "المعلومات الموجودة في هذه الصفحة تم تحديثها آخر مرة {{dateString}}. تحديد الأولوية للدقة وسلامة المستخدم، وتحديث جميع المعلومات بانتظام. وللحصول على مزيد من المعلومات عن عملية التدقيق لدينا، يرجى زيارة صفحة عملية الترميز على InReach.org.",
 		"verified-reviewer": "مقيّم In Reach مؤكد"
 	},
+	"bluesky": "بلوسكي",
 	"breadcrumb": {
 		"back-to-dynamic": "العودة إلى <u>{{page}}</u>",
 		"back-to-search": "العودة إلى البحث"
@@ -169,8 +170,8 @@
 	"inreach-org": "InReach.org",
 	"language": "اللغة",
 	"language_all-other": "جميع اللغات الأخرى",
-	"language_choose_mobile": "اختر لغة",
 	"language_choose": "الرجاء اختيار لغة",
+	"language_choose_mobile": "اختر لغة",
 	"language_common": "اللغات المشتركة",
 	"language_select_preferred": "حدد لغتك المفضلة",
 	"language_translations": "ترجم من كراودن.",

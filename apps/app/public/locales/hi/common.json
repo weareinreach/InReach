@@ -42,6 +42,7 @@
 		"verified-information-detail": "इस पृष्ठ पर दी गई जानकारी को अंतिम बार {{dateString}}पर अपडेट किया गया था। InReach सटीकता और उपयोगकर्ता सुरक्षा को प्राथमिकता देता है, और सभी जानकारी को नियमित रूप से अपडेट करता है। हमारी जांच प्रक्रिया के बारे में अधिक जानकारी के लिए, कृपया InReach.org पर हमारी जांच प्रक्रिया पृष्ठ पर जाएँ।",
 		"verified-reviewer": "InReach सत्यापित समीक्षक"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "<u>{{page}}</u>पर वापस जाएं",
 		"back-to-search": "खोज पर वापस जाएं"
@@ -165,8 +166,8 @@
 	"inreach-org": "इनरीच. ओआरजी",
 	"language": "भाषा",
 	"language_all-other": "अन्य सभी भाषाएँ",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "कृपया एक भाषा चुनें",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "सामान्य भाषाएं",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",

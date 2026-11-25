@@ -42,6 +42,7 @@
 		"verified-information-detail": "اطلاعات این صفحه قبلا به روز رسانی شده است {{dateString}}. InReach صحت و ایمنی کاربر را در اولویت قرار می دهد و همه اطلاعات را به طور منظم به روز رسانی می کند. برای اطلاعات بیشتر در مورد فرآیند بررسی، لطفاً از صفحه فرآیند بررسی ما در InReach.org دیدن کنید.",
 		"verified-reviewer": "بازدید کننده تایید شده inReach"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "بازگشت به <u>{{page}}</u>",
 		"back-to-search": "بازگشت به جستجو"
@@ -165,8 +166,8 @@
 	"inreach-org": "Inreach.org",
 	"language": "زبان",
 	"language_all-other": "همه زبان های دیگر",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "لطفا یک زبان را انتخاب کنید",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "زبان های مشترک",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",
