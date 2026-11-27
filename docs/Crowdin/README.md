@@ -202,17 +202,17 @@ The keys in `packages/crowdin/constants.ts`'s `branches` object (`main`, `dev`, 
 
 ---
 
-## Status snapshot (2026-11-21) — read this first
+## Status snapshot (2026-11-21, phone-type section re-checked 2026-11-27) — read this first
 
-Everything below this point across the rest of the doc is **designed but not yet built**, except where a PR link says otherwise. Three things are open decisions awaiting input, not blocked on anything technical — flagged inline below, repeated here for quick scanning:
+Everything below this point across the rest of the doc was **designed but not yet built** as of 2026-11-21, except where a PR link said otherwise. Most of the phone-type dedup section has since shipped (Buckets 1-3, `descriptionRequired`/`descriptionGuidance`, the `PhoneDrawer` redesign, the "Other" type) — see that section for current status; true dedup specifically was built, then reverted. Of the three items below, #2 has since resolved itself (by happening, unmitigated); #1 and #3 are still open decisions awaiting input, not blocked on anything technical:
 
 1. **Delete-revert mechanism** for the hide/delete historical backfill (§"Outstanding before implementation" below) — hides are cleanly revertible from a backup, deletes are not (Crowdin destroys the string + its translations). Choice: invest in backing up full translation content so deletes can be properly reverted, vs. keep the automated backfill hide-only and handle deletion as a separate manual step.
-2. **`PhoneDrawer` ordering risk** (§"Phone-type dedup" below) — shipping the new required-type-field UI before Buckets 1-3 reclassify existing free-text phones would strand ~1,820 existing records the moment anyone edits them. Choice: scope the new requirement to new-phone-creation only (grandfather existing `phoneTypeId: null` records), vs. sequence Buckets 1-3 first.
+2. ~~`PhoneDrawer` ordering risk~~ — **happened, unmitigated, as of 2026-11-25/26**: the required-type-field UI shipped without grandfathering. `mutation.upsert.schema.ts` requires `phoneTypeId` whenever `number` is present, on create _and_ update, with no exemption for pre-existing `phoneTypeId: null` rows. Any of the ~1,820+ records Buckets 1-3 didn't cover now goes invalid the moment anyone edits it, until Bucket 4 (keyword-based reclassification of the remaining null-type backlog — still not built) reclassifies it.
 3. **CodeQL/njsscan re-enable** — unrelated to Crowdin, but tracked here since it came up in the same session: both were disabled while the repo was temporarily private (gave zero real value then); repo is public again now, re-enabling would work for free. No decision yet.
 
-Independence, confirmed: items 1 (hide/delete-by-publish-status) and 5 (Crowdin Translation Memory pre-translate, a pure project-setting toggle, no code) can each be built standalone, in any order, with no dependency on the phone-type dedup work or the System-tab tool below. The new `PhoneType.descriptionRequired`/`descriptionGuidance` schema fields are also safe to add anytime (pure additive columns, no dependents yet).
+Independence, confirmed: items 1 (hide/delete-by-publish-status) and 5 (Crowdin Translation Memory pre-translate, a pure project-setting toggle, no code) can each be built standalone, in any order, with no dependency on the phone-type dedup work below. The new `PhoneType.descriptionRequired`/`descriptionGuidance` schema fields are also safe to add anytime (pure additive columns, no dependents yet).
 
-Shipped already, as concrete real-world instances of the eventual System-tab self-service vision (built manually via one-off data migrations in the meantime, since the tool itself doesn't exist yet): a new Bluesky `SocialMediaService` ([PR #2161](https://github.com/weareinreach/InReach/pull/2161)) and a new "Childcare" `ServiceTag` under Education and Employment ([PR #2163](https://github.com/weareinreach/InReach/pull/2163)).
+Shipped already, via one-off data migrations: a new Bluesky `SocialMediaService` ([PR #2161](https://github.com/weareinreach/InReach/pull/2161)) and a new "Childcare" `ServiceTag` under Education and Employment ([PR #2163](https://github.com/weareinreach/InReach/pull/2163)).
 
 **Known standing risk on the whole hide/delete design**: we manually tested Crowdin's `isHidden` flag in the actual InReach DB project and confirmed it does nothing for a manager/owner-tier account (documented, expected — managers/proofreaders always see hidden strings regardless). We were never able to confirm the behavior from an actual translator-tier account (would require demoting a real account or using a second one), so whether `isHidden` genuinely excludes content from translators remains an assumption, not a verified fact. Proceeding on that assumption per project decision, not because it's confirmed.
 
@@ -257,7 +257,7 @@ Practical effect: calling these endpoints directly with a known location/service
 
 ---
 
-## Pending work: phone-type dedup (not yet built, except where noted)
+## Phone-type dedup (mostly shipped 2026-11-25/26 — see each subsection for status)
 
 Root cause (confirmed 2026-10-30): `PhoneDrawer`'s "Custom Text (enter below)" option saves free text as `OrgPhone.description` (a `phoneDesc`-tagged `FreeText`/`TranslationKey`) with zero deduplication — a real, dynamic `PhoneType`-creation path (`phoneTypeNew`) exists in the backend (`packages/api/schemas/create/orgPhone.ts`) but is dead code, never wired into the live UI (`PhoneDrawer` actually calls `orgPhone.upsert`, which has no such path). Each `OrgPhone`'s description `FreeText` is 1:1 with its own `TranslationKey` (keys embed the record's own unique ID), and each `TranslationKey.crowdinId` is 1:1 with one Crowdin source string — so every redundant description is a removable DB-row-pair and a removable Crowdin string, 1:1:1 throughout.
 
@@ -268,15 +268,39 @@ Root cause (confirmed 2026-10-30): `PhoneDrawer`'s "Custom Text (enter below)" o
 - **Bucket 1** — reclassify onto already-existing `PhoneType` rows, no new types needed (~900 records): "office phone"/"office" → Office, "fax" → Fax, "whatsapp" → Whatsapp, "hotline" → Hotline.
 - **Bucket 2** — add 4 new built-in `PhoneType` rows, then reclassify (~920 records): Main (covers main/main phone/main office/main line/main number, ~830), Toll-Free (~64), Mobile (~21), TTY (~5).
 - **Bucket 3 — decided 2026-11-21, staff's three options resolved to the third**: a single combined **Hotline/Helpline** type, with a _required_ description distinguishing what kind of line it is (24/7 crisis intervention vs. staffed hours vs. peer support, etc.) — chosen over keeping Hotline/Helpline separate (harder for volunteers/interns to apply consistently) or merging with no distinction at all (staff felt the 24/7-crisis-vs-not distinction is high-stakes enough to require an explanation, not safe to drop entirely).
-- **Bucket 4** — not phone types at all, leave as free text (no action): dental clinic, pharmacy, food pantry, legal services, immigration services, emergency shelter, administrative/NY/Bronx office — these describe what the phone reaches, not what kind of line it is.
+- **Bucket 4** — the remainder after Buckets 1-3's _exact_-normalized-text matching: dental clinic, pharmacy, food pantry, legal services, immigration services, emergency shelter, administrative/NY/Bronx office, and everything else that didn't match. Original call (2026-10-30 audit) was "leave as free text, no action" — superseded, see below.
 
 For each reclassified record in Buckets 1/2: set `phoneTypeId` to the matched type, then delete the now-redundant `FreeText`/`TranslationKey` row and call Crowdin's delete API for its string — the whole point is removing the duplication, not just hiding it behind a real type while leaving the old free text (and its Crowdin string) orphaned.
+
+### Bucket 4 reclassification (decided 2026-11-27, not yet built)
+
+Revisited after Buckets 1-3 shipped: broadened _keyword/substring_ matching (not just Buckets 1/2's exact-normalized-text `LABEL_MAP`) over the remaining null-type backlog could reclassify a meaningful additional slice before falling back to Other. No sharing/merging step is involved — true dedup was reverted (above), so this is purely a type-classification pass; each phone keeps its own private description exactly as it always did.
+
+- **Precedence order (decided)**, applied when a description's keywords match more than one bucket: `Hotline/Helpline > Fax > WhatsApp > TTY > Mobile > Office > Main > Toll-Free > Other`. E.g. "Main Fax"/"Main Office Fax" → **Fax**, not Main; anything naming both a crisis-line word and "toll-free" → **Hotline/Helpline**.
+- **Description retention rule (decided)**: clear the description only if it's a bare restatement of the resolved type (e.g. a description that's just "Main" reclassifying to Main). Keep it, untouched, whenever it carries anything more — location qualifiers ("ask for the Monticello branch"), a name to ask for ("Patty", "Betty"), hours, or extra detail on an otherwise-matched type (Toll-Free specifically: keep the description whenever it says more than "this is toll-free" — it may be the only place a caller learns there's a charge from some lines, or similar). Production data must never lose information past what Buckets 1/2's already-shipped exact-match pass does.
+- **No match found** → **Other** (now a real, `descriptionRequired: true` type, shipped 2026-11-27), description retained exactly as-is. Because Other requires a description, a phone that resolves here with _no_ description at all becomes an edit-blocking state the next time anyone opens it — same shape as the `PhoneDrawer` ordering risk above, scoped to whatever sliver of the backlog has a null `phoneTypeId` _and_ no description text to retain. Worth sizing before building.
+- **False-positive risk, specific to broadening past exact match**: a location's own name/address can contain a bucket keyword as a substring without meaning it ("Mobile Health Unit," "Main Street Clinic") — matching needs to be scoped to phone-specific language, not a naive substring scan of the whole description, or it will misclassify on place names.
+- **Separately, still pending regardless of Bucket 4**: ~1,864 already-orphaned `TranslationKey` rows (pre-existing, predating this project's fixes) with no owning `FreeText` at all — plain DB hygiene, unrelated to the classification logic, worth cleaning up in the same migration pass since it's already touching this table.
+- **Validate before running**: dry-run classify (no writes) against the current backlog, then sample across every target bucket, precedence collisions, the description-retention spectrum (bare restatement / type-plus-extra / no-type-words-at-all), the no-match-to-Other fallback, an already-typed negative-control group, and a few boundary/formatting outliers — before/after snapshot per sample, not just aggregate counts.
+- **Ship as one migration pass**, sequenced after Buckets 1-3 (already shipped) and the "Other" type (already shipped), so production sees a single deploy event for the backlog rather than several incremental cleanup passes.
 
 ### `descriptionRequired`/`descriptionGuidance` on `PhoneType` (decided 2026-11-21, safe to build anytime)
 
 Generalized rather than hardcoded to Hotline/Helpline specifically: two new fields on `PhoneType` — `descriptionRequired: Boolean` and `descriptionGuidance: String?`. The Zod schema refine checks the _resolved type's_ flag (never a hardcoded ID); `PhoneDrawer`'s Description field becomes conditionally required and shows that type's `descriptionGuidance` text as its placeholder, swapped per selected type. Any future type can opt into this later purely as data — no code change needed beyond this one build. Set `descriptionRequired: true` + guidance text on Hotline/Helpline once it's created (Bucket 3). Pure additive schema change, no dependency on anything else in this doc.
 
-### `PhoneDrawer` redesign (decided 2026-11-21, has a real build-order risk — see Status snapshot above)
+### `PhoneDrawer` redesign (shipped 2026-11-25/26 — differs from the original plan in one load-bearing way)
+
+**What shipped is simpler than planned: no auto-create of new `PhoneType` rows from the UI, ever.** The original plan (preserved below) called for reviving `phoneTypeNew` so typing something unmatched would auto-create a real type on the spot. That was dropped during build — the Type field is a required type-ahead/combobox scoped to the fixed, curated list of existing types only (fuzzy-matched by client-side edit-distance as you type, `PhoneTypeCombobox` in `PhoneDrawer/index.tsx`). Nothing new can be created from the drawer; a new type is still only ever added by a developer via a data migration — the same pattern Buckets 1-3 and "Other" already use.
+
+Everything else shipped close to the original plan:
+
+- No "Custom Text" concept at all — confirmed, `phoneTypeNew` was removed entirely from `mutation.upsert.schema.ts`/`mutation.upsert.handler.ts` (it's still dead code in the unused `CreateOrgPhoneSchema`, per the root cause above, untouched).
+- Description is conditionally required via `descriptionRequired`/`descriptionGuidance` (below), otherwise always optional — with a fuzzy-suggest-while-typing convenience on top (`fieldOpt.phoneDescriptionSuggestions`, Postgres `pg_trgm` trigram similarity, min 3 chars, 0.3 threshold, top 5 results): picking a suggestion just copies its text in. This never connects records to each other — see "True dedup" immediately below for why that distinction matters.
+- `phoneTypeId` required whenever `number` is present on save, enforced identically client-side (Zod `superRefine`) and server-side (`mutation.upsert.handler.ts`, a DB lookup against the resolved type's own flag — can't be bypassed by calling the API directly). Default selection is genuinely blank, confirmed in code (`defaultValues.phoneTypeId: null`).
+- **The build-order risk below did happen, unmitigated** — see Status snapshot above.
+
+<details>
+<summary>Original plan (decided 2026-11-21) — superseded by the above, kept for the decision trail</summary>
 
 - **No "Custom Text" concept at all.** The Type field becomes a required type-ahead/combobox: typing filters existing `PhoneType` options live; if nothing matches, it **auto-creates a new real `PhoneType` on the spot** — reviving/porting the dead `phoneTypeNew` pattern into the live `orgPhone.upsert` path (currently only in the unused `CreateOrgPhoneSchema`). Auto-create happens immediately, no pending/review queue — deliberately relying on the fuzzy-match layer below as the safety net instead of adding review friction.
 - **Fuzzy-match suggestions** (e.g. Postgres `pg_trgm` trigram similarity) surfaced before allowing an auto-create, checked against both existing `PhoneType` labels _and_ the existing pool of free-text descriptions — catches typos of real types ("Hotine" → suggest "Hotline") and typos of popular not-yet-promoted custom values ("Wamline" → suggest "Warmline, used by 50 other orgs").
@@ -285,28 +309,14 @@ Generalized rather than hardcoded to Hotline/Helpline specifically: two new fiel
 - Server-side (`generateDescription()` in `mutation.upsert.handler.ts`) mirrors the same required-field + fuzzy-match-aware logic — client-side alone isn't enough, since it can always be bypassed by calling the API directly.
 - **Build-order risk, not yet resolved**: ~1,820 existing `OrgPhone` rows currently have `phoneTypeId: null` + a free-text description (exactly what Buckets 1-3 are meant to clean up). If the new required-type rule applies to _editing_ those existing records too, every one of them becomes immediately invalid the moment anyone opens it for any unrelated edit, before Buckets 1-3 have had a chance to reclassify them. Needs scoping to new-phone-creation only (grandfathering existing `null`-type records) if built before Buckets 1-3 — see Status snapshot above.
 
+</details>
+
+### True dedup (built 2026-11-26, reverted 2026-11-27 — do not re-attempt without re-reading this)
+
+A "suggest-and-connect" mechanism was built where multiple phones could share one `FreeText`/`TranslationKey` description record — dropped the unique constraint on `OrgPhone.descriptionId`, added connect/fork/clear logic, orphan cleanup, and Crowdin lifecycle management (deactivate-not-delete on soft-delete/restore). It worked and was fully tested, then reverted before shipping: it introduced real, open-ended complexity (cross-org/cross-location match scoping was never decided, fork-on-edit semantics, a growing before/after validation sample-list exercise) for a problem that already has a simpler, already-decided answer directly below — Crowdin Translation Memory pre-translate.
+
+`OrgPhone.descriptionId` is back to unique, `FreeText.OrgPhone` back to a 1:1 relation — each phone always owns exactly one private description, written in place, never shared. The fuzzy-suggest-while-typing UI described above was kept, since it never depended on the sharing mechanism — it only copies text into this phone's own field; nothing connects.
+
 ### Crowdin Translation Memory pre-translate (independent, pure project-setting, no code)
 
 Enable Crowdin's "Pre-translate via Translation Memory" for the org-data branch, so an identical new source string auto-fills from a prior translation instead of queuing fresh. The automatic-on-upload version may need a specific Crowdin plan tier; a manual/periodic pre-translate run is more broadly available regardless of plan. This is what actually keeps _future_ recurrences of a popular free-text value (anything not promoted to a real `PhoneType`) cheap to translate — it doesn't deduplicate the underlying database rows (each org's description stays its own row, by design — `FreeText.OrgPhone` is a 1:1 relation, intentionally not shared across orgs), it just makes repeat-translation of identical text free after the first occurrence.
-
----
-
-## Pending work: System-tab self-service metadata manager (not yet built)
-
-Bigger-picture context (2026-11-21): staff asked for the ability to create new phone types, create/edit service tags, and other organization/location/service metadata, without a developer or a one-off data migration each time (the Bluesky and Childcare PRs above were built as one-off migrations specifically because this tool doesn't exist yet). Long-term direction floated: broader staff self-service over app metadata generally, possibly agent-assisted eventually — a guiding principle for future work, not a committed design yet.
-
-### Where it lives (decided)
-
-A new side-nav item under the Data Portal's existing **System** tab (`docs/DataPortal/System/README.md`), sibling to the existing Quicklink tool, following the exact same "one entry point, its own internal tab bar" pattern Quicklink already uses (Phone Numbers / Email Addresses / Location Services) rather than three separate top-level nav items. Internal tabs: **Phone Types** (review/reclassify, folds in the Bucket 1/2 work above as an ongoing capability rather than a one-time migration), **Service Tags** (create: name + primary category + active — matches the existing precedent migrations' minimal field set; nesting/country-restriction/default-attributes deferred as advanced/later), **Social Media Options** (create: name + URL pattern(s) + icon + active).
-
-### Access (decided)
-
-Unified across the _whole_ System tab, not just the new tool — `root` + `dataPortalManager` + `dataPortalAdmin`, plus an explicit new `@inreach.org` email check. Mechanics, confirmed against actual code:
-
-- `DataPortalHeaderBar`'s `systemEnabled` (currently root-tier only, gates the top-level nav link's clickability) needs to widen to the same three-tier check.
-- **Quicklink's own page gate is a real, deliberate widening**, not incidental — today it's `permissions: 'root', has: 'all'` only; it becomes the same three-tier check. Its underlying tRPC procedures already use an ordinary `updateLocation` permission string (not root-tier), so they're already reachable by Manager/Admin once the page gate itself opens — no API-layer change needed there, confirmed via the shared permission middleware's root-tier blocklist logic.
-- The `@inreach.org` check is new — no existing mechanism enforces this for Manager/Admin tiers anywhere today (only root has an equivalent check today, and only at the tRPC-middleware layer, not the page level). Needs to be added explicitly in each System page's own `getServerSideProps`, not in the shared middleware (which would over-broadly restrict Manager/Admin everywhere in the app, not just System).
-
-### Icon-picker note for Social Media Options (confirmed via code, 2026-11-21)
-
-`packages/ui/icon/iconCollection.ts` bundles the **Carbon** icon set in full (`addCollection(carbonIcons)`, no filtering) but every other icon set (Simple Icons, Phosphor, MDI, Fluent) only bundles a hand-picked allowlist of specific icon names. A Carbon-sourced icon "just works" with no code change; any other icon set requires adding the specific icon name to that allowlist file. The tool's icon picker should bias toward Carbon first for exactly this reason (confirmed concretely via the Bluesky migration, PR #2161).

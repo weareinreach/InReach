@@ -43,6 +43,15 @@ export const fieldOptRouter = defineRouter({
 		)
 		return handler(opts)
 	}),
+	phoneDescriptionSuggestions: publicProcedure
+		.input(schema.ZPhoneDescriptionSuggestionsSchema)
+		.query(async (opts) => {
+			const handler = await importHandler(
+				namespaced('phoneDescriptionSuggestions'),
+				() => import('./query.phoneDescriptionSuggestions.handler')
+			)
+			return handler(opts)
+		}),
 	attributesByCategory: publicProcedure.input(schema.ZAttributesByCategorySchema).query(async (opts) => {
 		const handler = await importHandler(
 			namespaced('attributesByCategory'),

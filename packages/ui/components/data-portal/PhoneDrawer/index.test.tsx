@@ -38,7 +38,7 @@ vi.mock('~ui/lib/trpcClient', () => ({
 		},
 		fieldOpt: {
 			phoneTypes: { useQuery: vi.fn() },
-			phoneTypeSuggestions: { useQuery: vi.fn() },
+			phoneDescriptionSuggestions: { useQuery: vi.fn() },
 			countries: { useQuery: vi.fn() },
 		},
 		useUtils: vi.fn(),
@@ -52,7 +52,7 @@ const forEditDrawerMock = vi.mocked(trpc.orgPhone.forEditDrawer.useQuery)
 const upsertMutationMock = vi.mocked(trpc.orgPhone.upsert.useMutation)
 const locationLinkMutationMock = vi.mocked(trpc.orgPhone.locationLink.useMutation)
 const phoneTypesMock = vi.mocked(trpc.fieldOpt.phoneTypes.useQuery)
-const phoneTypeSuggestionsMock = vi.mocked(trpc.fieldOpt.phoneTypeSuggestions.useQuery)
+const phoneDescriptionSuggestionsMock = vi.mocked(trpc.fieldOpt.phoneDescriptionSuggestions.useQuery)
 const countriesMock = vi.mocked(trpc.fieldOpt.countries.useQuery)
 const useUtilsMock = vi.mocked(trpc.useUtils)
 
@@ -74,7 +74,6 @@ const existingPhone = {
 	deleted: false,
 	countryId: 'country_us',
 	phoneTypeId: 'phoneType_main',
-	phoneTypeNew: null,
 	description: '',
 	locationOnly: false,
 	serviceOnly: false,
@@ -115,7 +114,7 @@ const setup = ({
 		isLoading: false,
 	})) as never)
 	phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
-	phoneTypeSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
+	phoneDescriptionSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
 	useUtilsMock.mockReturnValue(utilsStub)
 
 	const upsertMutate = vi.fn()
@@ -224,7 +223,7 @@ describe('PhoneDrawer - type / description field', () => {
 		expect(screen.getByLabelText('Description')).toBeInTheDocument()
 	})
 
-	it('typing an existing type name and selecting it connects phoneTypeId, not phoneTypeNew', async () => {
+	it('typing an existing type name and selecting it connects phoneTypeId', async () => {
 		const { upsertMutate } = setup()
 		await openDrawer()
 		const typeInput = screen.getByLabelText('Type', { exact: false })
@@ -234,29 +233,39 @@ describe('PhoneDrawer - type / description field', () => {
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalled())
-		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown; phoneTypeNew: unknown }]
+		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown }]
 		expect(payload.phoneTypeId).toBe('phoneType_fax')
-		expect(payload.phoneTypeNew).toBeUndefined()
 	})
 
 	/**
-	 * No existing type matches "Warmline" - the dropdown offers a "+ Create new type" option, and choosing it
-	 * resolves to `phoneTypeNew` instead of `phoneTypeId` (the server redirects to an existing match or creates
-	 * a new one - see mutation.upsert.handler.test.ts for that half).
+	 * There is no "+ Create new type" path any more - the Type field only ever resolves to one of the existing,
+	 * curated PhoneType rows.
 	 */
-	it('typing a brand-new type name and choosing "Create new type" sends phoneTypeNew', async () => {
-		const { upsertMutate } = setup()
+	it('has no "Create new type" option for a name that matches nothing', async () => {
+		setup()
 		await openDrawer()
 		const typeInput = screen.getByLabelText('Type', { exact: false })
 		await userEvent.clear(typeInput)
 		await userEvent.type(typeInput, 'Warmline')
-		await userEvent.click(await screen.findByText('+ Create new type: "Warmline"'))
+		expect(screen.queryByText(/Create new type/)).not.toBeInTheDocument()
+	})
+
+	/**
+	 * No option is ever hidden - the list is short enough to always show in full, just reordered by relevance -
+	 * so a misspelling still has a path to the right existing option instead of a dead end.
+	 */
+	it('typing a misspelled type name still surfaces the matching existing option', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.clear(typeInput)
+		await userEvent.type(typeInput, 'Fx')
+		await userEvent.click(await screen.findByText('Fax'))
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalled())
-		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown; phoneTypeNew: unknown }]
-		expect(payload.phoneTypeId).toBeNull()
-		expect(payload.phoneTypeNew).toBe('Warmline')
+		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown }]
+		expect(payload.phoneTypeId).toBe('phoneType_fax')
 	})
 
 	it('blocks saving a phone with a number but no type selected', async () => {
@@ -283,6 +292,54 @@ describe('PhoneDrawer - type / description field', () => {
 
 		await waitFor(() => expect(screen.getByText('Describe how this line operates')).toBeInTheDocument())
 		expect(upsertMutate).not.toHaveBeenCalled()
+	})
+})
+
+describe('PhoneDrawer - description suggestions', () => {
+	/**
+	 * Still fully free text - suggestions only nudge toward reusing an existing phone's exact wording (helps
+	 * Crowdin's translation memory, see docs/Crowdin/README.md), they never restrict what can be typed.
+	 */
+	it('offers a fuzzy-matched existing description while typing, and selecting it fills the field', async () => {
+		setup()
+		await openDrawer()
+		// setup() itself defaults this mock to empty data - override after it, not before, or setup()'s own
+		// reset clobbers it.
+		phoneDescriptionSuggestionsMock.mockReturnValue({
+			data: [{ label: 'available from noon - 4pm M-F', usageCount: 3, score: 0.7 }],
+			isLoading: false,
+		} as never)
+		const descInput = screen.getByLabelText('Description')
+		await userEvent.type(descInput, 'available noon')
+
+		await userEvent.click(
+			await screen.findByText('Did you mean "available from noon - 4pm M-F"? (used by 3 other phones)')
+		)
+
+		expect(descInput).toHaveValue('available from noon - 4pm M-F')
+	})
+
+	it('does not suggest the text already typed back to itself', async () => {
+		setup()
+		await openDrawer()
+		phoneDescriptionSuggestionsMock.mockReturnValue({
+			data: [{ label: 'available from noon - 4pm M-F', usageCount: 3, score: 1 }],
+			isLoading: false,
+		} as never)
+		await userEvent.type(screen.getByLabelText('Description'), 'available from noon - 4pm M-F')
+
+		await waitFor(() => expect(screen.queryByText(/Did you mean/)).not.toBeInTheDocument())
+	})
+
+	it('still allows saving arbitrary free text with no matching suggestion', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		await userEvent.type(screen.getByLabelText('Description'), 'a brand new one-off note')
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(upsertMutate).toHaveBeenCalled())
+		const [payload] = upsertMutate.mock.calls[0] as [{ description: unknown }]
+		expect(payload.description).toBe('a brand new one-off note')
 	})
 })
 
@@ -935,7 +992,7 @@ describe('PhoneDrawer - two independent phone instances (cross-contamination)', 
 			isLoading: false,
 		})) as never)
 		phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
-		phoneTypeSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
+		phoneDescriptionSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
 		useUtilsMock.mockReturnValue(utilsStub)
 		const upsertMutate = vi.fn()
 		upsertMutationMock.mockReturnValue({ mutate: upsertMutate, isPending: false } as never)

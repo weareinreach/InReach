@@ -24,7 +24,6 @@ import { Checkbox, TextInput } from 'react-hook-form-mantine'
 import { isValidPhoneNumber } from 'react-phone-number-input'
 import { z } from 'zod'
 
-import { type ApiOutput } from '@weareinreach/api'
 import { type TUpsertSchema } from '@weareinreach/api/router/orgPhone/mutation.upsert.schema'
 import { generateId } from '@weareinreach/db/lib/idGen'
 import { Breadcrumb } from '~ui/components/core/Breadcrumb'
@@ -48,10 +47,6 @@ const FormSchema = z.object({
 	deleted: z.boolean().default(false),
 	countryId: z.string(),
 	phoneTypeId: z.string().nullable(),
-	// Set instead of `phoneTypeId` when the typed type name doesn't match an existing one - there is no
-	// more "Custom Text" type-less state, every phone always resolves to a real PhoneType, existing or
-	// newly created (mirrors the server's own `phoneTypeNew` field in mutation.upsert.schema.ts).
-	phoneTypeNew: z.string().nullable(),
 	description: z.string().nullable(),
 	locationOnly: z.boolean().optional(),
 	serviceOnly: z.boolean().optional(),
@@ -64,16 +59,35 @@ type PhoneTypeOption = {
 	descriptionRequired?: boolean
 	descriptionGuidance?: string | null
 }
-type PhoneTypeSuggestion = ApiOutput['fieldOpt']['phoneTypeSuggestions'][number]
 
-const CREATE_NEW_OPTION = '__create_new__'
-const FREE_TEXT_PREFIX = '__freetext__:'
+// Plain Levenshtein edit distance - the phone-type list is short (under a dozen rows), so scoring every
+// option client-side on each keystroke is instant and needs no server round-trip. Lets a misspelling
+// ("Hotlien") still surface the right existing option ("Hotline/Helpline") instead of coming up empty.
+const editDistance = (a: string, b: string) => {
+	const rows = a.length + 1
+	const cols = b.length + 1
+	const d: number[][] = Array.from({ length: rows }, (_, i) => {
+		const row = new Array<number>(cols).fill(0)
+		row[0] = i
+		return row
+	})
+	for (let j = 0; j < cols; j += 1) {
+		d[0]![j] = j
+	}
+	for (let i = 1; i < rows; i += 1) {
+		for (let j = 1; j < cols; j += 1) {
+			const cost = a[i - 1] === b[j - 1] ? 0 : 1
+			d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost)
+		}
+	}
+	return d[rows - 1]![cols - 1]!
+}
 
 /**
- * No more "Custom Text" - this is a required type-ahead that either connects to an existing PhoneType or
- * resolves to a brand-new one server-side (`phoneTypeNew`), with fuzzy-match suggestions (existing types and
- * popular not-yet-promoted free text) surfaced as the safety net against typos turning into stray duplicate
- * types - see docs/Crowdin/README.md's "PhoneDrawer redesign" section for the full design.
+ * No more "Custom Text," and no more "+ Create new type" - this always resolves to one of the existing,
+ * curated PhoneType rows (see docs/Crowdin/README.md's "PhoneDrawer redesign" section). Typing still
+ * fuzzy-matches against that fixed list (substring first, then edit distance), so a misspelling still
+ * surfaces the right existing option rather than a dead end.
  */
 const PhoneTypeCombobox = ({
 	control,
@@ -85,66 +99,45 @@ const PhoneTypeCombobox = ({
 	initialLabel: string
 }) => {
 	const { field: idField, fieldState: idFieldState } = useController({ control, name: 'phoneTypeId' })
-	const { field: newField } = useController({ control, name: 'phoneTypeNew' })
 	const [searchValue, setSearchValue] = useState(initialLabel)
-	const [debouncedSearch] = useDebouncedValue(searchValue, 250)
 	const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() })
 
-	const trimmedSearch = searchValue.trim()
+	const trimmedSearch = searchValue.trim().toLowerCase()
 	const exactMatch = useMemo(
-		() => phoneTypes?.find(({ label }) => label.toLowerCase() === trimmedSearch.toLowerCase()),
+		() => phoneTypes?.find(({ label }) => label.toLowerCase() === trimmedSearch),
 		[phoneTypes, trimmedSearch]
 	)
-	const filteredTypes = useMemo(
-		() => (phoneTypes ?? []).filter(({ label }) => label.toLowerCase().includes(trimmedSearch.toLowerCase())),
-		[phoneTypes, trimmedSearch]
-	)
-
-	// Only worth asking the server once there's no local exact match and enough text to be meaningful -
-	// matches the API's own `search: z.string().min(2)`.
-	const { data: suggestions } = api.fieldOpt.phoneTypeSuggestions.useQuery(
-		{ search: debouncedSearch.trim() },
-		{ enabled: debouncedSearch.trim().length >= 2 && !exactMatch }
-	)
-	const existingTypeSuggestions = (suggestions ?? []).filter(
-		(s): s is Extract<PhoneTypeSuggestion, { kind: 'existingType' }> =>
-			s.kind === 'existingType' && !filteredTypes.some((t) => t.value === s.id)
-	)
-	const freeTextSuggestions = (suggestions ?? []).filter(
-		(s): s is Extract<PhoneTypeSuggestion, { kind: 'freeText' }> => s.kind === 'freeText'
-	)
-
-	const resolveToExisting = useCallback(
-		(type: PhoneTypeOption) => {
-			setSearchValue(type.label)
-			idField.onChange(type.value)
-			newField.onChange(null)
-		},
-		[idField, newField]
-	)
+	// Never hides an option outright - the list is short enough to always show in full, just reordered by
+	// relevance once there's something to match against. There's no create-new fallback to fall through to,
+	// so a typo must still be able to find its way to the right existing row.
+	const orderedTypes = useMemo(() => {
+		const list = phoneTypes ?? []
+		if (!trimmedSearch) {
+			return list
+		}
+		const scoreOf = ({ label }: PhoneTypeOption) => {
+			const lower = label.toLowerCase()
+			if (lower === trimmedSearch) {
+				return -2
+			}
+			if (lower.includes(trimmedSearch)) {
+				return -1
+			}
+			return editDistance(lower, trimmedSearch)
+		}
+		return [...list].sort((a, b) => scoreOf(a) - scoreOf(b))
+	}, [phoneTypes, trimmedSearch])
 
 	const handleOptionSubmit = useCallback(
 		(value: string) => {
-			if (value === CREATE_NEW_OPTION) {
-				idField.onChange(null)
-				newField.onChange(trimmedSearch)
-			} else if (value.startsWith(FREE_TEXT_PREFIX)) {
-				// A free-text suggestion isn't an existing type yet - fill in its (shared, already-used)
-				// spelling and still resolve as a new type, so Crowdin's Translation Memory can reuse the
-				// translation instead of queuing this exact text fresh again.
-				const label = value.slice(FREE_TEXT_PREFIX.length)
-				setSearchValue(label)
-				idField.onChange(null)
-				newField.onChange(label)
-			} else {
-				const matched = phoneTypes?.find((t) => t.value === value)
-				if (matched) {
-					resolveToExisting(matched)
-				}
+			const matched = phoneTypes?.find((t) => t.value === value)
+			if (matched) {
+				setSearchValue(matched.label)
+				idField.onChange(matched.value)
 			}
 			combobox.closeDropdown()
 		},
-		[combobox, idField, newField, phoneTypes, resolveToExisting, trimmedSearch]
+		[combobox, idField, phoneTypes]
 	)
 
 	const handleChange = useCallback(
@@ -158,23 +151,24 @@ const PhoneTypeCombobox = ({
 
 	// Resolves whatever's currently typed into a real form value on blur (not just on an explicit option
 	// click) - typing an existing type's exact name and tabbing away should connect to it, not require
-	// clicking the dropdown option too.
+	// clicking the dropdown option too. Anything that doesn't exactly match an existing type reverts back to
+	// whichever type (if any) was last actually selected - there's no "create new" fallback to resolve to.
 	const handleBlur = useCallback(() => {
-		if (!trimmedSearch) {
-			idField.onChange(null)
-			newField.onChange(null)
-		} else if (exactMatch) {
+		if (exactMatch) {
+			setSearchValue(exactMatch.label)
 			idField.onChange(exactMatch.value)
-			newField.onChange(null)
 		} else {
-			idField.onChange(null)
-			newField.onChange(trimmedSearch)
+			const current = phoneTypes?.find((t) => t.value === idField.value)
+			setSearchValue(current?.label ?? '')
+			if (!current) {
+				idField.onChange(null)
+			}
 		}
 		idField.onBlur()
-	}, [exactMatch, idField, newField, trimmedSearch])
+	}, [exactMatch, idField, phoneTypes])
 
 	return (
-		<Combobox store={combobox} onOptionSubmit={handleOptionSubmit}>
+		<Combobox store={combobox} onOptionSubmit={handleOptionSubmit} zIndex={10002}>
 			<Combobox.Target withExpandedAttribute>
 				<MantineTextInput
 					label='Type'
@@ -190,35 +184,98 @@ const PhoneTypeCombobox = ({
 			</Combobox.Target>
 			<Combobox.Dropdown>
 				<Combobox.Options mah={280} style={{ overflowY: 'auto' }}>
-					{filteredTypes.map((type) => (
+					{orderedTypes.map((type) => (
 						<Combobox.Option value={type.value} key={type.value} className={classes.option}>
 							{type.label}
 						</Combobox.Option>
 					))}
-					{existingTypeSuggestions.map((suggestion) => (
-						<Combobox.Option value={suggestion.id} key={suggestion.id} className={classes.option}>
-							<Text size='sm' c='dimmed'>{`Did you mean "${suggestion.label}"?`}</Text>
-						</Combobox.Option>
-					))}
-					{freeTextSuggestions.map((suggestion) => (
-						<Combobox.Option
-							value={`${FREE_TEXT_PREFIX}${suggestion.label}`}
-							key={suggestion.label}
-							className={classes.option}
-						>
-							<Text size='sm' c='dimmed'>
-								{`Did you mean "${suggestion.label}"? (used by ${suggestion.usageCount} other org${suggestion.usageCount === 1 ? '' : 's'})`}
-							</Text>
-						</Combobox.Option>
-					))}
-					{!exactMatch && trimmedSearch && (
-						<Combobox.Option value={CREATE_NEW_OPTION} className={classes.option}>
-							{`+ Create new type: "${trimmedSearch}"`}
-						</Combobox.Option>
-					)}
-					{!trimmedSearch && <Combobox.Empty>Start typing to search phone types</Combobox.Empty>}
+					{orderedTypes.length === 0 && <Combobox.Empty>No phone types available</Combobox.Empty>}
 				</Combobox.Options>
 			</Combobox.Dropdown>
+		</Combobox>
+	)
+}
+
+/**
+ * Still fully free text - this never restricts what can be typed, unlike the Type field above. Suggestions
+ * only nudge toward reusing an existing phone's exact wording (fuzzy-matched via
+ * fieldOpt.phoneDescriptionSuggestions) instead of letting near-identical text multiply as separate
+ * translation units - picking one copies its text, it doesn't connect to a shared record (that needs a
+ * data-model change this doesn't make - see docs/Crowdin/README.md).
+ */
+const PhoneDescriptionField = ({
+	control,
+	withAsterisk,
+	placeholder,
+}: {
+	control: Control<FormSchema>
+	withAsterisk: boolean
+	placeholder: string
+}) => {
+	const { field, fieldState } = useController({ control, name: 'description' })
+	const currentValue = field.value ?? ''
+	const [debouncedSearch] = useDebouncedValue(currentValue, 300)
+	const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() })
+
+	const trimmedSearch = debouncedSearch.trim()
+	// Matches the API's own `search: z.string().min(3)` - descriptions are longer than phone types, so a
+	// shorter prefix would mostly just return noise.
+	const { data: suggestions } = api.fieldOpt.phoneDescriptionSuggestions.useQuery(
+		{ search: trimmedSearch },
+		{ enabled: trimmedSearch.length >= 3 }
+	)
+	// No point suggesting the exact text already sitting in the field right back to itself.
+	const relevantSuggestions = (suggestions ?? []).filter(
+		(s) => s.label.toLowerCase() !== currentValue.trim().toLowerCase()
+	)
+
+	const handleChange = useCallback(
+		(event: React.ChangeEvent<HTMLInputElement>) => {
+			field.onChange(event.currentTarget.value)
+			combobox.openDropdown()
+		},
+		[combobox, field]
+	)
+
+	const handleOptionSubmit = useCallback(
+		(value: string) => {
+			field.onChange(value)
+			combobox.closeDropdown()
+		},
+		[combobox, field]
+	)
+
+	return (
+		<Combobox store={combobox} onOptionSubmit={handleOptionSubmit} zIndex={10002}>
+			<Combobox.Target withExpandedAttribute>
+				<MantineTextInput
+					label='Description'
+					withAsterisk={withAsterisk}
+					placeholder={placeholder}
+					value={currentValue}
+					onChange={handleChange}
+					onFocus={() => {
+						if (relevantSuggestions.length > 0) {
+							combobox.openDropdown()
+						}
+					}}
+					onBlur={field.onBlur}
+					error={fieldState.error?.message}
+				/>
+			</Combobox.Target>
+			{relevantSuggestions.length > 0 && (
+				<Combobox.Dropdown>
+					<Combobox.Options mah={280} style={{ overflowY: 'auto' }}>
+						{relevantSuggestions.map((suggestion) => (
+							<Combobox.Option value={suggestion.label} key={suggestion.label} className={classes.option}>
+								<Text size='sm' c='dimmed'>
+									{`Did you mean "${suggestion.label}"? (used by ${suggestion.usageCount} other phone${suggestion.usageCount === 1 ? '' : 's'})`}
+								</Text>
+							</Combobox.Option>
+						))}
+					</Combobox.Options>
+				</Combobox.Dropdown>
+			)}
 		</Combobox>
 	)
 }
@@ -272,9 +329,6 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 								...data,
 								ext: data.ext ?? '',
 								description: data.description ?? '',
-								// Never comes from the server - it's a local-only, input-side concept (see
-								// FormSchema above) that always resolves to a real `phoneTypeId` once saved.
-								phoneTypeNew: null,
 							}
 						: data,
 			}
@@ -335,9 +389,9 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 								: `Not a valid phone number for ${countryName}`
 							ctx.addIssue({ code: 'custom', path: ['number'], message })
 						}
-						// No more "Custom Text" - every phone with a number needs a real type, existing or newly
-						// typed (resolved server-side to an existing match or a brand-new one).
-						if (data.number && !data.phoneTypeId && !data.phoneTypeNew) {
+						// No more "Custom Text" - every phone with a number needs a real type selected from the
+						// curated list.
+						if (data.number && !data.phoneTypeId) {
 							ctx.addIssue({ code: 'custom', path: ['phoneTypeId'], message: 'A phone type is required' })
 						}
 						const resolvedType = data.phoneTypeId
@@ -373,7 +427,6 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 				// Genuinely unselected, not a "Custom Text" sentinel - the combobox below starts blank and
 				// requires an active choice, it no longer defaults into free text.
 				phoneTypeId: null,
-				phoneTypeNew: null,
 				description: '',
 				published: true,
 				deleted: false,
@@ -549,7 +602,7 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 				// just successfully saved, so it should always win outright. No more `''` coercion needed
 				// here - a real combobox has no "Custom Text" sentinel value to match.
 				if (data) {
-					reset({ ...data, phoneTypeNew: null }, { keepDirtyValues: false })
+					reset(data, { keepDirtyValues: false })
 				}
 			},
 			onSuccess: () => {
@@ -598,7 +651,6 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 						countryId: '',
 						ext: '',
 						phoneTypeId: null,
-						phoneTypeNew: null,
 						description: '',
 						published: true,
 						deleted: false,
@@ -615,7 +667,6 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 
 		const values = {
 			phoneTypeId: watch('phoneTypeId'),
-			phoneTypeNew: watch('phoneTypeNew'),
 		}
 		const selectedType = phoneTypes?.find(({ value }) => value === values.phoneTypeId)
 		// Drives the combobox's initial display text for an existing phone - remounted (via the `key` where
@@ -655,7 +706,6 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 					operation: createNew ? 'create' : 'update',
 					...data,
 					phoneTypeId: data.phoneTypeId || null,
-					phoneTypeNew: data.phoneTypeNew || undefined,
 					// Created from a location's "Create new": linked to that location in the same save, so it
 					// can't end up saved but unlinked. This used to be a second, separate mutation after the
 					// create succeeded, with no error handling if it failed (#2100).
@@ -735,9 +785,7 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 											phoneTypes={phoneTypes}
 											initialLabel={initialTypeLabel}
 										/>
-										<TextInput
-											label='Description'
-											name='description'
+										<PhoneDescriptionField
 											control={control}
 											// Visual asterisk only, same reasoning as the Type field above - native
 											// `required` would bypass the nicer Zod-driven error message entirely.
