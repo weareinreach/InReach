@@ -100,6 +100,11 @@ const PhoneTypeCombobox = ({
 }) => {
 	const { field: idField, fieldState: idFieldState } = useController({ control, name: 'phoneTypeId' })
 	const [searchValue, setSearchValue] = useState(initialLabel)
+	// True only once the user has actually typed in this field this session - distinct from `searchValue`
+	// being non-empty, which it always is on edit (pre-filled with the current type's label). Without this,
+	// the relevance sort below would kick in immediately on open for every edit, before the user typed
+	// anything, replacing the list's normal alphabetical order with an effectively arbitrary one.
+	const [hasTyped, setHasTyped] = useState(false)
 	const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() })
 
 	const trimmedSearch = searchValue.trim().toLowerCase()
@@ -108,11 +113,11 @@ const PhoneTypeCombobox = ({
 		[phoneTypes, trimmedSearch]
 	)
 	// Never hides an option outright - the list is short enough to always show in full, just reordered by
-	// relevance once there's something to match against. There's no create-new fallback to fall through to,
-	// so a typo must still be able to find its way to the right existing row.
+	// relevance once the user has actually typed something to match against. There's no create-new fallback
+	// to fall through to, so a typo must still be able to find its way to the right existing row.
 	const orderedTypes = useMemo(() => {
 		const list = phoneTypes ?? []
-		if (!trimmedSearch) {
+		if (!hasTyped || !trimmedSearch) {
 			return list
 		}
 		const scoreOf = ({ label }: PhoneTypeOption) => {
@@ -126,7 +131,7 @@ const PhoneTypeCombobox = ({
 			return editDistance(lower, trimmedSearch)
 		}
 		return [...list].sort((a, b) => scoreOf(a) - scoreOf(b))
-	}, [phoneTypes, trimmedSearch])
+	}, [phoneTypes, trimmedSearch, hasTyped])
 
 	const handleOptionSubmit = useCallback(
 		(value: string) => {
@@ -135,6 +140,7 @@ const PhoneTypeCombobox = ({
 				setSearchValue(matched.label)
 				idField.onChange(matched.value)
 			}
+			setHasTyped(false)
 			combobox.closeDropdown()
 		},
 		[combobox, idField, phoneTypes]
@@ -143,6 +149,7 @@ const PhoneTypeCombobox = ({
 	const handleChange = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => {
 			setSearchValue(event.currentTarget.value)
+			setHasTyped(true)
 			combobox.openDropdown()
 			combobox.updateSelectedOptionIndex()
 		},
@@ -164,6 +171,7 @@ const PhoneTypeCombobox = ({
 				idField.onChange(null)
 			}
 		}
+		setHasTyped(false)
 		idField.onBlur()
 	}, [exactMatch, idField, phoneTypes])
 
@@ -186,7 +194,10 @@ const PhoneTypeCombobox = ({
 				<Combobox.Options mah={280} style={{ overflowY: 'auto' }}>
 					{orderedTypes.map((type) => (
 						<Combobox.Option value={type.value} key={type.value} className={classes.option}>
-							{type.label}
+							<Group justify='space-between' wrap='nowrap'>
+								{type.label}
+								{type.value === idField.value && <Icon icon='carbon:checkmark' height={16} width={16} />}
+							</Group>
 						</Combobox.Option>
 					))}
 					{orderedTypes.length === 0 && <Combobox.Empty>No phone types available</Combobox.Empty>}

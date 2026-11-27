@@ -293,6 +293,36 @@ describe('PhoneDrawer - type / description field', () => {
 		await waitFor(() => expect(screen.getByText('Describe how this line operates')).toBeInTheDocument())
 		expect(upsertMutate).not.toHaveBeenCalled()
 	})
+
+	/**
+	 * Regression: editing a phone pre-fills the Type field with its current label, which made the field's
+	 * `trimmedSearch` non-empty from the very first render - the old code treated that identically to the user
+	 * having typed something, so opening the dropdown on an existing phone immediately re-sorted the whole list
+	 * by relevance-to-the-current-value instead of showing it in the order it was given, before the user had
+	 * typed anything at all.
+	 */
+	it('keeps the list in its given order when opening the dropdown on an existing phone, before typing', async () => {
+		setup({ initialData: { ...existingPhone, phoneTypeId: 'phoneType_fax' } })
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.click(typeInput)
+
+		const options = await screen.findAllByRole('option')
+		expect(options.map((o) => o.textContent)).toEqual(['Main', 'Fax', 'Hotline/Helpline'])
+	})
+
+	it('shows a checkmark on the currently-selected type when the dropdown opens', async () => {
+		setup({ initialData: { ...existingPhone, phoneTypeId: 'phoneType_fax' } })
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.click(typeInput)
+
+		const options = await screen.findAllByRole('option')
+		const faxOption = options.find((o) => o.textContent?.includes('Fax'))
+		const mainOption = options.find((o) => o.textContent?.includes('Main'))
+		expect(faxOption?.querySelector('iconify-icon[icon="carbon:checkmark"]')).toBeInTheDocument()
+		expect(mainOption?.querySelector('iconify-icon[icon="carbon:checkmark"]')).not.toBeInTheDocument()
+	})
 })
 
 describe('PhoneDrawer - description suggestions', () => {
