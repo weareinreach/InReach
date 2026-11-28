@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { permissions as realPermissions } from '@weareinreach/db/generated/permission'
 import { ROOT_TIER_PERMISSIONS } from '@weareinreach/db/lib/rootTierPermissions'
+import { getPermissions } from '~api/lib/permissions'
 
 import { type Context } from '../context'
 import { type Meta } from '../initTRPC'
@@ -145,5 +146,47 @@ describe('ROOT_TIER_PERMISSIONS (#2107/#2114)', () => {
 	it('neither sysadmin nor system can currently be a real Permission value', () => {
 		expect(realPermissions).not.toContain('sysadmin')
 		expect(realPermissions).not.toContain('system')
+	})
+})
+
+/**
+ * #2115 - publishOrgFromEditMode/deleteOrgFromEditMode/reverifyOrgFromEditMode are new, dedicated permission
+ * keys for the org edit page's Publish/Delete/Reverify EditModeBar actions, replacing their previous shared
+ * use of createNewOrgQuick's own key. Each is still mapped to the same permission (createOrg) as
+ * createNewOrgQuick, so this change is meant to alter nothing yet - the dedicated keys just exist so a future
+ * change can repoint one of them (to the already-created deleteOrg/reverifyOrg/ publishOrg permissions)
+ * without touching the others. Proven here by checking the OLD and NEW keys produce identical accept/reject
+ * results across the same tier matrix, rather than independently asserting expected values for the new keys -
+ * which could both be wrong the same way and still pass.
+ */
+describe('#2115 - EditModeBar dedicated permission keys match createNewOrgQuick (no behavior change)', () => {
+	const oldMeta: Meta = { hasPerm: getPermissions('createNewOrgQuick').hasPerm }
+	const newKeys = ['publishOrgFromEditMode', 'deleteOrgFromEditMode', 'reverifyOrgFromEditMode'] as const
+
+	const tierMatrix: Array<{ label: string; ctx: Context }> = [
+		{ label: 'no Data Portal role at all', ctx: makeCtx([]) },
+		{ label: 'dataPortalBasic', ctx: makeCtx(['dataPortalBasic']) },
+		{ label: 'dataPortalManager', ctx: makeCtx(['dataPortalManager']) },
+		{ label: 'dataPortalAdmin', ctx: makeCtx(['dataPortalAdmin']) },
+		{
+			label: 'a valid root session',
+			ctx: { session: { user: { permissions: ['root'], email: 'staff@inreach.org' } } } as unknown as Context,
+		},
+		// The only case that actually distinguishes "mapped to createOrg" from "mapped to some other
+		// non-blocklisted permission" - every tiered case above passes identically for ANY permission not
+		// on a blocklist (the exact fallthrough this file's first describe block documents), so a key
+		// accidentally mapped to the wrong (but still non-blocklisted) permission would pass every check
+		// above without this one. A non-tier session holding exactly `createOrg` hits checkPermissions'
+		// granular fallback (`userPerms.includes(meta.hasPerm)`), which does compare the actual value.
+		{ label: 'a non-tier user holding exactly createOrg', ctx: makeCtx(['createOrg']) },
+	]
+
+	it.each(newKeys)('%s produces the same result as createNewOrgQuick across every tier', (key) => {
+		const newMeta: Meta = { hasPerm: getPermissions(key).hasPerm }
+		for (const { label, ctx } of tierMatrix) {
+			const oldResult = checkPermissions(oldMeta, ctx)
+			const newResult = checkPermissions(newMeta, ctx)
+			expect(newResult, `mismatch for ${label}`).toBe(oldResult)
+		}
 	})
 })
