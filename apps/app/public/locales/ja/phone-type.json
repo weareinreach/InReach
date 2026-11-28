@@ -1,7 +1,12 @@
 {
 	"fax": "Fax",
 	"hotline": "ホットライン",
+	"main": "メイン",
+	"mobile": "モービル",
 	"office": "オフィス",
+	"other": "その他",
 	"sms": "SMS",
+	"toll-free": "フリーダイヤルです。",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

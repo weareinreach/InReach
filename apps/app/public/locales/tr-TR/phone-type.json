@@ -1,7 +1,12 @@
 {
 	"fax": "Faks",
 	"hotline": "Yardım Hattı",
+	"main": "Ana",
+	"mobile": "Mobil",
 	"office": "Ofis",
+	"other": "Diğer",
 	"sms": "SMS",
+	"toll-free": "Ücretsiz",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

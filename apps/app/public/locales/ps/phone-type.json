@@ -1,7 +1,12 @@
 {
 	"fax": "فکس",
 	"hotline": "هټ لاین",
+	"main": "Main",
+	"mobile": "Mobile",
 	"office": "دفتر",
+	"other": "Other",
 	"sms": "ایس ایم ایس",
+	"toll-free": "Toll-Free",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

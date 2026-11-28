@@ -1,7 +1,12 @@
 {
 	"fax": "传真",
 	"hotline": "热线",
+	"main": "主",
+	"mobile": "手机",
 	"office": "办公室",
+	"other": "其他",
 	"sms": "短信",
+	"toll-free": "免费电话",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }
