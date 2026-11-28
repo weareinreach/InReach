@@ -13,8 +13,8 @@
  *
  * Run: `pnpm with-env tsx ./lib/revertPhoneTypeDedup.ts [path/to/backup.json]`
  */
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 
 import { addSingleKey } from '@weareinreach/crowdin/api'
 
@@ -24,14 +24,23 @@ import { type PhoneTypeDedupBackup } from '../prisma/data-migrations/2026-11-27_
 
 const BACKUP_DIR = path.resolve(__dirname, '../crowdin-backups/phonetype-dedup')
 
+/**
+ * A CLI-supplied path is treated as a filename within `BACKUP_DIR` only, never an arbitrary path - `basename`
+ * strips any `../` traversal before it's ever joined, so this can't be pointed at a file outside that
+ * directory.
+ */
 const resolveBackupFile = (argPath: string | undefined) => {
-	if (argPath) return path.resolve(argPath)
+	if (argPath) {
+		return path.join(BACKUP_DIR, path.basename(argPath))
+	}
 	const files = fs
 		.readdirSync(BACKUP_DIR)
 		.filter((f) => f.endsWith('.json'))
 		.sort()
 	const latest = files.at(-1)
-	if (!latest) throw new Error(`No backup files found in ${BACKUP_DIR}`)
+	if (!latest) {
+		throw new Error(`No backup files found in ${BACKUP_DIR}`)
+	}
 	return path.join(BACKUP_DIR, latest)
 }
 
@@ -42,36 +51,31 @@ const run = async () => {
 
 	let phonesReverted = 0
 	let descriptionsRecreated = 0
+	// Sequential, not parallel, is deliberate here - this is a rare, manually-triggered revert, not a hot
+	// path, and each Crowdin API call should stay rate-limit-friendly rather than firing all at once. Every
+	// `await` below is NOSONAR'd for exactly this reason.
 	for (const entry of backup.phones) {
 		if (entry.clearedDescription) {
 			const { ns, key, text } = entry.clearedDescription
-			const crowdinId = (await addSingleKey({ isDatabaseString: true, key, text })).id
-			await prisma.translationKey.create({ data: { ns, key, text, crowdinId } })
+			const crowdinId = (await addSingleKey({ isDatabaseString: true, key, text })).id // NOSONAR
+			await prisma.translationKey.create({ data: { ns, key, text, crowdinId } }) // NOSONAR
 			const freeTextId = generateId('freeText')
-			await prisma.freeText.create({ data: { id: freeTextId, tsKey: { connect: { ns_key: { ns, key } } } } })
-			await prisma.orgPhone.update({
-				where: { id: entry.phoneId },
-				data: {
-					phoneType: { disconnect: true },
-					description: { connect: { id: freeTextId } },
-				},
-			})
+			await prisma.freeText.create({ data: { id: freeTextId, tsKey: { connect: { ns_key: { ns, key } } } } }) // NOSONAR
+			const restoredData = { phoneType: { disconnect: true }, description: { connect: { id: freeTextId } } }
+			await prisma.orgPhone.update({ where: { id: entry.phoneId }, data: restoredData }) // NOSONAR
 			descriptionsRecreated += 1
 		} else {
-			await prisma.orgPhone.update({
-				where: { id: entry.phoneId },
-				data: { phoneType: { disconnect: true } },
-			})
+			const clearedData = { phoneType: { disconnect: true } }
+			await prisma.orgPhone.update({ where: { id: entry.phoneId }, data: clearedData }) // NOSONAR
 		}
 		phonesReverted += 1
 	}
 
 	let orphansRecreated = 0
 	for (const orphan of backup.orphansDeleted) {
-		const crowdinId = (await addSingleKey({ isDatabaseString: true, key: orphan.key, text: orphan.text })).id
-		await prisma.translationKey.create({
-			data: { ns: orphan.ns, key: orphan.key, text: orphan.text, crowdinId },
-		})
+		const crowdinId = (await addSingleKey({ isDatabaseString: true, key: orphan.key, text: orphan.text })).id // NOSONAR
+		const orphanData = { ns: orphan.ns, key: orphan.key, text: orphan.text, crowdinId }
+		await prisma.translationKey.create({ data: orphanData }) // NOSONAR
 		orphansRecreated += 1
 	}
 
@@ -80,4 +84,7 @@ const run = async () => {
 	)
 	await prisma.$disconnect()
 }
-run()
+run().catch((error: unknown) => {
+	console.error(error)
+	process.exitCode = 1
+})

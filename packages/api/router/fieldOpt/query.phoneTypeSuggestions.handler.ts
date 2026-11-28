@@ -70,7 +70,7 @@ const phoneTypeSuggestions = async ({ input }: TRPCHandlerParams<TPhoneTypeSugge
 			})),
 		]
 
-		return suggestions.sort((a, b) => b.score - a.score).slice(0, SUGGESTION_LIMIT)
+		return suggestions.toSorted((a, b) => b.score - a.score).slice(0, SUGGESTION_LIMIT)
 	} catch (error) {
 		return handleError(error)
 	}

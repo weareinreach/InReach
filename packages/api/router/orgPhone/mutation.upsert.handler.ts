@@ -22,6 +22,161 @@ type CreateData = Pick<
 /** `FreeText`/`TranslationKey`'s fixed namespace for every org-data-backed description. */
 const DESC_NS = 'org-data'
 
+type PrismaLike = ReturnType<typeof getAuditedClient>
+
+/**
+ * A type whose `descriptionRequired` flag is set (e.g. Hotline/Helpline) can't be saved without a description
+ * - checked here (not in the Zod schema) since it needs a DB lookup against whichever type just got resolved
+ * above.
+ */
+const assertDescriptionRequirementMet = async (
+	prisma: PrismaLike,
+	phoneTypeId: string | null | undefined,
+	desc: string | null | undefined
+) => {
+	if (!phoneTypeId) {
+		return
+	}
+	const resolvedType = await prisma.phoneType.findUnique({
+		where: { id: phoneTypeId },
+		select: { descriptionRequired: true, descriptionGuidance: true },
+	})
+	if (resolvedType?.descriptionRequired && !desc) {
+		throw new TRPCError({
+			code: 'BAD_REQUEST',
+			message: resolvedType.descriptionGuidance ?? 'A description is required for this phone type.',
+		})
+	}
+}
+
+/**
+ * A deleted<->restored transition this save, if any - `undefined` means `deleted` wasn't touched, or this is
+ * a create (nothing to transition from). Drives the deactivate/reactivate step in the transaction below,
+ * which is deliberately independent of whatever the description is doing this same save.
+ */
+const resolveDeletedTransition = (
+	isCreate: boolean,
+	current: { deleted: boolean } | null,
+	newDeleted: boolean | undefined
+): boolean | undefined => {
+	if (isCreate || !current || typeof newDeleted !== 'boolean') {
+		return undefined
+	}
+	return newDeleted !== current.deleted ? newDeleted : undefined
+}
+
+interface DescriptionPlan {
+	/**
+	 * Each phone owns at most one private FreeText description (1:1 - `OrgPhone.descriptionId` is unique),
+	 * written to its own deterministic, stable key (`orgId.itemId.description`) regardless of which specific
+	 * FreeText row currently embodies it. No sharing/dedup across phones - see docs/Crowdin/README.md.
+	 */
+	descriptionWrite: Prisma.FreeTextUpdateOneWithoutOrgPhoneNestedInput | undefined
+	crowdinSync: { key: string; text: string } | undefined
+	/**
+	 * This phone's own description it's clearing - `ns`/`key` identify its TranslationKey row, `crowdinId` is
+	 * what to remove from Crowdin after commit. Deleting the TranslationKey (not the FreeText) is what actually
+	 * cleans this up: `FreeText.tsKey` is `onDelete: Cascade` _from_ TranslationKey, so deleting the
+	 * TranslationKey row cascades to delete the FreeText row too - deleting FreeText directly, the other way
+	 * around, leaves the TranslationKey (and its now-stale crowdinId) behind as an orphan: a later write under
+	 * that same deterministic key would find the stale crowdinId and try to _update_ a Crowdin string that
+	 * `removeSingleKey` already deleted, instead of creating a fresh one.
+	 */
+	clearedTranslationKey: { ns: string; key: string; crowdinId: number | null } | undefined
+}
+
+const resolveDescriptionPlan = async (params: {
+	prisma: PrismaLike
+	desc: string | null | undefined
+	orgId: string | undefined
+	isCreate: boolean
+	currentDescriptionId: string | null
+	phoneId: string
+}): Promise<DescriptionPlan> => {
+	const { prisma, desc, orgId, isCreate, currentDescriptionId, phoneId } = params
+
+	if (desc === null || desc === '') {
+		// A description sent as empty means "remove it" - only meaningful on an update that currently has
+		// one; skipped (only a non-empty one was ever written) would let a cleared description come back on
+		// the next load.
+		if (isCreate || !currentDescriptionId) {
+			return { descriptionWrite: undefined, crowdinSync: undefined, clearedTranslationKey: undefined }
+		}
+		const old = await prisma.freeText.findUnique({
+			where: { id: currentDescriptionId },
+			select: { tsKey: { select: { ns: true, key: true, crowdinId: true } } },
+		})
+		// Disconnect here - deleting the TranslationKey (cascading to its FreeText row) in the transaction
+		// below needs the FK already cleared.
+		return {
+			descriptionWrite: { disconnect: true },
+			crowdinSync: undefined,
+			clearedTranslationKey: old?.tsKey,
+		}
+	}
+
+	if (!desc || !orgId) {
+		return { descriptionWrite: undefined, crowdinSync: undefined, clearedTranslationKey: undefined }
+	}
+
+	const { translationKey } = generateFreeText({ orgId, text: desc, type: 'phoneDesc', itemId: phoneId })
+	// `create` on a fresh phone, `upsert` on an existing one - both only ever `connect` to the
+	// (about-to-be-upserted) TranslationKey under this phone's own key rather than writing text inline.
+	const descriptionWrite: Prisma.FreeTextUpdateOneWithoutOrgPhoneNestedInput = isCreate
+		? {
+				create: {
+					id: generateId('freeText'),
+					tsKey: { connect: { ns_key: { ns: DESC_NS, key: translationKey.key } } },
+				},
+			}
+		: {
+				upsert: {
+					create: {
+						id: generateId('freeText'),
+						tsKey: { connect: { ns_key: { ns: DESC_NS, key: translationKey.key } } },
+					},
+					update: {},
+				},
+			}
+
+	return {
+		descriptionWrite,
+		crowdinSync: { key: translationKey.key, text: translationKey.text },
+		clearedTranslationKey: undefined,
+	}
+}
+
+/**
+ * Crowdin sync (a network call to a third party) must not happen inside the DB transaction below - Prisma's
+ * interactive transactions have a ~5s timeout, and holding it open across an external API call risks
+ * "Transaction already closed" once Crowdin is slow to respond. Only needed when this phone is writing its
+ * own (new or changed) text - clearing has nothing new to push.
+ */
+const syncCrowdinForDescription = async (
+	prisma: PrismaLike,
+	crowdinSync: { key: string; text: string } | undefined,
+	orgId: string | undefined
+): Promise<number | undefined> => {
+	if (!crowdinSync || !orgId) {
+		return undefined
+	}
+	const { slug } = await prisma.organization.findUniqueOrThrow({
+		where: { id: orgId },
+		select: { slug: true },
+	})
+	const ownKeyExisting = await prisma.translationKey.findUnique({
+		where: { ns_key: { ns: DESC_NS, key: crowdinSync.key } },
+		select: { text: true, crowdinId: true },
+	})
+	return syncDatabaseStringIfChanged({
+		key: crowdinSync.key,
+		newText: crowdinSync.text,
+		previousText: ownKeyExisting?.text,
+		previousCrowdinId: ownKeyExisting?.crowdinId,
+		context: buildContextUrl(slug),
+	})
+}
+
 const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protected'>) => {
 	try {
 		const prisma = getAuditedClient(ctx.actorId)
@@ -41,118 +196,33 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 		const isCreate = isCreateData(operation, data)
 		const id = passedId ?? generateId('orgPhone')
 
-		// A type whose `descriptionRequired` flag is set (e.g. Hotline/Helpline) can't be saved without a
-		// description - checked here (not in the Zod schema) since it needs a DB lookup against whichever
-		// type just got resolved above.
-		if (phoneTypeId) {
-			const resolvedType = await prisma.phoneType.findUnique({
-				where: { id: phoneTypeId },
-				select: { descriptionRequired: true, descriptionGuidance: true },
-			})
-			if (resolvedType?.descriptionRequired && !desc) {
-				throw new TRPCError({
-					code: 'BAD_REQUEST',
-					message: resolvedType.descriptionGuidance ?? 'A description is required for this phone type.',
-				})
-			}
-		}
+		await assertDescriptionRequirementMet(prisma, phoneTypeId, desc)
 
 		const current = isCreate
 			? null
 			: await prisma.orgPhone.findUnique({ where: { id }, select: { descriptionId: true, deleted: true } })
 		const currentDescriptionId = current?.descriptionId ?? null
+		const deletedTransitionTo = resolveDeletedTransition(isCreate, current, data.deleted)
 
-		// A deleted<->restored transition this save, if any - `undefined` means `deleted` wasn't touched, or
-		// this is a create (nothing to transition from). Drives the deactivate/reactivate step below, which is
-		// deliberately independent of whatever `desc` is doing this same save - see its own comment.
-		const deletedTransitionTo =
-			!isCreate && current && typeof data.deleted === 'boolean' && data.deleted !== current.deleted
-				? data.deleted
-				: undefined
+		const { descriptionWrite, crowdinSync, clearedTranslationKey } = await resolveDescriptionPlan({
+			prisma,
+			desc,
+			orgId,
+			isCreate,
+			currentDescriptionId,
+			phoneId: id,
+		})
 
-		// Each phone owns at most one private FreeText description (1:1 - `OrgPhone.descriptionId` is unique),
-		// written to its own deterministic, stable key (`orgId.itemId.description`) regardless of which
-		// specific FreeText row currently embodies it. No sharing/dedup across phones - see docs/Crowdin/README.md.
-		let descriptionWrite: Prisma.FreeTextUpdateOneWithoutOrgPhoneNestedInput | undefined
-		let crowdinSync: { key: string; text: string } | undefined
-		// This phone's own description it's clearing - `ns`/`key` identify its TranslationKey row, `crowdinId`
-		// is what to remove from Crowdin after commit. Deleting the TranslationKey (not the FreeText) is what
-		// actually cleans this up: `FreeText.tsKey` is `onDelete: Cascade` *from* TranslationKey, so deleting the
-		// TranslationKey row cascades to delete the FreeText row too - deleting FreeText directly, the other way
-		// around, leaves the TranslationKey (and its now-stale crowdinId) behind as an orphan: a later write
-		// under that same deterministic key would find the stale crowdinId and try to *update* a Crowdin string
-		// that `removeSingleKey` already deleted, instead of creating a fresh one.
-		let clearedTranslationKey: { ns: string; key: string; crowdinId: number | null } | undefined
-
-		if (desc === null || desc === '') {
-			// A description sent as empty means "remove it" - only meaningful on an update that currently has
-			// one; skipped (only a non-empty one was ever written) would let a cleared description come back on
-			// the next load.
-			if (!isCreate && currentDescriptionId) {
-				const old = await prisma.freeText.findUnique({
-					where: { id: currentDescriptionId },
-					select: { tsKey: { select: { ns: true, key: true, crowdinId: true } } },
-				})
-				clearedTranslationKey = old?.tsKey
-				// Disconnect here - deleting the TranslationKey (cascading to its FreeText row) below needs the
-				// FK already cleared.
-				descriptionWrite = { disconnect: true }
-			}
-		} else if (desc && orgId) {
-			const { translationKey } = generateFreeText({ orgId, text: desc, type: 'phoneDesc', itemId: id })
-			crowdinSync = { key: translationKey.key, text: translationKey.text }
-
-			// `create` on a fresh phone, `upsert` on an existing one - both only ever `connect` to the
-			// (about-to-be-upserted) TranslationKey under this phone's own key rather than writing text inline.
-			descriptionWrite = isCreate
-				? {
-						create: {
-							id: generateId('freeText'),
-							tsKey: { connect: { ns_key: { ns: DESC_NS, key: translationKey.key } } },
-						},
-					}
-				: {
-						upsert: {
-							create: {
-								id: generateId('freeText'),
-								tsKey: { connect: { ns_key: { ns: DESC_NS, key: translationKey.key } } },
-							},
-							update: {},
-						},
-					}
-		}
-
-		// Crowdin sync (a network call to a third party) must not happen inside the DB transaction below -
-		// Prisma's interactive transactions have a ~5s timeout, and holding it open across an external API
-		// call risks "Transaction already closed" once Crowdin is slow to respond. Only needed when this phone
-		// is writing its own (new or changed) text - clearing has nothing new to push.
-		let crowdinId: number | undefined
-		if (crowdinSync && orgId) {
-			const { slug } = await prisma.organization.findUniqueOrThrow({
-				where: { id: orgId },
-				select: { slug: true },
-			})
-			const ownKeyExisting = await prisma.translationKey.findUnique({
-				where: { ns_key: { ns: DESC_NS, key: crowdinSync.key } },
-				select: { text: true, crowdinId: true },
-			})
-			crowdinId = await syncDatabaseStringIfChanged({
-				key: crowdinSync.key,
-				newText: crowdinSync.text,
-				previousText: ownKeyExisting?.text,
-				previousCrowdinId: ownKeyExisting?.crowdinId,
-				context: buildContextUrl(slug),
-			})
-		}
+		const crowdinId = await syncCrowdinForDescription(prisma, crowdinSync, orgId)
 
 		const result = await prisma.$transaction(async (tx) => {
 			// `crowdinSync` set means `descriptionWrite` is one of the two "write own text" shapes above, both
 			// of which `connect` to this phone's own key rather than writing text inline - upsert the
 			// TranslationKey row itself here, so the FreeText `connect` is guaranteed to find something. This
-			// handler always cleans up its own orphans now (see `clearedTranslationKey` above), but an `upsert`
-			// (not a bare `create`) is still cheap insurance against a pre-existing orphan under this phone's
-			// key left behind by something outside this handler - e.g. the Bucket 1/2 data migration's direct
-			// SQL deletes, which predate this cleanup and never ran it.
+			// handler always cleans up its own orphans now (see `DescriptionPlan`'s own comments above), but
+			// an `upsert` (not a bare `create`) is still cheap insurance against a pre-existing orphan under
+			// this phone's key left behind by something outside this handler - e.g. the Bucket 1/2 data
+			// migration's direct SQL deletes, which predate this cleanup and never ran it.
 			if (crowdinSync) {
 				await tx.translationKey.upsert({
 					where: { ns_key: { ns: DESC_NS, key: crowdinSync.key } },
@@ -203,7 +273,7 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 
 			// This phone's own description it just cleared - the `orgPhone.update` above already disconnected
 			// its FK, so nothing references this TranslationKey any more. Deleting it cascades to delete its
-			// FreeText row too - see the comment on `clearedTranslationKey` above for why this, not an explicit
+			// FreeText row too - see `DescriptionPlan`'s own comment above for why this, not an explicit
 			// `freeText.delete`, is what belongs here.
 			if (clearedTranslationKey) {
 				await tx.translationKey.delete({
@@ -217,13 +287,13 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 			// lossless: nothing to recreate, just flip `active` back. No owner-counting needed - a phone's
 			// description is never shared with another phone.
 			if (deletedTransitionTo !== undefined && updated.descriptionId) {
-				const desc = await tx.freeText.findUnique({
+				const descriptionRow = await tx.freeText.findUnique({
 					where: { id: updated.descriptionId },
 					select: { ns: true, key: true },
 				})
-				if (desc) {
+				if (descriptionRow) {
 					await tx.translationKey.update({
-						where: { ns_key: { ns: desc.ns, key: desc.key } },
+						where: { ns_key: { ns: descriptionRow.ns, key: descriptionRow.key } },
 						data: { active: !deletedTransitionTo },
 					})
 				}

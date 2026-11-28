@@ -60,6 +60,25 @@ type PhoneTypeOption = {
 	descriptionGuidance?: string | null
 }
 
+/**
+ * `editDistance`'s own loop bounds always keep these in range - these throw instead of silently reading
+ * `undefined`, rather than asserting away the possibility with `!`.
+ */
+const getRow = (matrix: number[][], index: number): number[] => {
+	const row = matrix[index]
+	if (!row) {
+		throw new Error('editDistance: row index out of bounds')
+	}
+	return row
+}
+const at = (row: number[], index: number): number => {
+	const value = row[index]
+	if (value === undefined) {
+		throw new Error('editDistance: column index out of bounds')
+	}
+	return value
+}
+
 // Plain Levenshtein edit distance - the phone-type list is short (under a dozen rows), so scoring every
 // option client-side on each keystroke is instant and needs no server round-trip. Lets a misspelling
 // ("Hotlien") still surface the right existing option ("Hotline/Helpline") instead of coming up empty.
@@ -72,15 +91,21 @@ const editDistance = (a: string, b: string) => {
 		return row
 	})
 	for (let j = 0; j < cols; j += 1) {
-		d[0]![j] = j
+		getRow(d, 0)[j] = j
 	}
 	for (let i = 1; i < rows; i += 1) {
+		const currentRow = getRow(d, i)
+		const previousRow = getRow(d, i - 1)
 		for (let j = 1; j < cols; j += 1) {
 			const cost = a[i - 1] === b[j - 1] ? 0 : 1
-			d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost)
+			currentRow[j] = Math.min(
+				at(previousRow, j) + 1,
+				at(currentRow, j - 1) + 1,
+				at(previousRow, j - 1) + cost
+			)
 		}
 	}
-	return d[rows - 1]![cols - 1]!
+	return at(getRow(d, rows - 1), cols - 1)
 }
 
 /**
@@ -175,6 +200,8 @@ const PhoneTypeCombobox = ({
 		idField.onBlur()
 	}, [exactMatch, idField, phoneTypes])
 
+	const handleFocus = useCallback(() => combobox.openDropdown(), [combobox])
+
 	return (
 		<Combobox store={combobox} onOptionSubmit={handleOptionSubmit} zIndex={10002}>
 			<Combobox.Target withExpandedAttribute>
@@ -185,7 +212,7 @@ const PhoneTypeCombobox = ({
 					withAsterisk
 					value={searchValue}
 					onChange={handleChange}
-					onFocus={() => combobox.openDropdown()}
+					onFocus={handleFocus}
 					onBlur={handleBlur}
 					error={idFieldState.error?.message}
 				/>
@@ -258,6 +285,12 @@ const PhoneDescriptionField = ({
 		[combobox, field]
 	)
 
+	const handleFocus = useCallback(() => {
+		if (relevantSuggestions.length > 0) {
+			combobox.openDropdown()
+		}
+	}, [relevantSuggestions.length, combobox])
+
 	return (
 		<Combobox store={combobox} onOptionSubmit={handleOptionSubmit} zIndex={10002}>
 			<Combobox.Target withExpandedAttribute>
@@ -267,11 +300,7 @@ const PhoneDescriptionField = ({
 					placeholder={placeholder}
 					value={currentValue}
 					onChange={handleChange}
-					onFocus={() => {
-						if (relevantSuggestions.length > 0) {
-							combobox.openDropdown()
-						}
-					}}
+					onFocus={handleFocus}
 					onBlur={field.onBlur}
 					error={fieldState.error?.message}
 				/>
@@ -352,8 +381,8 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 		const { data: phoneTypes } = api.fieldOpt.phoneTypes.useQuery(undefined, {
 			select: (data) =>
 				data.map(({ id: value, tsKey, tsNs, descriptionRequired, descriptionGuidance }) => ({
-					value,
 					label: t(tsKey, { ns: tsNs }),
+					value,
 					descriptionRequired,
 					descriptionGuidance,
 				})),

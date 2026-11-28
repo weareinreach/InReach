@@ -69,25 +69,37 @@ const renderList = () => {
 	return view
 }
 
+const fillPhoneNumberAndWait = async (raw: string, display: string) => {
+	fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), { target: { value: raw } })
+	// Re-querying (not reusing the element handed to fireEvent) rather than trusting that reference stays
+	// live - PhoneNumberEntry can swap the masked input for a different element (its raw-fallback path)
+	// under some conditions, which would otherwise leave this asserting against a detached node forever
+	// instead of the one actually on screen.
+	await waitFor(() => {
+		expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue(display)
+	})
+}
+
+const selectMainType = async () => {
+	await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
+	await userEvent.click(await screen.findByText('main'))
+}
+
+const openDrawerAndWaitForNumber = async (display: string) => {
+	await openDrawerFor(display)
+	await waitFor(() => {
+		expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue(display)
+	})
+}
+
 describe('PhoneNumbers + PhoneDrawer - real cache: create, save, see it without refreshing', () => {
 	it('shows the new phone in the list immediately, then opens with the same values (not blank)', async () => {
 		renderList()
 		await screen.findByText(/create new/i)
 
 		await openDrawerFor(/create new/i)
-		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
-			target: { value: '+12025550100' },
-		})
-		// Re-querying (not reusing the element handed to fireEvent) rather than trusting that
-		// reference stays live - PhoneNumberEntry can swap the masked input for a different element
-		// (its raw-fallback path) under some conditions, which would otherwise leave this asserting
-		// against a detached node forever instead of the one actually on screen.
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
-		})
-
-		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
-		await userEvent.click(await screen.findByText('main'))
+		await fillPhoneNumberAndWait('+12025550100', '(202) 555-0100')
+		await selectMainType()
 
 		await clickSave()
 		await waitFor(() => expect(screen.queryByRole('heading', { name: /Add New/ })).not.toBeInTheDocument())
@@ -99,10 +111,7 @@ describe('PhoneNumbers + PhoneDrawer - real cache: create, save, see it without 
 		// Contract 2: opening that same new phone from the list shows what was actually saved, not a
 		// blank form - this is the exact bug reported live ("create a number, save it, click to edit
 		// it - the form is empty").
-		await openDrawerFor('(202) 555-0100')
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
-		})
+		await openDrawerAndWaitForNumber('(202) 555-0100')
 	})
 
 	/**
@@ -116,15 +125,8 @@ describe('PhoneNumbers + PhoneDrawer - real cache: create, save, see it without 
 		await screen.findByText(/create new/i)
 
 		await openDrawerFor(/create new/i)
-		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
-			target: { value: '+12025550100' },
-		})
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
-		})
-
-		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
-		await userEvent.click(await screen.findByText('main'))
+		await fillPhoneNumberAndWait('+12025550100', '(202) 555-0100')
+		await selectMainType()
 		await userEvent.click(screen.getByRole('checkbox', { name: /published/i }))
 
 		await clickSave()
@@ -142,24 +144,15 @@ describe('PhoneNumbers + PhoneDrawer - real cache: edit, save, reopen shows the 
 		// Baseline: opening the seeded phone shows the seeded value. `forEditDrawer` only starts
 		// fetching once the drawer opens, so the field is briefly blank before this resolves - a real
 		// async round trip here (unlike the per-hook-mocked tests, which hand back data synchronously).
-		await openDrawerFor('(202) 555-0100')
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
-		})
+		await openDrawerAndWaitForNumber('(202) 555-0100')
 
 		// Edit 1: change the number itself. Unlike the createNew case above (a blank field, which
 		// starts in `defaultCountry` mode and accepts a full "+1..." value), this field already has a
 		// fixed `country` from the loaded record, which switches the masked input to strict national
 		// format - a leading "+1" here gets parsed as the digit "1" glued onto the national number
 		// (e.g. "1 (202) 555-0199") instead of being recognized as a country calling code.
-		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
-			target: { value: '2025550199' },
-		})
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0199')
-		})
-		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
-		await userEvent.click(await screen.findByText('main'))
+		await fillPhoneNumberAndWait('2025550199', '(202) 555-0199')
+		await selectMainType()
 		await clickSave()
 		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
 
@@ -168,10 +161,7 @@ describe('PhoneNumbers + PhoneDrawer - real cache: edit, save, reopen shows the 
 		expect(screen.queryByText('(202) 555-0100')).not.toBeInTheDocument()
 
 		// Contract 2, edit 1: reopening shows the new number, not the original.
-		await openDrawerFor('(202) 555-0199')
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0199')
-		})
+		await openDrawerAndWaitForNumber('(202) 555-0199')
 
 		// Edit 2, on the same record: unpublish it.
 		await userEvent.click(screen.getByRole('checkbox', { name: /published/i }))
@@ -187,10 +177,7 @@ describe('PhoneNumbers + PhoneDrawer - real cache: edit, save, reopen shows the 
 
 		// Contract 2, edit 2: reopening shows BOTH edits - the new number AND unpublished - not a
 		// reversion to the original number or to "published".
-		await openDrawerFor('(202) 555-0199')
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0199')
-		})
+		await openDrawerAndWaitForNumber('(202) 555-0199')
 		expect(screen.getByRole('checkbox', { name: /published/i })).not.toBeChecked()
 	})
 })
@@ -208,19 +195,10 @@ describe('PhoneNumbers + PhoneDrawer - real cache: a failed save must not corrup
 		backend.seedOrgPhone({ number: '+12025550100', countryId: 'country_us', published: true })
 		renderList()
 
-		await openDrawerFor('(202) 555-0100')
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
-		})
+		await openDrawerAndWaitForNumber('(202) 555-0100')
 
-		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
-			target: { value: '2025550199' },
-		})
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0199')
-		})
-		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
-		await userEvent.click(await screen.findByText('main'))
+		await fillPhoneNumberAndWait('2025550199', '(202) 555-0199')
+		await selectMainType()
 
 		server.use(mockMutationFailure('orgPhone.upsert'))
 
@@ -259,10 +237,7 @@ describe('PhoneNumbers + PhoneDrawer - real cache: edit, discard, reopen shows t
 		backend.seedOrgPhone({ number: '+12025550100', countryId: 'country_us', published: true })
 		renderList()
 
-		await openDrawerFor('(202) 555-0100')
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
-		})
+		await openDrawerAndWaitForNumber('(202) 555-0100')
 
 		await userEvent.type(screen.getByRole('textbox', { name: /extension/i }), '999')
 
@@ -272,10 +247,7 @@ describe('PhoneNumbers + PhoneDrawer - real cache: edit, discard, reopen shows t
 		await waitFor(() => expect(screen.queryByText('Unsaved Changes')).not.toBeInTheDocument())
 		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
 
-		await openDrawerFor('(202) 555-0100')
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0100')
-		})
+		await openDrawerAndWaitForNumber('(202) 555-0100')
 		expect(screen.getByRole('textbox', { name: /extension/i })).toHaveValue('')
 	})
 })
@@ -334,14 +306,8 @@ describe('PhoneNumbers + PhoneDrawer - real cache: "Create new" from a location 
 		await userEvent.click(await screen.findByText(/link or create new/i))
 		await userEvent.click(await screen.findByRole('menuitem', { name: /^create new$/i }))
 		await screen.findByRole('heading', { name: /Add New/i })
-		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
-			target: { value: '+12025550123' },
-		})
-		await waitFor(() => {
-			expect(screen.getByRole('textbox', { name: /phone number/i })).toHaveValue('(202) 555-0123')
-		})
-		await userEvent.click(screen.getByRole('combobox', { name: /Type/ }))
-		await userEvent.click(await screen.findByText('main'))
+		await fillPhoneNumberAndWait('+12025550123', '(202) 555-0123')
+		await selectMainType()
 		await clickSave()
 		await waitFor(() => expect(screen.queryByRole('heading', { name: /Add New/ })).not.toBeInTheDocument())
 
