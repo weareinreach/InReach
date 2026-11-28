@@ -42,6 +42,7 @@
 		"verified-information-detail": "Die Informationen auf dieser Seite wurden zuletzt aktualisiert {{dateString}}. InReach priorisiert Genauigkeit und Benutzersicherheit und aktualisiert alle Informationen regelmäßig. Für weitere Informationen zu unserem Überprüfungsprozess besuchen Sie bitte unsere Vetting Process Seite auf InReach.org.",
 		"verified-reviewer": "InReach geprüfter Prüfer"
 	},
+	"bluesky": "Blauesky",
 	"breadcrumb": {
 		"back-to-dynamic": "Zurück zu <u>{{page}}</u>",
 		"back-to-search": "Zurück zur Suche"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Sprache",
 	"language_all-other": "Alle anderen Sprachen",
-	"language_choose_mobile": "Sprache wählen",
 	"language_choose": "Bitte wählen Sie eine Sprache",
+	"language_choose_mobile": "Sprache wählen",
 	"language_common": "Gemeinsame Sprachen",
 	"language_select_preferred": "Wählen Sie Ihre bevorzugte Sprache",
 	"language_translations": "Übersetzt von Crowdin.",
@@ -199,7 +200,15 @@
 	"log-out": "Abmelden",
 	"login": {
 		"error-generic": "Etwas ist schief gelaufen, bitte versuche es erneut.",
-		"error-username-password": "Benutzername oder Passwort falsch."
+		"error-not-confirmed": "Dieses Konto wurde noch nicht verifiziert.",
+		"error-too-many-attempts": "Zu viele Versuche. Bitte warten Sie eine Weile, bevor Sie es erneut versuchen.",
+		"error-username-password": "Benutzername oder Passwort falsch.",
+		"new-password-error": "Das hat nicht funktioniert - das temporäre Passwort ist möglicherweise abgelaufen. Bitte versuchen Sie sich erneut anzumelden.",
+		"new-password-label": "Neues Passwort",
+		"new-password-message": "Sie melden sich mit einem temporären Passwort an. Wählen Sie ein neues Passwort aus, um die Anmeldung abzuschließen.",
+		"new-password-submit": "Neues Passwort setzen",
+		"new-password-title": "Neues Passwort festlegen",
+		"resend-sent": "Eine neue Bestätigungs-E-Mail ist auf dem Weg."
 	},
 	"message_text": "Nachrichtentext",
 	"message_title": "Titel der Nachricht",
@@ -457,6 +466,9 @@
 		"thank-you-message": "Die Informationen, die Sie uns mitgeteilt haben, helfen uns, unser Produkt zu verbessern."
 	},
 	"take-action": "Aktion ergreifen",
+	"trouble-logging-in": "Probleme beim Anmelden?",
+	"trouble-logging-in-message": "Geben Sie Ihre E-Mail ein und wir helfen Ihnen bei der Rückkehr in Ihr Konto.",
+	"trouble-logging-in-sent": "Wenn ein Konto für diese E-Mail existiert, haben wir die nächsten Schritte an sie gesendet.",
 	"uncheck-all": "Alles abwählen",
 	"user-avatar": "Benutzer Avatar",
 	"user-menu": {

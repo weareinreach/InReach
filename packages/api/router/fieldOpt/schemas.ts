@@ -10,4 +10,6 @@ export * from './query.govDistsByCountry.schema'
 export * from './query.govDistsByCountryNoSub.schema'
 export * from './query.languages.schema'
 export * from './query.orgBadges.schema'
+export * from './query.phoneDescriptionSuggestions.schema'
+export * from './query.phoneTypeSuggestions.schema'
 // codegen:end

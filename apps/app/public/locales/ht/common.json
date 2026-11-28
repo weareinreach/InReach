@@ -42,6 +42,7 @@
 		"verified-information-detail": "Enfòmasyon ki nan paj sa  te dènye miz ajou {{dateString}}. InReach bay priyorite presizyon ak sekirite itilizatè yo, epi mete tout enfòmasyon yo miz ajou regilyèman. Pou plis enfòmasyon sou pwosesis egzekisyon nou an, tanpri vizite paj Pwosesis egzekisyon nou an sou InReach.org.",
 		"verified-reviewer": "Revizè  Verifye InReach"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "Tounen pou <u>{{page}}</u>",
 		"back-to-search": "Tounen pou fè rechèch"
@@ -165,8 +166,8 @@
 	"inreach-org": "Inreach.org",
 	"language": "Lang",
 	"language_all-other": "Tout lòt lang",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "Tanpri chwazi yon lang",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "Lang komen",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",
@@ -199,7 +200,15 @@
 	"log-out": "Log",
 	"login": {
 		"error-generic": "Yon bagay ale mal, tanpri eseye ankò.",
-		"error-username-password": "Non itilizatè oswa modpas inkòrèk."
+		"error-not-confirmed": "This account hasn't been verified yet.",
+		"error-too-many-attempts": "Too many attempts. Please wait a while before trying again.",
+		"error-username-password": "Non itilizatè oswa modpas inkòrèk.",
+		"new-password-error": "That didn't work - the temporary password may have expired. Please try logging in again.",
+		"new-password-label": "New Password",
+		"new-password-message": "You're signing in with a temporary password. Choose a new password to finish logging in.",
+		"new-password-submit": "Set New Password",
+		"new-password-title": "Set a New Password",
+		"resend-sent": "A new verification email is on its way."
 	},
 	"message_text": "Tèks mesaj la",
 	"message_title": "Tit mesaj la",
@@ -457,6 +466,9 @@
 		"thank-you-message": "Enfòmasyon ou pataje a ede nou amelyore pwodwi nou yo."
 	},
 	"take-action": "Fe Aksyon",
+	"trouble-logging-in": "Trouble logging in?",
+	"trouble-logging-in-message": "Enter your email and we'll help you get back into your account.",
+	"trouble-logging-in-sent": "If an account exists for that email, we've sent next steps to it.",
 	"uncheck-all": "Dezaktive tout",
 	"user-avatar": "Itilizatè avatar",
 	"user-menu": {

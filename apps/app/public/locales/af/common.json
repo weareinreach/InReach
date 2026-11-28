@@ -42,6 +42,7 @@
 		"verified-information-detail": "Die inligting op hierdie bladsy is laas bygewerk {{dateString}}. InReach prioritiseer akkuraatheid en gebruikersveiligheid, en werk alle inligting gereeld op. Vir meer inligting oor ons keuringsproses, besoek asseblief ons keuringsproses-bladsy op InReach.org.",
 		"verified-reviewer": "InReach Geverifieerde beoordelaar"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "Terug na <u>{{page}}</u>",
 		"back-to-search": "Terug na soek"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Taal",
 	"language_all-other": "Alle ander tale",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "Kies asseblief 'n taal",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "Gemeenskaplike tale",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",
@@ -199,7 +200,15 @@
 	"log-out": "Teken uit",
 	"login": {
 		"error-generic": "Iets het verkeerd geloop, probeer asseblief weer.",
-		"error-username-password": "Verkeerde gebruikersnaam of wagwoord."
+		"error-not-confirmed": "This account hasn't been verified yet.",
+		"error-too-many-attempts": "Too many attempts. Please wait a while before trying again.",
+		"error-username-password": "Verkeerde gebruikersnaam of wagwoord.",
+		"new-password-error": "That didn't work - the temporary password may have expired. Please try logging in again.",
+		"new-password-label": "New Password",
+		"new-password-message": "You're signing in with a temporary password. Choose a new password to finish logging in.",
+		"new-password-submit": "Set New Password",
+		"new-password-title": "Set a New Password",
+		"resend-sent": "A new verification email is on its way."
 	},
 	"message_text": "Boodskap teks",
 	"message_title": "Boodskap titel",
@@ -457,6 +466,9 @@
 		"thank-you-message": "Die inligting wat u gedeel het, help ons om ons produk te verbeter."
 	},
 	"take-action": "Neem aksie",
+	"trouble-logging-in": "Trouble logging in?",
+	"trouble-logging-in-message": "Enter your email and we'll help you get back into your account.",
+	"trouble-logging-in-sent": "If an account exists for that email, we've sent next steps to it.",
 	"uncheck-all": "Ontmerk alles",
 	"user-avatar": "Gebruiker avatar",
 	"user-menu": {

@@ -42,6 +42,7 @@
 		"verified-information-detail": "Le informazioni in questa pagina sono state aggiornate l'ultima volta {{dateString}}. inReach dà priorità alla precisione e alla sicurezza deɜ utentɜ e aggiorna regolarmente tutte le informazioni. Per ulteriori informazioni sul nostro processo di controllo, visita la nostra pagina sul processo di controllo su InReach.org.",
 		"verified-reviewer": "Recensorə verificatə da InReach"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "Torna a <u>{{page}}</u>",
 		"back-to-search": "Torna alla ricerca"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Lingua",
 	"language_all-other": "Tutte le altre lingue",
-	"language_choose_mobile": "Scegli una lingua",
 	"language_choose": "Scegli una lingua",
+	"language_choose_mobile": "Scegli una lingua",
 	"language_common": "Lingue comuni",
 	"language_select_preferred": "Seleziona la tua lingua preferita",
 	"language_translations": "Tradotto da Crowdin.",
@@ -199,7 +200,15 @@
 	"log-out": "Esci fuori",
 	"login": {
 		"error-generic": "Qualcosa è andato storto, riprova.",
-		"error-username-password": "Nome utentə o password errati."
+		"error-not-confirmed": "This account hasn't been verified yet.",
+		"error-too-many-attempts": "Too many attempts. Please wait a while before trying again.",
+		"error-username-password": "Nome utentə o password errati.",
+		"new-password-error": "That didn't work - the temporary password may have expired. Please try logging in again.",
+		"new-password-label": "New Password",
+		"new-password-message": "You're signing in with a temporary password. Choose a new password to finish logging in.",
+		"new-password-submit": "Set New Password",
+		"new-password-title": "Set a New Password",
+		"resend-sent": "A new verification email is on its way."
 	},
 	"message_text": "Testo del messaggio",
 	"message_title": "Titolo del messaggio",
@@ -457,6 +466,9 @@
 		"thank-you-message": "Le informazioni che hai condiviso ci aiutano a migliorare il nostro prodotto."
 	},
 	"take-action": "Agisci",
+	"trouble-logging-in": "Trouble logging in?",
+	"trouble-logging-in-message": "Enter your email and we'll help you get back into your account.",
+	"trouble-logging-in-sent": "If an account exists for that email, we've sent next steps to it.",
 	"uncheck-all": "Deseleziona tutto",
 	"user-avatar": "Avatar utentə",
 	"user-menu": {

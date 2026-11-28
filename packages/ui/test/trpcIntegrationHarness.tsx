@@ -71,8 +71,20 @@ export const COUNTRIES = [
 ] as const
 
 export const PHONE_TYPES = [
-	{ id: 'phoneType_main', tsKey: 'main', tsNs: 'phone-type' },
-	{ id: 'phoneType_fax', tsKey: 'fax', tsNs: 'phone-type' },
+	{
+		id: 'phoneType_main',
+		tsKey: 'main',
+		tsNs: 'phone-type',
+		descriptionRequired: false,
+		descriptionGuidance: null,
+	},
+	{
+		id: 'phoneType_fax',
+		tsKey: 'fax',
+		tsNs: 'phone-type',
+		descriptionRequired: false,
+		descriptionGuidance: null,
+	},
 ] as const
 
 interface OrgPhoneRow {
@@ -343,6 +355,7 @@ export const createFakeOrgPhoneBackend = () => {
 			)
 		),
 		http.get(`${BASE_URL}/fieldOpt.phoneTypes`, ({ request }) => respond(request, () => [...PHONE_TYPES])),
+		http.get(`${BASE_URL}/fieldOpt.phoneTypeSuggestions`, ({ request }) => respond(request, () => [])),
 		http.get(`${BASE_URL}/fieldOpt.countries`, ({ request }) =>
 			respond(request, (input) => {
 				const filter = input as { activeForOrgs?: boolean; cca2?: string } | undefined

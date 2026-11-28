@@ -66,14 +66,9 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Custo",
-		"cost-accepts-insurance": "Este serviço aceita seguro/plano",
 		"cost-fees": "Não gratuito",
 		"cost-financial-assistance-available": "Assistência financeira disponível",
-		"cost-sliding-scale": "Custos determinados em escala flexível",
-		"cost-free": "Gratuito",
-		"cost-from": "De {{price}}",
-		"cost-upTo": "Até {{price}}",
-		"cost-range": "{{price}}"
+		"cost-free": "Gratuito"
 	},
 	"crisis-support-community": {
 		"elders": "Pessoas idosas",
@@ -85,7 +80,6 @@
 		"elig-age_min": "De {{min}} para cima",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Elegibilidade por idade",
-		"elig-age_error": "Por favor, especifique a idade mínima, máxima ou uma faixa etária",
 		"other-describe": "Outros (descrição em texto livre)",
 		"req-medical-insurance": "EXIGE seguro de saúde",
 		"req-photo-id": "EXIGE um documento de identidade com foto",
@@ -107,8 +101,7 @@
 		"CATEGORYNAME": "Liderança organizacional",
 		"immigrant-led": "Liderado por imigrantes",
 		"lgbtq-led": "Liderado pelo LGBTQ+",
-		"trans-led": "Liderado por pessoas transgêneras",
-		"women-led": "Liderado por mulheres"
+		"trans-led": "Liderado por pessoas transgêneras"
 	},
 	"serviceaccess": {
 		"accessemail": "Instruções de acesso - E-mail",

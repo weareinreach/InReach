@@ -42,6 +42,7 @@
 		"verified-information-detail": "이 페이지의 정보는 {{dateString}}에 마지막으로 업데이트를 했습니다. InReach는 사용자의 정확성과  안전을 우선으로 고려하며 모든 정보를 정기적으로 업데이트합니다. 심사 과정에 대한 자세한 내용은 InReach.org의 심사 과정 페이지에 방문하세요.",
 		"verified-reviewer": "InReach 검증된 검토가"
 	},
+	"bluesky": "블루스카이",
 	"breadcrumb": {
 		"back-to-dynamic": "<u>{{page}}</u>로 뒤로가기",
 		"back-to-search": "검색으로 뒤로가기"
@@ -164,8 +165,8 @@
 	"inreach-org": "InReach.org",
 	"language": "언어",
 	"language_all-other": "모든 언어",
-	"language_choose_mobile": "언어 선택",
 	"language_choose": "언어를 선택하세요",
+	"language_choose_mobile": "언어 선택",
 	"language_common": "공통 언어",
 	"language_select_preferred": "선호하는 언어 선택",
 	"language_translations": "Crowdin 번역본.",
@@ -198,7 +199,15 @@
 	"log-out": "로그아웃",
 	"login": {
 		"error-generic": "오류가 발생됐습니다. 다시 시도해 주세요.",
-		"error-username-password": "사용자명 혹은 비밀번호가 올바르지 않습니다."
+		"error-not-confirmed": "이 계정은 아직 확인되지 않았습니다.",
+		"error-too-many-attempts": "시도가 너무 많습니다.다시 시도하기 전에 잠시 기다려 주세요.",
+		"error-username-password": "사용자명 혹은 비밀번호가 올바르지 않습니다.",
+		"new-password-error": "작동하지 않았습니다. 임시 비밀번호가 만료되었을 수 있습니다.다시 로그인해 보세요.",
+		"new-password-label": "새 비밀번호",
+		"new-password-message": "임시 비밀번호로 로그인하고 있습니다.새 비밀번호를 선택하여 로그인을 완료하세요.",
+		"new-password-submit": "새 암호 설정",
+		"new-password-title": "새 암호 설정",
+		"resend-sent": "새 인증 이메일이 발송되고 있습니다."
 	},
 	"message_text": "메시지 글",
 	"message_title": "메시지 제목",
@@ -456,6 +465,9 @@
 		"thank-you-message": "공유한 정보는 InReach의 서비스를 개선하는 데 도움이 됩니다."
 	},
 	"take-action": "조치하세요",
+	"trouble-logging-in": "로그인에 문제가 있나요?",
+	"trouble-logging-in-message": "이메일을 입력하시면 계정에 다시 로그인할 수 있도록 도와드리겠습니다.",
+	"trouble-logging-in-sent": "해당 이메일에 대한 계정이 있는 경우 해당 이메일에 대한 다음 단계를 진행했습니다.",
 	"uncheck-all": "모두 선택 취소하기",
 	"user-avatar": "사용자 아바타",
 	"user-menu": {

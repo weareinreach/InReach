@@ -1,7 +1,12 @@
 {
 	"fax": "팩스",
 	"hotline": "핫라인",
+	"main": "주요",
+	"mobile": "모바일",
 	"office": "사무소",
+	"other": "기타",
 	"sms": "SMS",
+	"toll-free": "무료 전화",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

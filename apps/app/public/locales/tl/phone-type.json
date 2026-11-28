@@ -1,7 +1,12 @@
 {
 	"fax": "Fax",
 	"hotline": "Hotline",
+	"main": "Pangunahing",
+	"mobile": "Mobile",
 	"office": "Opisina",
+	"other": "Other",
 	"sms": "SMS",
+	"toll-free": "Toll-Free",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

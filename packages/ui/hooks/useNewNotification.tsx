@@ -60,7 +60,10 @@ export const useNewNotification = ({ icon, ...others }: UseNotificationProps) =>
 		message: <InstantFeedback {...others} />,
 		icon: displayIcon,
 		radius: 'lg',
-		h: 48,
+		// `mih`, not `h` - a fixed height clipped longer messages (e.g. useRevalidatePage's failure text)
+		// instead of letting the notification grow to fit them. `mih` keeps short messages the same size
+		// as before while letting longer ones wrap onto more than one line.
+		mih: 48,
 		classNames: { root: classes.notificationBg, icon: classes.iconBg },
 		autoClose: 5000,
 	}

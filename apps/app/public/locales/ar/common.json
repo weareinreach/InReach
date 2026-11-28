@@ -42,6 +42,7 @@
 		"verified-information-detail": "المعلومات الموجودة في هذه الصفحة تم تحديثها آخر مرة {{dateString}}. تحديد الأولوية للدقة وسلامة المستخدم، وتحديث جميع المعلومات بانتظام. وللحصول على مزيد من المعلومات عن عملية التدقيق لدينا، يرجى زيارة صفحة عملية الترميز على InReach.org.",
 		"verified-reviewer": "مقيّم In Reach مؤكد"
 	},
+	"bluesky": "بلوسكي",
 	"breadcrumb": {
 		"back-to-dynamic": "العودة إلى <u>{{page}}</u>",
 		"back-to-search": "العودة إلى البحث"
@@ -169,8 +170,8 @@
 	"inreach-org": "InReach.org",
 	"language": "اللغة",
 	"language_all-other": "جميع اللغات الأخرى",
-	"language_choose_mobile": "اختر لغة",
 	"language_choose": "الرجاء اختيار لغة",
+	"language_choose_mobile": "اختر لغة",
 	"language_common": "اللغات المشتركة",
 	"language_select_preferred": "حدد لغتك المفضلة",
 	"language_translations": "ترجم من كراودن.",
@@ -203,7 +204,15 @@
 	"log-out": "تسجيل الخروج",
 	"login": {
 		"error-generic": "حدث خطأ ما، الرجاء المحاولة مرة أخرى.",
-		"error-username-password": "اسم المستخدم أو كلمة المرور غير صحيحة."
+		"error-not-confirmed": "لم يتم التحقق من هذا الحساب بعد.",
+		"error-too-many-attempts": "العديد من المحاولات. الرجاء الانتظار بعض الوقت قبل المحاولة مرة أخرى.",
+		"error-username-password": "اسم المستخدم أو كلمة المرور غير صحيحة.",
+		"new-password-error": "لم ينجح ذلك - ربما انتهت صلاحية كلمة المرور المؤقتة. الرجاء محاولة تسجيل الدخول مرة أخرى.",
+		"new-password-label": "كلمة المرور الجديدة",
+		"new-password-message": "أنت تسجل الدخول بكلمة مرور مؤقتة. اختر كلمة مرور جديدة لإنهاء تسجيل الدخول.",
+		"new-password-submit": "تعيين كلمة مرور جديدة",
+		"new-password-title": "تعيين كلمة مرور جديدة",
+		"resend-sent": "وهناك بريد إلكتروني جديد للتحقق في طريقه."
 	},
 	"message_text": "نص الرسالة",
 	"message_title": "عنوان الرسالة",
@@ -461,6 +470,9 @@
 		"thank-you-message": "المعلومات التي شاركتها تساعدنا على تحسين منتجاتنا."
 	},
 	"take-action": "اتخاذ إجراء",
+	"trouble-logging-in": "مشكلة في تسجيل الدخول؟",
+	"trouble-logging-in-message": "أدخل بريدك الإلكتروني وسوف نساعدك على العودة إلى حسابك.",
+	"trouble-logging-in-sent": "إذا كان هناك حساب لهذا البريد الإلكتروني، فقد أرسلنا الخطوات التالية إليه.",
 	"uncheck-all": "إلغاء تحديد الكل",
 	"user-avatar": "صورة المستخدم",
 	"user-menu": {

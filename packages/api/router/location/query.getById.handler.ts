@@ -9,7 +9,7 @@ const getById = async ({ ctx, input }: TRPCHandlerParams<TGetByIdSchema>) => {
 	const location = await prisma.orgLocation.findUniqueOrThrow({
 		where: {
 			id: input.id,
-			...globalWhere.isPublic(),
+			...globalWhere.isPublicWithOrg(),
 		},
 		select: {
 			govDist: globalSelect.govDistBasic(),

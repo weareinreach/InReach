@@ -10,7 +10,8 @@ const forLocationPage = async ({ input }: TRPCHandlerParams<TForLocationPageSche
 	const location = await prisma.orgLocation.findUniqueOrThrow({
 		where: {
 			id: input.id,
-			...globalWhere.isPublic(),
+			orgId: input.organizationId,
+			...globalWhere.isPublicWithOrg(),
 		},
 		select: {
 			id: true,

@@ -4,21 +4,13 @@ import { addSingleKeyFromNestedFreetextCreate, buildContextUrl } from '@weareinr
 import { generateId, generateNestedFreeText, generateUniqueSlug, getAuditedClient } from '@weareinreach/db'
 import { OrgUnpublishedReason, type SourceType } from '@weareinreach/db/enums'
 import { ROOT_TIER_PERMISSIONS } from '@weareinreach/db/lib/rootTierPermissions'
+import { normalizeFullUrl, normalizeToDomain } from '@weareinreach/util/url'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
+import { findMatchingException } from '../../orgUrlDuplicateException/lib/findMatchingException'
 import { type TCreateNewSuggestionSchema } from '../mutation.createNewSuggestion.schema'
 
-// Reduces a URL to its bare domain - strips protocol, "www.", and everything from the first /, ?, or #
-// onward - so "https://www.example.org/donate" and "example.org" are treated as the same organization.
-const normalizeToDomain = (url: string) =>
-	url
-		.trim()
-		.toLowerCase()
-		.replace(/^https?:\/\//, '')
-		.replace(/^www\./, '')
-		.split(/[/?#]/)[0] ?? ''
-
-const DATA_PORTAL_PERMISSIONS = [
+export const DATA_PORTAL_PERMISSIONS = [
 	'dataPortalBasic',
 	'dataPortalManager',
 	'dataPortalAdmin',
@@ -43,7 +35,9 @@ const hasDataPortalAccess = async (
 			permissions: { select: { permission: { select: { name: true } } } },
 		},
 	})
-	if (!user) return false
+	if (!user) {
+		return false
+	}
 	const permissionNames = new Set([
 		...user.roles.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.name)),
 		...user.permissions.map(({ permission }) => permission.name),
@@ -76,17 +70,50 @@ export const createOrgSuggestion = async ({
 	const prisma = getAuditedClient(ctx.actorId)
 	const { countryId, orgName, orgSlug, communityFocus, orgAddress, orgWebsite, existingOrgId } = input
 
+	// `existingOrgId` has no live UI caller on either side of this shared function today (see the comment
+	// further down) - it exists so a future "suggest an addition to an existing org" flow has something to
+	// build on, but as written it let ANY signed-in user (the public form's procedure requires nothing more)
+	// attach a brand-new, published-by-default website and address to an arbitrary existing org id with no
+	// ownership check at all. Until a real design exists for who's allowed to add to an existing org, require
+	// the same Data Portal access the staff-only "Add an organization" path already needs.
+	if (existingOrgId && !(await hasDataPortalAccess(prisma, ctx.actorId))) {
+		throw new TRPCError({
+			code: 'FORBIDDEN',
+			message: 'You are not authorized to add information to an existing organization.',
+		})
+	}
+
 	if (!existingOrgId) {
 		// Normalize down to the bare domain, the same way query.getPotentialMatches does, so
 		// "already flagged while typing" and "blocked on submit" agree on what counts as a duplicate.
 		// A broad substring pre-filter narrows the candidates cheaply, then the exact domain comparison
 		// happens in JS - this avoids hand-rolling regex/backreference logic in raw SQL.
+		//
+		// Only published organizations count as a match - otherwise this (and query.getPotentialMatches)
+		// would reveal that an unpublished org exists just by trying to submit its website again.
 		const normalizedWebsite = normalizeToDomain(orgWebsite)
+		const normalizedInputUrl = normalizeFullUrl(orgWebsite)
 		const candidates = await prisma.orgWebsite.findMany({
-			where: { url: { contains: normalizedWebsite, mode: 'insensitive' } },
+			where: { url: { contains: normalizedWebsite, mode: 'insensitive' }, organization: { published: true } },
 			select: { url: true },
 		})
-		const isDuplicate = candidates.some((candidate) => normalizeToDomain(candidate.url) === normalizedWebsite)
+		const exactDomainMatches = candidates.filter(
+			(candidate) => normalizeToDomain(candidate.url) === normalizedWebsite
+		)
+
+		// A base URL on the exceptions list (a bare domain or a deeper path prefix, e.g. a shared
+		// professional-directory site) is only exempt when the full URL actually differs from every existing
+		// match - the exact same URL submitted twice is still a real duplicate even under an exception.
+		let isDuplicate = exactDomainMatches.length > 0
+		if (isDuplicate) {
+			const exception = await findMatchingException(normalizedInputUrl)
+			if (exception) {
+				isDuplicate = exactDomainMatches.some(
+					(candidate) => normalizeFullUrl(candidate.url) === normalizedInputUrl
+				)
+			}
+		}
+
 		if (isDuplicate) {
 			throw new TRPCError({
 				code: 'CONFLICT',

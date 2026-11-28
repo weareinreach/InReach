@@ -35,5 +35,11 @@ const update = z
 	.merge(base.required({ id: true }))
 export type Create = z.infer<typeof create>
 export type Update = z.infer<typeof update>
-export const ZUpsertSchema = z.discriminatedUnion('operation', [create, update])
+export const ZUpsertSchema = z.discriminatedUnion('operation', [create, update]).superRefine((data, ctx) => {
+	// A phone type is required whenever a number is present in this submission - matches the "no more
+	// Custom Text" design: every phone always connects to a real, existing PhoneType.
+	if (data.number && !data.phoneTypeId) {
+		ctx.addIssue({ code: 'custom', path: ['phoneTypeId'], message: 'A phone type is required' })
+	}
+})
 export type TUpsertSchema = z.infer<typeof ZUpsertSchema>

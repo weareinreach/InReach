@@ -7,6 +7,8 @@ const phoneTypes = async () => {
 			id: true,
 			tsKey: true,
 			tsNs: true,
+			descriptionRequired: true,
+			descriptionGuidance: true,
 		},
 		orderBy: { type: 'asc' },
 	})

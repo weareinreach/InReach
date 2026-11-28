@@ -11,6 +11,15 @@
 		"./*": {
 			"default": "./*"
 		},
+		"./adminConfirmUser": {
+			"default": "./lib/adminConfirmUser.ts"
+		},
+		"./adminSetTemporaryPassword": {
+			"default": "./lib/adminSetTemporaryPassword.ts"
+		},
+		"./completeNewPasswordChallenge": {
+			"default": "./lib/completeNewPasswordChallenge.ts"
+		},
 		"./confirmAccount": {
 			"default": "./lib/confirmAccount.ts"
 		},
@@ -19,6 +28,9 @@
 		},
 		"./deleteAccount": {
 			"default": "./lib/deleteAccount.ts"
+		},
+		"./deleteCognitoUser": {
+			"default": "./lib/deleteCognitoUser.ts"
 		},
 		"./forgotPassword": {
 			"default": "./lib/forgotPassword.ts"
@@ -39,6 +51,9 @@
 		},
 		"./server": {
 			"default": "./server.ts"
+		},
+		"./troubleLoggingIn": {
+			"default": "./lib/troubleLoggingIn.ts"
 		},
 		"./userLogin": {
 			"default": "./lib/userLogin.ts"
@@ -71,7 +86,7 @@
 		"aws-jwt-verify": "4.0.1",
 		"tiny-invariant": "1.3.3",
 		"tslog": "4.9.3",
-		"zod": "4.4.3"
+		"zod": "4.6.6"
 	},
 	"devDependencies": {
 		"@types/eslint": "9.6.1",
@@ -83,7 +98,7 @@
 		"@weareinreach/config": "workspace:*",
 		"@weareinreach/eslint-config": "workspace:*",
 		"eslint": "9.39.5",
-		"next": "16.4.2",
+		"next": "16.4.6",
 		"next-auth": "4.24.15",
 		"react": "19.2.8",
 		"react-dom": "19.2.8",
@@ -91,7 +106,7 @@
 		"vitest": "4.1.11"
 	},
 	"peerDependencies": {
-		"next": "16.4.2",
+		"next": "16.4.6",
 		"next-auth": "4.24.15",
 		"react": "19.2.8",
 		"react-dom": "19.2.8"

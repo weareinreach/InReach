@@ -38,6 +38,7 @@
 		"verified-information-detail": "The information on this page was last updated {{dateString}}. InReach prioritizes accuracy and user safety, and updates all information regularly.  For more information on our vetting process, please visit our Vetting Process page on InReach.org.",
 		"verified-reviewer": "InReach Verified Reviewer"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": { "back-to-dynamic": "Back to <u>{{page}}</u>", "back-to-search": "Back to search" },
 	"can-help-people-in": "Can help people located anywhere in {{location}}",
 	"cancel": "Cancel",
@@ -147,8 +148,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Language",
 	"language_all-other": "All other languages",
-	"language_choose_mobile": "Choose a language",
 	"language_choose": "Please choose a language",
+	"language_choose_mobile": "Choose a language",
 	"language_common": "Common languages",
 	"language_select_preferred": "Select your preferred language",
 	"language_translations": "Translated by Crowdin.",
@@ -181,7 +182,15 @@
 	"log-out": "Log out",
 	"login": {
 		"error-generic": "Something went wrong, please try again.",
-		"error-username-password": "Incorrect username or password."
+		"error-not-confirmed": "This account hasn't been verified yet.",
+		"error-too-many-attempts": "Too many attempts. Please wait a while before trying again.",
+		"error-username-password": "Incorrect username or password.",
+		"new-password-error": "That didn't work - the temporary password may have expired. Please try logging in again.",
+		"new-password-label": "New Password",
+		"new-password-message": "You're signing in with a temporary password. Choose a new password to finish logging in.",
+		"new-password-submit": "Set New Password",
+		"new-password-title": "Set a New Password",
+		"resend-sent": "A new verification email is on its way."
 	},
 	"message_text": "Message text",
 	"message_title": "Message title",
@@ -430,6 +439,9 @@
 		"thank-you-message": "The information you shared helps us to improve our product."
 	},
 	"take-action": "Take Action",
+	"trouble-logging-in": "Trouble logging in?",
+	"trouble-logging-in-message": "Enter your email and we'll help you get back into your account.",
+	"trouble-logging-in-sent": "If an account exists for that email, we've sent next steps to it.",
 	"uncheck-all": "Uncheck all",
 	"user-avatar": "User avatar",
 	"user-menu": {

@@ -20,6 +20,14 @@ const organizations = {
 	// Matches the Organizations page's own gate (dataPortalBasic/Manager/Admin/root, any tier) - same
 	// pattern as viewAllReviews/viewAllUsers for their own tables.
 	viewAllOrganizations: 'dataPortalBasic',
+	// #2115: the org edit page's EditModeBar actions each used to share createNewOrgQuick's own entry
+	// (createOrg) - these give Publish/Delete/Reverify their own dedicated keys, so each can later be
+	// repointed at its own permission (publishOrg/deleteOrg/reverifyOrg already exist) without touching
+	// the others. Still mapped to createOrg for now - no behavior change yet, since nothing has been
+	// granted the dedicated permissions. EditModeBar itself (loading the bar) stays on createNewOrgQuick.
+	publishOrgFromEditMode: 'createOrg',
+	deleteOrgFromEditMode: 'createOrg',
+	reverifyOrgFromEditMode: 'createOrg',
 } satisfies PermissionDefs
 
 const orgEmails = {
@@ -63,6 +71,15 @@ const orgWebsite = {
 	updateOrgWebsite: 'editSingleOrg',
 } satisfies PermissionDefs
 
+// Manager+ for everything, same tier as the table it's accessed from (Organizations side-nav, matching
+// Downloads/Bulk Search & Replace/Contact Cleanup's existing manager-and-above gating).
+const orgUrlDuplicateExceptions = {
+	viewOrgUrlDuplicateExceptions: 'dataPortalManager',
+	createOrgUrlDuplicateException: 'dataPortalManager',
+	updateOrgUrlDuplicateException: 'dataPortalManager',
+	deleteOrgUrlDuplicateException: 'dataPortalManager',
+} satisfies PermissionDefs
+
 const reviews = {
 	viewUserReviews: 'viewUserReviews',
 	hideUserReview: 'hideUserReview',
@@ -102,6 +119,7 @@ const permissions = {
 	...orgService,
 	...orgSocialMedia,
 	...orgWebsite,
+	...orgUrlDuplicateExceptions,
 	...reviews,
 	...reports,
 	...system,

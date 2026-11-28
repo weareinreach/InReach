@@ -1,32 +1,93 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@weareinreach/db', () => ({
 	getAuditedClient: vi.fn(),
 	generateId: vi.fn((prefix: string) => `${prefix}_generated`),
-	generateNestedFreeTextUpsert: vi.fn(),
-	Prisma: {},
+	generateFreeText: vi.fn(),
 }))
 vi.mock('@weareinreach/crowdin/api', () => ({
 	buildContextUrl: vi.fn(),
 	syncDatabaseStringIfChanged: vi.fn(),
+	removeSingleKey: vi.fn(),
 }))
 
-const { getAuditedClient } = await import('@weareinreach/db')
+const { getAuditedClient, generateFreeText } = await import('@weareinreach/db')
+const { removeSingleKey } = await import('@weareinreach/crowdin/api')
 const { default: upsert } = await import('./mutation.upsert.handler')
 
 const getAuditedClientMock = vi.mocked(getAuditedClient)
+const generateFreeTextMock = vi.mocked(generateFreeText)
+const removeSingleKeyMock = vi.mocked(removeSingleKey)
 
-const makeTx = () => {
+/** Default: no existing description for this phone - the plain case. */
+const makeTx = (overrides?: {
+	phoneTypeFindUnique?: unknown
+	currentDescriptionId?: string | null
+	currentDeleted?: boolean
+	freeTextFindUnique?: unknown
+	/** What `tx.orgPhone.update(...)` resolves to - its `descriptionId` drives the deactivate/reactivate step. */
+	updatedOrgPhone?: { id?: string; descriptionId?: string | null }
+	/** What the tx-scoped `tx.freeText.findUnique(...)` (for `updatedOrgPhone.descriptionId`) resolves to. */
+	txFreeTextResult?: { ns: string; key: string } | null
+}) => {
 	const orgPhoneCreate = vi.fn().mockResolvedValue({ id: 'orgPhone_test' })
-	const orgPhoneUpdate = vi.fn().mockResolvedValue({ id: 'orgPhone_test' })
+	const orgPhoneUpdate = vi
+		.fn()
+		.mockResolvedValue({ id: 'orgPhone_test', descriptionId: null, ...overrides?.updatedOrgPhone })
+	const translationKeyUpsert = vi.fn().mockResolvedValue({})
+	const translationKeyDeleteTx = vi.fn().mockResolvedValue({})
+	const translationKeyUpdateTx = vi.fn().mockResolvedValue({})
+	const txFreeTextFindUnique = vi.fn().mockResolvedValue(overrides?.txFreeTextResult ?? null)
+
+	const phoneTypeFindUnique = vi
+		.fn()
+		.mockResolvedValue(
+			overrides?.phoneTypeFindUnique ?? { descriptionRequired: false, descriptionGuidance: null }
+		)
+	const orgPhoneFindUnique = vi.fn().mockResolvedValue({
+		descriptionId: overrides?.currentDescriptionId ?? null,
+		deleted: overrides?.currentDeleted ?? false,
+	})
+	const freeTextFindUnique = vi.fn().mockResolvedValue(overrides?.freeTextFindUnique ?? null)
+	const translationKeyFindUnique = vi.fn().mockResolvedValue(null)
+
 	getAuditedClientMock.mockReturnValue({
 		$transaction: (cb: (tx: unknown) => unknown) =>
-			cb({ orgPhone: { create: orgPhoneCreate, update: orgPhoneUpdate } }),
+			cb({
+				orgPhone: { create: orgPhoneCreate, update: orgPhoneUpdate },
+				translationKey: {
+					upsert: translationKeyUpsert,
+					delete: translationKeyDeleteTx,
+					update: translationKeyUpdateTx,
+				},
+				freeText: { findUnique: txFreeTextFindUnique },
+			}),
+		phoneType: { findUnique: phoneTypeFindUnique },
+		organization: { findUniqueOrThrow: vi.fn().mockResolvedValue({ slug: 'org-slug' }) },
+		orgPhone: { findUnique: orgPhoneFindUnique },
+		freeText: { findUnique: freeTextFindUnique },
+		translationKey: { findUnique: translationKeyFindUnique },
 	} as never)
-	return { orgPhoneCreate, orgPhoneUpdate }
+
+	return {
+		orgPhoneCreate,
+		orgPhoneUpdate,
+		translationKeyUpsert,
+		translationKeyDeleteTx,
+		translationKeyUpdateTx,
+		phoneTypeFindUnique,
+		freeTextFindUnique,
+	}
 }
 
 const ctx = { actorId: 'user_test000000000000000000' } as unknown as never
+
+// Clears call history (not implementations) between tests - each test's own makeTx()/stub calls set fresh
+// return values anyway, but without this, a `not.toHaveBeenCalled()` assertion can see a call left over from
+// a previous test's shared module-level mock.
+beforeEach(() => {
+	vi.clearAllMocks()
+})
 
 describe('orgPhone.upsert - create', () => {
 	/**
@@ -292,5 +353,261 @@ describe('orgPhone.upsert - created from a location is location-only', () => {
 
 		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
 		expect(data).not.toHaveProperty('locationOnly')
+	})
+})
+
+/**
+ * Types like Hotline/Helpline and Other require a description - checked server-side against whichever type
+ * just got resolved, not hardcoded to one type's id.
+ */
+describe('orgPhone.upsert - descriptionRequired enforcement', () => {
+	it('rejects saving a descriptionRequired type with no description', async () => {
+		makeTx({ phoneTypeFindUnique: { descriptionRequired: true, descriptionGuidance: 'Explain the hours' } })
+
+		await expect(
+			upsert({
+				ctx,
+				input: { operation: 'update', id: 'orgPhone_test', phoneTypeId: 'phoneType_hotline' },
+			} as never)
+		).rejects.toThrow('Explain the hours')
+	})
+
+	it('allows saving a descriptionRequired type when a description is provided', async () => {
+		const { orgPhoneUpdate } = makeTx({
+			phoneTypeFindUnique: { descriptionRequired: true, descriptionGuidance: 'Explain the hours' },
+		})
+		generateFreeTextMock.mockReturnValueOnce({
+			translationKey: { key: 'org_test.orgPhone_test.description', text: '24/7 crisis line', ns: 'org-data' },
+			freeText: { id: 'freeText_generated', ns: 'org-data', key: 'org_test.orgPhone_test.description' },
+		} as never)
+
+		await upsert({
+			ctx,
+			input: {
+				operation: 'update',
+				id: 'orgPhone_test',
+				orgId: 'org_test',
+				phoneTypeId: 'phoneType_hotline',
+				description: '24/7 crisis line',
+			},
+		} as never)
+
+		expect(orgPhoneUpdate).toHaveBeenCalled()
+	})
+
+	it('does not require a description for a type with descriptionRequired: false', async () => {
+		const { orgPhoneUpdate } = makeTx({
+			phoneTypeFindUnique: { descriptionRequired: false, descriptionGuidance: null },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', phoneTypeId: 'phoneType_office' },
+		} as never)
+
+		expect(orgPhoneUpdate).toHaveBeenCalled()
+	})
+})
+
+/**
+ * Each phone owns exactly one private FreeText description (1:1, `OrgPhone.descriptionId` is unique) - no
+ * sharing/dedup across phones. Writing a description always upserts this phone's own TranslationKey in place;
+ * clearing it deletes that TranslationKey (cascading to its FreeText row) and cleans up its Crowdin string.
+ */
+describe('orgPhone.upsert - own private description', () => {
+	const key = 'org_test.orgPhone_test.description'
+	const text = 'available from noon - 4pm M-F'
+
+	const stubGenerateFreeText = (withText = text) => {
+		generateFreeTextMock.mockReturnValueOnce({
+			translationKey: { key, text: withText, ns: 'org-data' },
+			freeText: { id: 'freeText_generated', ns: 'org-data', key },
+		} as never)
+	}
+
+	it('upserts the TranslationKey by key and connects to it (first-time add)', async () => {
+		stubGenerateFreeText()
+		const { orgPhoneUpdate, translationKeyUpsert } = makeTx()
+
+		await upsert({
+			ctx,
+			input: {
+				operation: 'update',
+				id: 'orgPhone_test',
+				orgId: 'org_test',
+				phoneTypeId: 'phoneType_office',
+				description: text,
+			},
+		} as never)
+
+		expect(translationKeyUpsert).toHaveBeenCalledWith({
+			where: { ns_key: { ns: 'org-data', key } },
+			create: { ns: 'org-data', key, text, crowdinId: undefined },
+			update: { text },
+		})
+		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		const description = data.description as { upsert: { create: { tsKey: unknown } } }
+		expect(description.upsert.create.tsKey).toEqual({ connect: { ns_key: { ns: 'org-data', key } } })
+	})
+
+	it('upserts (not creates) when editing an existing description - the same record is reused', async () => {
+		stubGenerateFreeText('updated text')
+		const { orgPhoneUpdate } = makeTx({ currentDescriptionId: 'freeText_mine' })
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', orgId: 'org_test', description: 'updated text' },
+		} as never)
+
+		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		const description = data.description as { create?: unknown; upsert?: unknown }
+		expect(description.upsert).toBeDefined()
+		expect(description.create).toBeUndefined()
+	})
+
+	it('creates (not upserts) on a brand-new phone', async () => {
+		stubGenerateFreeText()
+		const { orgPhoneCreate } = makeTx()
+
+		await upsert({
+			ctx,
+			input: {
+				operation: 'create',
+				number: '+15555550100',
+				countryId: 'country_test',
+				orgId: 'org_test',
+				description: text,
+			},
+		} as never)
+
+		const [{ data }] = orgPhoneCreate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		const description = data.description as { create?: unknown; upsert?: unknown }
+		expect(description.create).toBeDefined()
+		expect(description.upsert).toBeUndefined()
+	})
+
+	it('deletes its TranslationKey (cascading to its FreeText) on clear, and cleans up its Crowdin string', async () => {
+		const { orgPhoneUpdate, translationKeyDeleteTx, freeTextFindUnique } = makeTx({
+			currentDescriptionId: 'freeText_old',
+		})
+		freeTextFindUnique.mockResolvedValue({ tsKey: { ns: 'org-data', key, crowdinId: 777 } })
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', description: '' },
+		} as never)
+
+		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		expect(data.description).toEqual({ disconnect: true })
+		expect(translationKeyDeleteTx).toHaveBeenCalledWith({ where: { ns_key: { ns: 'org-data', key } } })
+		expect(removeSingleKeyMock).toHaveBeenCalledWith({ crowdinId: 777, isDatabaseString: true })
+	})
+
+	it('does nothing when clearing a phone that already has no description', async () => {
+		const { orgPhoneUpdate, translationKeyDeleteTx } = makeTx()
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', description: '' },
+		} as never)
+
+		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
+		expect(data.description).toBeUndefined()
+		expect(translationKeyDeleteTx).not.toHaveBeenCalled()
+		expect(removeSingleKeyMock).not.toHaveBeenCalled()
+	})
+
+	it('a Crowdin cleanup failure does not fail the save - the DB write already succeeded', async () => {
+		stubGenerateFreeText()
+		const { orgPhoneUpdate } = makeTx({ currentDescriptionId: 'freeText_old' })
+		removeSingleKeyMock.mockRejectedValueOnce(new Error('Crowdin is down'))
+
+		await expect(
+			upsert({
+				ctx,
+				input: { operation: 'update', id: 'orgPhone_test', orgId: 'org_test', description: text },
+			} as never)
+		).resolves.toBeDefined()
+
+		expect(orgPhoneUpdate).toHaveBeenCalled()
+	})
+})
+
+/**
+ * Soft delete must never silently lose a description: it deactivates (TranslationKey.active: false, the same
+ * flag the 2024-04-25 one-time migration used), never deletes. Restoring later just flips it back -
+ * lossless.
+ */
+describe('orgPhone.upsert - soft delete deactivates/reactivates its description', () => {
+	const ns = 'org-data'
+	const key = 'org_test.orgPhone_test.description'
+
+	it("deactivates the phone's own description when soft-deleting", async () => {
+		const { translationKeyUpdateTx } = makeTx({
+			currentDescriptionId: 'freeText_mine',
+			currentDeleted: false,
+			updatedOrgPhone: { descriptionId: 'freeText_mine' },
+			txFreeTextResult: { ns, key },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', deleted: true },
+		} as never)
+
+		expect(translationKeyUpdateTx).toHaveBeenCalledWith({
+			where: { ns_key: { ns, key } },
+			data: { active: false },
+		})
+	})
+
+	it('reactivates the description when restoring a previously-deleted phone', async () => {
+		const { translationKeyUpdateTx } = makeTx({
+			currentDescriptionId: 'freeText_mine',
+			currentDeleted: true,
+			updatedOrgPhone: { descriptionId: 'freeText_mine' },
+			txFreeTextResult: { ns, key },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', deleted: false },
+		} as never)
+
+		expect(translationKeyUpdateTx).toHaveBeenCalledWith({
+			where: { ns_key: { ns, key } },
+			data: { active: true },
+		})
+	})
+
+	it('does nothing when the deleted flag is unchanged', async () => {
+		const { translationKeyUpdateTx } = makeTx({
+			currentDescriptionId: 'freeText_mine',
+			currentDeleted: false,
+			updatedOrgPhone: { descriptionId: 'freeText_mine' },
+			txFreeTextResult: { ns, key },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', deleted: false },
+		} as never)
+
+		expect(translationKeyUpdateTx).not.toHaveBeenCalled()
+	})
+
+	it('does nothing when the phone has no description to begin with', async () => {
+		const { translationKeyUpdateTx } = makeTx({
+			currentDescriptionId: null,
+			currentDeleted: false,
+			updatedOrgPhone: { descriptionId: null },
+		})
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'orgPhone_test', deleted: true },
+		} as never)
+
+		expect(translationKeyUpdateTx).not.toHaveBeenCalled()
 	})
 })

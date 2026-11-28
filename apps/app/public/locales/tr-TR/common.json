@@ -42,6 +42,7 @@
 		"verified-information-detail": "Bu sayfadaki bilgiler en son güncellendi {{dateString}}. inReach doğruluğa ve kullanıcı güvenliğine öncelik verir ve tüm bilgileri düzenli olarak günceller. İnceleme sürecimiz hakkında daha fazla bilgi için lütfen InReach.org adresindeki İnceleme Süreci sayfamızı ziyaret edin.",
 		"verified-reviewer": "inReach Doğrulanmış İnceleyici"
 	},
+	"bluesky": "Bluesky",
 	"breadcrumb": {
 		"back-to-dynamic": "<u>{{page}}</u>'e geri dön",
 		"back-to-search": "Aramaya geri dön"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Dil",
 	"language_all-other": "Diğer tüm diller",
-	"language_choose_mobile": "Bir dil seçin",
 	"language_choose": "Lütfen bir dil seçin",
+	"language_choose_mobile": "Bir dil seçin",
 	"language_common": "Ortak diller",
 	"language_select_preferred": "Tercih ettiğiniz dili seçin",
 	"language_translations": "Crowdin tarafından çevrildi.",
@@ -199,7 +200,15 @@
 	"log-out": "Oturumu kapat",
 	"login": {
 		"error-generic": "Bir şeyler ters gitti, lütfen tekrar deneyin.",
-		"error-username-password": "Yanlış kullanıcı adı veya şifre."
+		"error-not-confirmed": "Bu hesap henüz doğrulanmadı.",
+		"error-too-many-attempts": "Çok fazla deneme. Lütfen tekrar denemeden önce biraz bekleyin.",
+		"error-username-password": "Yanlış kullanıcı adı veya şifre.",
+		"new-password-error": "Bu işe yaramadı - geçici şifrenin süresi dolmuş olabilir. Lütfen tekrar oturum açmayı deneyin.",
+		"new-password-label": "Yeni Şifre",
+		"new-password-message": "Geçici bir şifre ile oturum açıyorsunuz. Oturum açmayı bitirmek için yeni bir şifre seçin.",
+		"new-password-submit": "Yeni Şifre Ayarla",
+		"new-password-title": "Yeni Bir Şifre Ayarla",
+		"resend-sent": "Yeni bir doğrulama e-postası yolda."
 	},
 	"message_text": "Mesaj metni",
 	"message_title": "Mesaj başlığı",
@@ -457,6 +466,9 @@
 		"thank-you-message": "Paylaştığınız bilgiler ürünümüzü geliştirmemize yardımcı olur."
 	},
 	"take-action": "Harekete Geçin",
+	"trouble-logging-in": "Oturum açmada sorun mu yaşıyorsunuz?",
+	"trouble-logging-in-message": "E-postanızı girin, hesabınıza geri dönmenize yardımcı olalım.",
+	"trouble-logging-in-sent": "Bu e-posta için bir hesap varsa, ona sonraki adımları gönderdik.",
 	"uncheck-all": "Tümünün işaretini kaldırın",
 	"user-avatar": "Kullanıcı avatarı",
 	"user-menu": {

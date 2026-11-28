@@ -42,6 +42,7 @@
 		"verified-information-detail": "A informação nesta página foi atualizada pela última vez em {{dateString}}. A InReach prioriza informação precisa e a segurança des usuáries, e atualiza todas as informações regularmente. Para obter mais informações sobre o nosso processo de verificação, por favor visite a página do processo de verificação em InReach.org.",
 		"verified-reviewer": "Avaliadore Verificade por InReach"
 	},
+	"bluesky": "Brilhante",
 	"breadcrumb": {
 		"back-to-dynamic": "Voltar para <u>{{page}}</u>",
 		"back-to-search": "Voltar à pesquisa"
@@ -165,8 +166,8 @@
 	"inreach-org": "InReach.org",
 	"language": "Idioma",
 	"language_all-other": "Todos os outros idiomas",
-	"language_choose_mobile": "Escolha um idioma",
 	"language_choose": "Por favor, escolha um idioma",
+	"language_choose_mobile": "Escolha um idioma",
 	"language_common": "Idiomas comuns",
 	"language_select_preferred": "Selecione o idioma de sua preferência",
 	"language_translations": "Traduzido por Crowdin.",
@@ -199,7 +200,15 @@
 	"log-out": "Sair",
 	"login": {
 		"error-generic": "Algo deu errado, tente novamente.",
-		"error-username-password": "Nome de usuário ou senha incorretos."
+		"error-not-confirmed": "Esta conta ainda não foi verificada.",
+		"error-too-many-attempts": "Muitas tentativas. Por favor, aguarde um pouco antes de tentar novamente.",
+		"error-username-password": "Nome de usuário ou senha incorretos.",
+		"new-password-error": "Isso não funcionou - a senha temporária pode ter expirado. Por favor, tente fazer o login novamente.",
+		"new-password-label": "Nova Palavra-Passe",
+		"new-password-message": "Você está logando com uma senha temporária. Escolha uma nova senha para finalizar o login.",
+		"new-password-submit": "Definir nova senha",
+		"new-password-title": "Definir uma nova senha",
+		"resend-sent": "Um novo e-mail de verificação está a caminho."
 	},
 	"message_text": "Texto da mensagem",
 	"message_title": "Título da mensagem",
@@ -457,6 +466,9 @@
 		"thank-you-message": "As informações que você compartilhou nos ajudam a melhorar nosso produto."
 	},
 	"take-action": "Participe",
+	"trouble-logging-in": "Problemas para acessar?",
+	"trouble-logging-in-message": "Digite seu e-mail e ajudaremos você a entrar de volta em sua conta.",
+	"trouble-logging-in-sent": "Se existir uma conta para esse e-mail, nós enviamos os próximos passos.",
 	"uncheck-all": "Desmarque tudo",
 	"user-avatar": "Avatar do usuário",
 	"user-menu": {
