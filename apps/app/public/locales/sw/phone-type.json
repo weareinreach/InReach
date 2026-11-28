@@ -1,7 +1,12 @@
 {
 	"fax": "Faksi",
 	"hotline": "Hotline",
+	"main": "Main",
+	"mobile": "Mobile",
 	"office": "Ofisi",
+	"other": "Other",
 	"sms": "SMS",
+	"toll-free": "Toll-Free",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

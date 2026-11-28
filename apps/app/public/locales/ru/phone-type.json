@@ -1,7 +1,12 @@
 {
 	"fax": "Факс",
 	"hotline": "Горячая линия",
+	"main": "Главный",
+	"mobile": "Мобил",
 	"office": "Офис",
+	"other": "Иное",
 	"sms": "СМС",
+	"toll-free": "Бесплатный",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

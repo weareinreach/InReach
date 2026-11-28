@@ -1,7 +1,12 @@
 {
 	"fax": "Fakse",
 	"hotline": "Liy dirèk",
+	"main": "Main",
+	"mobile": "mobil",
 	"office": "Biwo",
+	"other": "Lòt",
 	"sms": "SMS",
+	"toll-free": "Toll-Free",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

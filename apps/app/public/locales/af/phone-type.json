@@ -1,7 +1,12 @@
 {
 	"fax": "Faks",
 	"hotline": "Blitslyn",
+	"main": "Main",
+	"mobile": "Mobile",
 	"office": "Kantoor",
+	"other": "Other",
 	"sms": "SMS",
+	"toll-free": "Toll-Free",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }

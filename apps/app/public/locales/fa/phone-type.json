@@ -1,7 +1,12 @@
 {
 	"fax": "فکس",
 	"hotline": "خط تلفن اضطراری",
+	"main": "Main",
+	"mobile": "Mobile",
 	"office": "دفتر",
+	"other": "دیگر",
 	"sms": "پیامک",
+	"toll-free": "Toll-Free",
+	"tty": "TTY",
 	"whatsapp": "واتساپ"
 }

@@ -1,7 +1,12 @@
 {
 	"fax": "Fax",
 	"hotline": "Linha direta",
+	"main": "Principal",
+	"mobile": "Mobile",
 	"office": "Escritório",
+	"other": "Outros",
 	"sms": "SMS",
+	"toll-free": "Viciado",
+	"tty": "TTY",
 	"whatsapp": "WhatsApp"
 }
