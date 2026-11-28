@@ -193,11 +193,13 @@ const PhoneTypeCombobox = ({
 			<Combobox.Dropdown>
 				<Combobox.Options mah={280} style={{ overflowY: 'auto' }}>
 					{orderedTypes.map((type) => (
-						<Combobox.Option value={type.value} key={type.value} className={classes.option}>
-							<Group justify='space-between' wrap='nowrap'>
-								{type.label}
-								{type.value === idField.value && <Icon icon='carbon:checkmark' height={16} width={16} />}
-							</Group>
+						<Combobox.Option
+							value={type.value}
+							key={type.value}
+							className={classes.option}
+							mod={{ checked: type.value === idField.value }}
+						>
+							{type.label}
 						</Combobox.Option>
 					))}
 					{orderedTypes.length === 0 && <Combobox.Empty>No phone types available</Combobox.Empty>}

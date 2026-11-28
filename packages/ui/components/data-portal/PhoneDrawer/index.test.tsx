@@ -311,7 +311,13 @@ describe('PhoneDrawer - type / description field', () => {
 		expect(options.map((o) => o.textContent)).toEqual(['Main', 'Fax', 'Hotline/Helpline'])
 	})
 
-	it('shows a checkmark on the currently-selected type when the dropdown opens', async () => {
+	/**
+	 * Matches the app's existing design for a selected Combobox option (index.module.css's
+	 * `.option[data-checked='true']` rule, already written for this exact component before the redesign to a
+	 * custom fuzzy-search Combobox dropped Mantine's native Select - a green background highlight, not a
+	 * checkmark icon).
+	 */
+	it('marks the currently-selected type as checked when the dropdown opens', async () => {
 		setup({ initialData: { ...existingPhone, phoneTypeId: 'phoneType_fax' } })
 		await openDrawer()
 		const typeInput = screen.getByLabelText('Type', { exact: false })
@@ -320,8 +326,8 @@ describe('PhoneDrawer - type / description field', () => {
 		const options = await screen.findAllByRole('option')
 		const faxOption = options.find((o) => o.textContent?.includes('Fax'))
 		const mainOption = options.find((o) => o.textContent?.includes('Main'))
-		expect(faxOption?.querySelector('iconify-icon[icon="carbon:checkmark"]')).toBeInTheDocument()
-		expect(mainOption?.querySelector('iconify-icon[icon="carbon:checkmark"]')).not.toBeInTheDocument()
+		expect(faxOption).toHaveAttribute('data-checked', 'true')
+		expect(mainOption).not.toHaveAttribute('data-checked')
 	})
 })
 
