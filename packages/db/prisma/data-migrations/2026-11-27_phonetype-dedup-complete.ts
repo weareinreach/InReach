@@ -36,8 +36,10 @@ const jobDef: JobDef = {
 
 type Bucket = 'Hotline/Helpline' | 'Fax' | 'WhatsApp' | 'TTY' | 'Mobile' | 'Office' | 'Main' | 'Toll-Free'
 
-/** Bucket 1/2 (decided 2026-11-25): exact, normalized-text matches - checked before the broader Bucket 4
-keyword match below. */
+/**
+ * Bucket 1/2 (decided 2026-11-25): exact, normalized-text matches - checked before the broader Bucket 4
+ * keyword match below.
+ */
 const EXACT_LABEL_MAP: Record<string, Bucket> = {
 	'office phone': 'Office',
 	office: 'Office',
