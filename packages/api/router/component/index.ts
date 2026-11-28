@@ -30,7 +30,7 @@ export const componentRouter = defineRouter({
 			)
 			return handler(opts)
 		}),
-	EditModeBarReverify: permissionedProcedure('createNewOrgQuick')
+	EditModeBarReverify: permissionedProcedure('reverifyOrgFromEditMode')
 		.input(schema.ZEditModeBarReverifySchema)
 		.mutation(async (opts) => {
 			const handler = await importHandler(
@@ -39,7 +39,7 @@ export const componentRouter = defineRouter({
 			)
 			return handler(opts)
 		}),
-	EditModeBarDelete: permissionedProcedure('createNewOrgQuick')
+	EditModeBarDelete: permissionedProcedure('deleteOrgFromEditMode')
 		.input(schema.ZEditModeBarDeleteSchema)
 		.mutation(async (opts) => {
 			const handler = await importHandler(
@@ -48,7 +48,7 @@ export const componentRouter = defineRouter({
 			)
 			return handler(opts)
 		}),
-	EditModeBarPublish: permissionedProcedure('createNewOrgQuick')
+	EditModeBarPublish: permissionedProcedure('publishOrgFromEditMode')
 		.input(schema.ZEditModeBarPublishSchema)
 		.mutation(async (opts) => {
 			const handler = await importHandler(

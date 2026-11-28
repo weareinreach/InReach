@@ -36,5 +36,6 @@ export * from './2026-10-19_location-contact-cleanup'
 export * from './2026-11-21_add-bluesky-social-media'
 export * from './2026-11-21_new_childcare-service-tag'
 export * from './2026-11-27_phonetype-dedup-complete'
+export * from './2026-11-28_add-deleteOrg-reverifyOrg-permissions'
 export * from './20260611000000_backfill_search_arrays'
 // codegen:end
