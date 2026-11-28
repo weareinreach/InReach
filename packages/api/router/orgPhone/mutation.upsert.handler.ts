@@ -26,8 +26,9 @@ type PrismaLike = ReturnType<typeof getAuditedClient>
 
 /**
  * A type whose `descriptionRequired` flag is set (e.g. Hotline/Helpline) can't be saved without a description
- * - checked here (not in the Zod schema) since it needs a DB lookup against whichever type just got resolved
- * above.
+ *
+ * - Checked here (not in the Zod schema) since it needs a DB lookup against whichever type just got resolved
+ *   above.
  */
 const assertDescriptionRequirementMet = async (
 	prisma: PrismaLike,
