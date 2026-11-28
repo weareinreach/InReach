@@ -31,7 +31,13 @@ const jobDef: JobDef = {
 	jobId: '2026-11-27_phonetype-dedup-complete',
 	title: 'phone-type dedup Buckets 1-4 - one pass, reversible',
 	createdBy: 'Diana Garbarino',
-	description: undefined,
+	description:
+		'Creates the Main/Toll-Free/Mobile/TTY/Other PhoneType rows, renames Hotline to Hotline/Helpline ' +
+		'with a required description, reclassifies every null-type OrgPhone via exact-match then ' +
+		'keyword/precedence matching (falling back to Other), and cleans up already-orphaned org-data ' +
+		'TranslationKey rows. Every destructive step is backed up first - see ' +
+		'packages/db/lib/revertPhoneTypeDedup.ts to undo. Full decision trail in ' +
+		'docs/Crowdin/README.md\'s "Phone-type dedup" section.',
 }
 
 type Bucket = 'Hotline/Helpline' | 'Fax' | 'WhatsApp' | 'TTY' | 'Mobile' | 'Office' | 'Main' | 'Toll-Free'
