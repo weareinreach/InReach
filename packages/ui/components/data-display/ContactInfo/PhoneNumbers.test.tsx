@@ -41,6 +41,8 @@ vi.mock('~ui/lib/trpcClient', () => ({
 		},
 		fieldOpt: {
 			phoneTypes: { useQuery: vi.fn() },
+			phoneTypeSuggestions: { useQuery: vi.fn() },
+			phoneDescriptionSuggestions: { useQuery: vi.fn() },
 			countries: { useQuery: vi.fn() },
 		},
 		useUtils: vi.fn(),
@@ -57,6 +59,8 @@ const locationLinkMutationMock = vi.mocked(trpc.orgPhone.locationLink.useMutatio
 const forEditDrawerMock = vi.mocked(trpc.orgPhone.forEditDrawer.useQuery)
 const upsertMutationMock = vi.mocked(trpc.orgPhone.upsert.useMutation)
 const phoneTypesMock = vi.mocked(trpc.fieldOpt.phoneTypes.useQuery)
+const phoneTypeSuggestionsMock = vi.mocked(trpc.fieldOpt.phoneTypeSuggestions.useQuery)
+const phoneDescriptionSuggestionsMock = vi.mocked(trpc.fieldOpt.phoneDescriptionSuggestions.useQuery)
 const countriesMock = vi.mocked(trpc.fieldOpt.countries.useQuery)
 const useUtilsMock = vi.mocked(trpc.useUtils)
 
@@ -75,6 +79,8 @@ const setup = ({
 	forEditDrawerMock.mockReturnValue({ data: null, isFetching: false } as never)
 	upsertMutationMock.mockReturnValue({ mutate: vi.fn(), isPending: false } as never)
 	phoneTypesMock.mockReturnValue({ data: [], isLoading: false } as never)
+	phoneTypeSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
+	phoneDescriptionSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
 	countriesMock.mockReturnValue({ data: [], isLoading: false } as never)
 	useUtilsMock.mockReturnValue({
 		orgPhone: {

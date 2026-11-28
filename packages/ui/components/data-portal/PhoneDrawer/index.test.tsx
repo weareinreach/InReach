@@ -19,8 +19,14 @@ const countriesFixture = [
 	{ id: 'country_gb', cca2: 'GB', name: 'United Kingdom', flag: '🇬🇧' },
 ]
 const phoneTypesFixture = [
-	{ value: 'phoneType_main', label: 'Main' },
-	{ value: 'phoneType_fax', label: 'Fax' },
+	{ value: 'phoneType_main', label: 'Main', descriptionRequired: false, descriptionGuidance: null },
+	{ value: 'phoneType_fax', label: 'Fax', descriptionRequired: false, descriptionGuidance: null },
+	{
+		value: 'phoneType_hotline',
+		label: 'Hotline/Helpline',
+		descriptionRequired: true,
+		descriptionGuidance: 'Describe how this line operates',
+	},
 ]
 
 vi.mock('~ui/lib/trpcClient', () => ({
@@ -32,6 +38,7 @@ vi.mock('~ui/lib/trpcClient', () => ({
 		},
 		fieldOpt: {
 			phoneTypes: { useQuery: vi.fn() },
+			phoneDescriptionSuggestions: { useQuery: vi.fn() },
 			countries: { useQuery: vi.fn() },
 		},
 		useUtils: vi.fn(),
@@ -45,6 +52,7 @@ const forEditDrawerMock = vi.mocked(trpc.orgPhone.forEditDrawer.useQuery)
 const upsertMutationMock = vi.mocked(trpc.orgPhone.upsert.useMutation)
 const locationLinkMutationMock = vi.mocked(trpc.orgPhone.locationLink.useMutation)
 const phoneTypesMock = vi.mocked(trpc.fieldOpt.phoneTypes.useQuery)
+const phoneDescriptionSuggestionsMock = vi.mocked(trpc.fieldOpt.phoneDescriptionSuggestions.useQuery)
 const countriesMock = vi.mocked(trpc.fieldOpt.countries.useQuery)
 const useUtilsMock = vi.mocked(trpc.useUtils)
 
@@ -71,6 +79,26 @@ const existingPhone = {
 	serviceOnly: false,
 }
 
+/**
+ * Shared trpc-mock wiring both `setup()` and `renderTwoInstances()` below need - factored out since the
+ * latter can't just call `setup()` (it queries two independent phone ids at once).
+ */
+const applyCommonMocks = () => {
+	// Real hook applies `select`/no-select differently per call site - country data is used raw by
+	// PhoneDrawer itself and transformed by PhoneNumberEntry, so the mock has to honor whichever
+	// `select` (if any) the caller passed, the same way react-query actually would.
+	countriesMock.mockImplementation(((
+		_input: unknown,
+		opts?: { select?: (d: typeof countriesFixture) => unknown }
+	) => ({
+		data: opts?.select ? opts.select(countriesFixture) : countriesFixture,
+		isLoading: false,
+	})) as never)
+	phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
+	phoneDescriptionSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
+	useUtilsMock.mockReturnValue(utilsStub)
+}
+
 const setup = ({
 	createNew,
 	id = 'orgPhone_test',
@@ -95,18 +123,7 @@ const setup = ({
 	utilsStub.orgPhone.forEditDrawer.setData.mockClear()
 
 	forEditDrawerMock.mockReturnValue({ data: initialData, isFetching: false } as never)
-	// Real hook applies `select`/no-select differently per call site - country data is used raw by
-	// PhoneDrawer itself and transformed by PhoneNumberEntry, so the mock has to honor whichever
-	// `select` (if any) the caller passed, the same way react-query actually would.
-	countriesMock.mockImplementation(((
-		_input: unknown,
-		opts?: { select?: (d: typeof countriesFixture) => unknown }
-	) => ({
-		data: opts?.select ? opts.select(countriesFixture) : countriesFixture,
-		isLoading: false,
-	})) as never)
-	phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
-	useUtilsMock.mockReturnValue(utilsStub)
+	applyCommonMocks()
 
 	const upsertMutate = vi.fn()
 	upsertMutationMock.mockReturnValue({ mutate: upsertMutate, isPending: false } as never)
@@ -140,6 +157,47 @@ const settleLastMutation = (payload: Record<string, unknown>) => {
 const openDrawer = async () => {
 	await userEvent.click(screen.getByRole('button', { name: /Add New Phone|Edit Phone/ }))
 	await waitFor(() => expect(screen.getByRole('heading', { name: /Add New|Edit/ })).toBeInTheDocument())
+}
+
+/**
+ * A phone type is now required to save - used by tests that aren't about Type behavior themselves. Clears
+ * first since editing an existing phone starts with its current type already filled in (typing would
+ * otherwise append instead of replace).
+ */
+const selectPhoneType = async (typed = 'Fax', optionLabel = typed) => {
+	const typeInput = screen.getByLabelText('Type', { exact: false })
+	await userEvent.clear(typeInput)
+	await userEvent.type(typeInput, typed)
+	await userEvent.click(await screen.findByText(optionLabel))
+}
+
+/** Shared tail for tests that save and assert which PhoneType the save actually submitted. */
+const saveAndExpectPhoneType = async (
+	upsertMutate: ReturnType<typeof vi.fn>,
+	expectedPhoneTypeId: string
+) => {
+	await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+	await waitFor(() => expect(upsertMutate).toHaveBeenCalled())
+	const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown }]
+	expect(payload.phoneTypeId).toBe(expectedPhoneTypeId)
+}
+
+/**
+ * Shared setup for "create new phone, fill number + type, save" - used by tests that only differ in what they
+ * assert happens after the save (cache patch vs. form reset vs. etc.).
+ */
+const createNewPhoneAndSave = async () => {
+	const { upsertMutate } = setup({ createNew: true, initialData: null })
+	await openDrawer()
+	const numberInput = screen.getByRole('textbox', { name: /phone number/i })
+	fireEvent.change(numberInput, { target: { value: '+12025550179' } })
+	await waitFor(() => {
+		expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
+	})
+	await selectPhoneType()
+	await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+	await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
+	return { upsertMutate }
 }
 
 describe('PhoneDrawer - opening and loading', () => {
@@ -192,35 +250,155 @@ describe('PhoneDrawer - opening and loading', () => {
 })
 
 describe('PhoneDrawer - type / description field', () => {
-	it('selecting a real phone type hides the Description field', async () => {
+	/**
+	 * No more "Custom Text" - the Description field is always available as a supplementary note, regardless of
+	 * which type (if any) is selected.
+	 */
+	it('the Description field is always visible, even with a real type selected', async () => {
 		setup()
 		await openDrawer()
-		expect(screen.queryByLabelText('Description')).not.toBeInTheDocument()
-	})
-
-	it('selecting Custom Text reveals the Description field', async () => {
-		setup()
-		await openDrawer()
-		await userEvent.click(screen.getByRole('combobox', { name: 'Type' }))
-		await userEvent.click(await screen.findByText('Custom Text (enter below)'))
 		expect(screen.getByLabelText('Description')).toBeInTheDocument()
 	})
 
-	/**
-	 * UI-side half of the phoneTypeId-clearing bug proven at the API layer in mutation.upsert.handler.test.ts -
-	 * this confirms the _drawer_ correctly sends `null` (not that the server does anything sane with it, which
-	 * is the separate, already-failing API test).
-	 */
-	it('sends phoneTypeId: null when Type is changed to Custom Text and saved', async () => {
+	it('typing an existing type name and selecting it connects phoneTypeId', async () => {
 		const { upsertMutate } = setup()
 		await openDrawer()
-		await userEvent.click(screen.getByRole('combobox', { name: 'Type' }))
-		await userEvent.click(await screen.findByText('Custom Text (enter below)'))
+		await selectPhoneType('Fax')
+		await saveAndExpectPhoneType(upsertMutate, 'phoneType_fax')
+	})
+
+	/**
+	 * There is no "+ Create new type" path any more - the Type field only ever resolves to one of the existing,
+	 * curated PhoneType rows.
+	 */
+	it('has no "Create new type" option for a name that matches nothing', async () => {
+		setup()
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.clear(typeInput)
+		await userEvent.type(typeInput, 'Warmline')
+		expect(screen.queryByText(/Create new type/)).not.toBeInTheDocument()
+	})
+
+	/**
+	 * No option is ever hidden - the list is short enough to always show in full, just reordered by relevance -
+	 * so a misspelling still has a path to the right existing option instead of a dead end.
+	 */
+	it('typing a misspelled type name still surfaces the matching existing option', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		await selectPhoneType('Fx', 'Fax')
+		await saveAndExpectPhoneType(upsertMutate, 'phoneType_fax')
+	})
+
+	it('blocks saving a phone with a number but no type selected', async () => {
+		const { upsertMutate } = setup({ createNew: true, initialData: null })
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550179' },
+		})
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(screen.getByText('A phone type is required')).toBeInTheDocument())
+		expect(upsertMutate).not.toHaveBeenCalled()
+	})
+
+	/** Hotline/Helpline (fixture) has descriptionRequired: true - picking it without a description blocks save. */
+	it('blocks saving a descriptionRequired type with no description', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.clear(typeInput)
+		await userEvent.type(typeInput, 'Hotline')
+		await userEvent.click(await screen.findByText('Hotline/Helpline'))
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(screen.getByText('Describe how this line operates')).toBeInTheDocument())
+		expect(upsertMutate).not.toHaveBeenCalled()
+	})
+
+	/**
+	 * Regression: editing a phone pre-fills the Type field with its current label, which made the field's
+	 * `trimmedSearch` non-empty from the very first render - the old code treated that identically to the user
+	 * having typed something, so opening the dropdown on an existing phone immediately re-sorted the whole list
+	 * by relevance-to-the-current-value instead of showing it in the order it was given, before the user had
+	 * typed anything at all.
+	 */
+	it('keeps the list in its given order when opening the dropdown on an existing phone, before typing', async () => {
+		setup({ initialData: { ...existingPhone, phoneTypeId: 'phoneType_fax' } })
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.click(typeInput)
+
+		const options = await screen.findAllByRole('option')
+		expect(options.map((o) => o.textContent)).toEqual(['Main', 'Fax', 'Hotline/Helpline'])
+	})
+
+	/**
+	 * Matches the app's existing design for a selected Combobox option (index.module.css's
+	 * `.option[data-checked='true']` rule, already written for this exact component before the redesign to a
+	 * custom fuzzy-search Combobox dropped Mantine's native Select - a green background highlight, not a
+	 * checkmark icon).
+	 */
+	it('marks the currently-selected type as checked when the dropdown opens', async () => {
+		setup({ initialData: { ...existingPhone, phoneTypeId: 'phoneType_fax' } })
+		await openDrawer()
+		const typeInput = screen.getByLabelText('Type', { exact: false })
+		await userEvent.click(typeInput)
+
+		const options = await screen.findAllByRole('option')
+		const faxOption = options.find((o) => o.textContent?.includes('Fax'))
+		const mainOption = options.find((o) => o.textContent?.includes('Main'))
+		expect(faxOption).toHaveAttribute('data-checked', 'true')
+		expect(mainOption).not.toHaveAttribute('data-checked')
+	})
+})
+
+describe('PhoneDrawer - description suggestions', () => {
+	/**
+	 * Still fully free text - suggestions only nudge toward reusing an existing phone's exact wording (helps
+	 * Crowdin's translation memory, see docs/Crowdin/README.md), they never restrict what can be typed.
+	 */
+	it('offers a fuzzy-matched existing description while typing, and selecting it fills the field', async () => {
+		setup()
+		await openDrawer()
+		// setup() itself defaults this mock to empty data - override after it, not before, or setup()'s own
+		// reset clobbers it.
+		phoneDescriptionSuggestionsMock.mockReturnValue({
+			data: [{ label: 'available from noon - 4pm M-F', usageCount: 3, score: 0.7 }],
+			isLoading: false,
+		} as never)
+		const descInput = screen.getByLabelText('Description')
+		await userEvent.type(descInput, 'available noon')
+
+		await userEvent.click(
+			await screen.findByText('Did you mean "available from noon - 4pm M-F"? (used by 3 other phones)')
+		)
+
+		expect(descInput).toHaveValue('available from noon - 4pm M-F')
+	})
+
+	it('does not suggest the text already typed back to itself', async () => {
+		setup()
+		await openDrawer()
+		phoneDescriptionSuggestionsMock.mockReturnValue({
+			data: [{ label: 'available from noon - 4pm M-F', usageCount: 3, score: 1 }],
+			isLoading: false,
+		} as never)
+		await userEvent.type(screen.getByLabelText('Description'), 'available from noon - 4pm M-F')
+
+		await waitFor(() => expect(screen.queryByText(/Did you mean/)).not.toBeInTheDocument())
+	})
+
+	it('still allows saving arbitrary free text with no matching suggestion', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		await userEvent.type(screen.getByLabelText('Description'), 'a brand new one-off note')
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalled())
-		const [payload] = upsertMutate.mock.calls[0] as [{ phoneTypeId: unknown }]
-		expect(payload.phoneTypeId).toBeNull()
+		const [payload] = upsertMutate.mock.calls[0] as [{ description: unknown }]
+		expect(payload.description).toBe('a brand new one-off note')
 	})
 })
 
@@ -558,6 +736,7 @@ describe('PhoneDrawer - sequential create (duplicate-id suspicion)', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
 		const firstPayload = upsertMutate.mock.calls[0]![0] as { id: string }
@@ -579,6 +758,7 @@ describe('PhoneDrawer - sequential create (duplicate-id suspicion)', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(2))
 		const secondPayload = upsertMutate.mock.calls[1]![0] as { id: string }
@@ -599,15 +779,7 @@ describe('PhoneDrawer - create success side effects', () => {
 	 * the bug.
 	 */
 	it('a successful create writes the new phone into the cached list directly, without waiting on a server re-read', async () => {
-		const { upsertMutate } = setup({ createNew: true, initialData: null })
-		await openDrawer()
-		const numberInput = screen.getByRole('textbox', { name: /phone number/i })
-		fireEvent.change(numberInput, { target: { value: '+12025550179' } })
-		await waitFor(() => {
-			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
-		})
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
+		const { upsertMutate } = await createNewPhoneAndSave()
 
 		const submitted = upsertMutate.mock.calls[0]![0] as { id: string; number: string }
 		const options = upsertMutationMock.mock.calls.at(-1)?.[0] as {
@@ -645,15 +817,7 @@ describe('PhoneDrawer - create success side effects', () => {
 	 * next open.
 	 */
 	it('reopening the same "Create new" trigger after a successful create shows a blank form, not the previous phone\'s data', async () => {
-		const { upsertMutate } = setup({ createNew: true, initialData: null })
-		await openDrawer()
-		const numberInput = screen.getByRole('textbox', { name: /phone number/i })
-		fireEvent.change(numberInput, { target: { value: '+12025550179' } })
-		await waitFor(() => {
-			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
-		})
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
+		const { upsertMutate } = await createNewPhoneAndSave()
 
 		const options = upsertMutationMock.mock.calls.at(-1)?.[0] as {
 			onSuccess?: () => void
@@ -706,6 +870,7 @@ describe('PhoneDrawer - creating a new phone from a location context links it to
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 
 		const submitted = await saveAndSettle(upsertMutate)
 
@@ -722,6 +887,7 @@ describe('PhoneDrawer - creating a new phone from a location context links it to
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 
 		const submitted = await saveAndSettle(upsertMutate)
 
@@ -755,6 +921,7 @@ describe('PhoneDrawer - creating with Published unchecked', () => {
 		await waitFor(() => {
 			expect((screen.getAllByRole('combobox')[0] as HTMLInputElement).value).toBe('🇺🇸')
 		})
+		await selectPhoneType()
 		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
 
 		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
@@ -858,15 +1025,7 @@ describe('PhoneDrawer - two independent phone instances (cross-contamination)', 
 			data: input.id === phoneA.id ? phoneA : input.id === phoneB.id ? phoneB : null,
 			isFetching: false,
 		})) as never)
-		countriesMock.mockImplementation(((
-			_input: unknown,
-			opts?: { select?: (d: typeof countriesFixture) => unknown }
-		) => ({
-			data: opts?.select ? opts.select(countriesFixture) : countriesFixture,
-			isLoading: false,
-		})) as never)
-		phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
-		useUtilsMock.mockReturnValue(utilsStub)
+		applyCommonMocks()
 		const upsertMutate = vi.fn()
 		upsertMutationMock.mockReturnValue({ mutate: upsertMutate, isPending: false } as never)
 		locationLinkMutationMock.mockReturnValue({ mutate: vi.fn(), isPending: false } as never)

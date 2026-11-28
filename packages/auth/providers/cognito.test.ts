@@ -112,4 +112,19 @@ describe('cognitoCredentialProvider.authorize', () => {
 		await expect(authorize(CREDENTIALS, {})).rejects.toThrow('TooManyRequests')
 		expect(userLoginMock).not.toHaveBeenCalled()
 	})
+
+	/**
+	 * Fails open: the KV store being unreachable/misconfigured (wrong token, outage, etc.) must not lock every
+	 * user out of the app entirely - that's worse than temporarily losing this one layer of abuse protection.
+	 * Direct repro of a real local-dev incident: a mismatched KV token made every `checkRateLimit` call throw,
+	 * which (before this fix) failed every login with no path to Cognito at all.
+	 */
+	it('still calls userLogin when checkRateLimit itself throws', async () => {
+		checkRateLimitMock.mockRejectedValueOnce(new Error('Invalid token'))
+		const user = { id: 'u1', email: CREDENTIALS.email }
+		userLoginMock.mockResolvedValueOnce({ success: true, session: {}, user })
+
+		await expect(authorize(CREDENTIALS, {})).resolves.toBe(user)
+		expect(userLoginMock).toHaveBeenCalledWith(CREDENTIALS.email.toLowerCase(), CREDENTIALS.password)
+	})
 })

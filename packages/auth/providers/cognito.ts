@@ -22,10 +22,17 @@ export const cognitoCredentialProvider: Provider = Credentials({
 		const normalizedEmail = credentials.email.toLowerCase()
 		// No app-level throttling previously existed on login at all - a caller could submit unlimited
 		// password guesses against a known email with nothing in this codebase slowing them down.
-		const allowed = await checkRateLimit(`ratelimit:login:${normalizedEmail}`, {
-			max: 10,
-			windowSeconds: 15 * 60,
-		})
+		let allowed = true
+		try {
+			allowed = await checkRateLimit(`ratelimit:login:${normalizedEmail}`, {
+				max: 10,
+				windowSeconds: 15 * 60,
+			})
+		} catch (error) {
+			// Fails open: the KV store being unreachable/misconfigured shouldn't lock every user out of
+			// the app entirely - that's worse than temporarily losing this one layer of abuse protection.
+			console.error('checkRateLimit failed, allowing login through', error)
+		}
 		if (!allowed) {
 			throw new Error('TooManyRequests')
 		}

@@ -48,15 +48,17 @@ const PhoneNumbersDisplay = ({ parentId = '', passedData, direct, locationOnly }
 		[org?.name]
 	)
 
+	// Shows both the type and the description together (e.g. "Toll-Free: Boston, MA") rather than one or
+	// the other - a description doesn't make the type redundant, and vice versa.
 	const getDescription = useCallback(
 		(description: FreeTextItem | null, phoneType: FreeTextItem | null) => {
-			if (description && org) {
-				return t(description.key, { ns: org.id, defaultValue: description.defaultText })
+			const typeLabel = phoneType ? t(phoneType.key, { ns: 'phone-type' }) : null
+			const descText =
+				description && org ? t(description.key, { ns: org.id, defaultValue: description.defaultText }) : null
+			if (typeLabel && descText) {
+				return `${typeLabel}: ${descText}`
 			}
-			if (phoneType) {
-				return t(phoneType.key, { ns: 'phone-type' })
-			}
-			return null
+			return descText ?? typeLabel ?? null
 		},
 		[org, t]
 	)
@@ -177,15 +179,19 @@ const PhoneNumbersEdit = ({ parentId = '' }: PhoneNumbersProps) => {
 			variants.Text.utility4darkGrayStrikethru,
 		]
 	)
+	// Shows both the type and the description together (e.g. "Toll-Free: Boston, MA") rather than one or
+	// the other - a description doesn't make the type redundant, and vice versa.
 	const getDescription = useCallback(
 		(description: FreeTextItem | null, phoneType: FreeTextItem | null) => {
-			if (description && orgId) {
-				return t(description.key, { ns: orgId.id, defaultValue: description.defaultText })
+			const typeLabel = phoneType ? t(phoneType.key, { ns: 'phone-type' }) : null
+			const descText =
+				description && orgId
+					? t(description.key, { ns: orgId.id, defaultValue: description.defaultText })
+					: null
+			if (typeLabel && descText) {
+				return `${typeLabel}: ${descText}`
 			}
-			if (phoneType) {
-				return t(phoneType.key, { ns: 'phone-type' })
-			}
-			return null
+			return descText ?? typeLabel ?? null
 		},
 		[orgId, t]
 	)

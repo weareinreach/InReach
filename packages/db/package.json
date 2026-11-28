@@ -22,6 +22,7 @@
 		"db:migrate:edit": "pnpm with-env prisma migrate dev --create-only --skip-seed",
 		"db:repl": "pnpm dlx @prismatools/console@latest -c ../../node_modules/@prisma/client",
 		"db:reset": "pnpm with-env prisma migrate reset",
+		"db:revertPhoneTypeDedup": "pnpm with-env tsx ./lib/revertPhoneTypeDedup.ts",
 		"db:run-seed": "echo 'No seed script defined'",
 		"db:seed": "pnpm with-env prisma db seed",
 		"db:studio": "pnpm with-env prisma studio",
