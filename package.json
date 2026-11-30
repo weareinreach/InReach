@@ -34,6 +34,7 @@
 		"notify:install": "tsx ./lib/runInstall.ts",
 		"prepare": "husky",
 		"scripts:post-install": "turbo run post-install --continue",
+		"smoke-test:modules": "node --no-require-module scripts/smoke-test-server-modules.cjs",
 		"test": "turbo run test",
 		"test:coverage": "turbo run test:coverage",
 		"test:dashboard": "(lsof -ti:4500 | xargs kill -9 2>/dev/null; tsx lib/testDashboard.ts &) && sleep 1 && open http://localhost:4500",
