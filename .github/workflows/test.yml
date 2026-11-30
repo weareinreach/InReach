@@ -46,3 +46,44 @@ jobs:
 
       - name: Run unit & component tests
         run: pnpm --filter @weareinreach/ui test
+
+  server-modules-smoke-test:
+    name: 'Server module smoke test'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+      FORCE_COLOR: true
+      HUSKY: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      # --ignore-scripts is safe here: this job only plain-`require()`s third-party SDK packages
+      # directly (see scripts/smoke-test-server-modules.cjs), never packages/db's Prisma client or
+      # anything else a postinstall script generates.
+      - name: Install dependencies
+        run: pnpm install --ignore-scripts
+
+      # Catches dependency-override/CVE-patch changes that resolve a transitive package to a version
+      # a CJS consumer can no longer require() (e.g. a package that switched to ESM-only) - see
+      # scripts/smoke-test-server-modules.cjs's own header comment for the full incident this is
+      # guarding against (a 2026-11-28 production outage this test would have caught before merge).
+      # `--no-require-module` is load-bearing: without it, Node's own require(esm) support papers
+      # over the exact failure this test exists to catch. Do not remove it.
+      - name: Smoke test server-side third-party SDK modules
+        run: pnpm run smoke-test:modules
