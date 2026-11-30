@@ -24,6 +24,7 @@
 		"lib/prepare.ts",
 		"@types/**/*.ts",
 		"./*.ts",
-		"./docker/*.ts"
+		"./docker/*.ts",
+		"./scripts/*"
 	]
 }

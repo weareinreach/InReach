@@ -1,7 +1,8 @@
 /* eslint-disable node/no-process-env */
 
 import Crowdin from '@crowdin/crowdin-api-client'
-import { createCommonFns } from 'common/apiFns'
+
+import { createCommonFns } from '../common/apiFns'
 
 export const crowdinEdge =
 	global.crowdinEdge ||
