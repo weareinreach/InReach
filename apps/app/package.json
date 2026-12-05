@@ -132,6 +132,9 @@
 		"typescript": "5.6.3",
 		"webpack-bundle-analyzer": "4.10.2"
 	},
+	"engines": {
+		"node": "24.x"
+	},
 	"ct3aMetadata": {
 		"initVersion": "5.10.1"
 	},
