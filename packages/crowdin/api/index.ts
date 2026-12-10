@@ -62,13 +62,25 @@ export const syncDatabaseStringIfChanged = async (params: {
 		return previousCrowdinId
 	}
 	if (previousCrowdinId) {
-		await updateSingleKey({
-			crowdinId: previousCrowdinId,
-			updatedString: newText,
-			isDatabaseString: true,
-			context,
-		})
-		return previousCrowdinId
+		try {
+			await updateSingleKey({
+				crowdinId: previousCrowdinId,
+				updatedString: newText,
+				isDatabaseString: true,
+				context,
+			})
+			return previousCrowdinId
+		} catch (error) {
+			// The DB's stored crowdinId can go stale if the string was deleted/recreated on Crowdin's side
+			// (e.g. an orphan-cleanup pass) without the DB being told - confirmed live as the cause of a
+			// service-description save failing outright. A plain "string not found" here is recoverable by
+			// falling back to the same lookup-by-key-or-create `upsertSingleKey` already uses when no
+			// crowdinId is known yet; any other error (auth, network, etc.) still fails the save as before.
+			const isNotFound = typeof error === 'object' && error !== null && 'code' in error && error.code === 404
+			if (!isNotFound) {
+				throw error
+			}
+		}
 	}
 	const { id } = await upsertSingleKey({ isDatabaseString: true, key, text: newText, context })
 	return id

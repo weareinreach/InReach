@@ -1,9 +1,12 @@
-import { addSingleKey, buildContextUrl } from '@weareinreach/crowdin/api'
+import { buildContextUrl, syncDatabaseStringIfChanged } from '@weareinreach/crowdin/api'
 import { generateId, generateNestedFreeText, getAuditedClient } from '@weareinreach/db'
+import { createLoggerInstance } from '@weareinreach/util/logger'
 import { connectOneId } from '~api/schemas/nestedOps'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
 import { type TCreateSchema } from './mutation.create.schema'
+
+const logger = createLoggerInstance('service.create')
 
 const create = async ({ ctx, input }: TRPCHandlerParams<TCreateSchema, 'protected'>) => {
 	const prisma = getAuditedClient(ctx.actorId)
@@ -28,23 +31,36 @@ const create = async ({ ctx, input }: TRPCHandlerParams<TCreateSchema, 'protecte
 		where: { id: orgId },
 		select: { slug: true },
 	})
+	// Crowdin being unreachable or misconfigured must never block saving the user's own data (see
+	// organization.updateBasic for the same convention) - a failed sync here just leaves crowdinId unset,
+	// which self-heals via upsert-by-identifier the next time this service is edited through service.upsert.
 	if (serviceName) {
-		const crowdin = await addSingleKey({
-			isDatabaseString: true,
-			key: serviceName.create.tsKey.create.key,
-			text: serviceName.create.tsKey.create.text,
-			context: buildContextUrl(slug),
-		})
-		serviceName.create.tsKey.create.crowdinId = crowdin.id
+		try {
+			const crowdinId = await syncDatabaseStringIfChanged({
+				key: serviceName.create.tsKey.create.key,
+				newText: serviceName.create.tsKey.create.text,
+				context: buildContextUrl(slug),
+			})
+			if (crowdinId) {
+				serviceName.create.tsKey.create.crowdinId = crowdinId
+			}
+		} catch (crowdinError) {
+			logger.error(crowdinError)
+		}
 	}
 	if (description) {
-		const crowdin = await addSingleKey({
-			isDatabaseString: true,
-			key: description.create.tsKey.create.key,
-			text: description.create.tsKey.create.text,
-			context: buildContextUrl(slug),
-		})
-		description.create.tsKey.create.crowdinId = crowdin.id
+		try {
+			const crowdinId = await syncDatabaseStringIfChanged({
+				key: description.create.tsKey.create.key,
+				newText: description.create.tsKey.create.text,
+				context: buildContextUrl(slug),
+			})
+			if (crowdinId) {
+				description.create.tsKey.create.crowdinId = crowdinId
+			}
+		} catch (crowdinError) {
+			logger.error(crowdinError)
+		}
 	}
 
 	const result = await prisma.$transaction(async (tx) => {
