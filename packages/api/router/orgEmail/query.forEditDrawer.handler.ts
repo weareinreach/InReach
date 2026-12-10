@@ -17,6 +17,7 @@ const forEditDrawer = async ({ input }: TRPCHandlerParams<TForEditDrawerSchema>)
 				firstName: true,
 				lastName: true,
 				locationOnly: true,
+				locations: { select: { orgLocationId: true } },
 				primary: true,
 				published: true,
 				serviceOnly: true,
