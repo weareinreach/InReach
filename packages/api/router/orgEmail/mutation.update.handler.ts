@@ -1,5 +1,6 @@
 import { buildContextUrl, syncDatabaseStringIfChanged } from '@weareinreach/crowdin/api'
 import { generateNestedFreeTextUpsert, getAuditedClient } from '@weareinreach/db'
+import { buildUpsertData } from '~api/lib/buildUpsertData'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
 import { type TUpdateSchema } from './mutation.update.schema'
@@ -66,43 +67,34 @@ const update = async ({ ctx, input }: TRPCHandlerParams<TUpdateSchema, 'protecte
 				(await tx.orgEmail.findUnique({ where: { id }, select: { descriptionId: true } }))?.descriptionId
 			)
 		const descriptionUpdate = updateDescriptionText ?? (clearDescription ? { delete: true } : undefined)
+		// `email` must reach both the create and update branches below - keeping it in the shared `scalars`
+		// object (not just the create branch) is what buildUpsertData guarantees; this used to be destructured
+		// into create only, so editing an existing email's address silently never saved.
+		const scalars = { ...record, email: email as string }
+		const upsertData = buildUpsertData(scalars, {
+			create: {
+				id,
+				// Added from a location's page: it belongs to that location, so mark it location-only - the
+				// same thing orgWebsite/orgSocialMedia do for items created from a location.
+				...(linkLocationId ? { locationOnly: true } : {}),
+				description: updateDescriptionText ? { create: updateDescriptionText.upsert.create } : undefined,
+				...(linkLocationId
+					? { locations: { createMany: { data: [{ orgLocationId: linkLocationId }], skipDuplicates: true } } }
+					: { organization: { createMany: { data: [{ organizationId: orgId }], skipDuplicates: true } } }),
+			},
+			update: {
+				description: descriptionUpdate,
+				title: titleId ? { connect: { id: titleId } } : undefined,
+			},
+		})
 		const updated = email
 			? await tx.orgEmail.upsert({
 					where: { id },
-					create: {
-						id,
-						email,
-						...record,
-						// Added from a location's page: it belongs to that location, so mark it location-only - the
-						// same thing orgWebsite/orgSocialMedia do for items created from a location.
-						...(linkLocationId ? { locationOnly: true } : {}),
-						description: updateDescriptionText ? { create: updateDescriptionText.upsert.create } : undefined,
-						...(linkLocationId
-							? {
-									locations: {
-										createMany: { data: [{ orgLocationId: linkLocationId }], skipDuplicates: true },
-									},
-								}
-							: {
-									organization: { createMany: { data: [{ organizationId: orgId }], skipDuplicates: true } },
-								}),
-					},
-					update: {
-						...record,
-						description: descriptionUpdate,
-						title: titleId ? { connect: { id: titleId } } : undefined,
-					},
+					create: upsertData.create,
+					update: upsertData.update,
 					select,
 				})
-			: await tx.orgEmail.update({
-					where: { id },
-					data: {
-						...record,
-						description: descriptionUpdate,
-						title: titleId ? { connect: { id: titleId } } : undefined,
-					},
-					select,
-				})
+			: await tx.orgEmail.update({ where: { id }, data: upsertData.update, select })
 		return updated
 	})
 

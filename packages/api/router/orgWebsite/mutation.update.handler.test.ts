@@ -64,6 +64,23 @@ describe('orgWebsite.update - editing url and the location link together', () =>
 		expect(updateData.organization).toEqual({ connect: { id: 'orgn_test' } })
 	})
 
+	/**
+	 * The url itself - not just the location/org link - used to be dropped from the upsert's update branch too,
+	 * for the identical reason: it was destructured out of `input.data` for the create branch and never added
+	 * back for update. Editing an existing website's url silently never saved.
+	 */
+	it('includes the new url itself in the upsert update branch', async () => {
+		const { orgWebsiteUpsert } = makePrisma()
+
+		await update({
+			ctx,
+			input: { id: 'oweb_test', data: { url: 'https://new.example.org' } },
+		} as never)
+
+		const [{ update: updateData }] = orgWebsiteUpsert.mock.calls[0] as [{ update: { url?: string } }]
+		expect(updateData.url).toBe('https://new.example.org')
+	})
+
 	it('still uses the plain update() path (no url change) when url is not submitted', async () => {
 		const { orgWebsiteUpsert, orgWebsiteUpdate } = makePrisma()
 
