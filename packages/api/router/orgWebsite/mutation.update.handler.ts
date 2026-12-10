@@ -1,6 +1,7 @@
 import * as R from 'remeda'
 
 import { getAuditedClient } from '@weareinreach/db'
+import { assertEditableFromContext } from '~api/lib/assertEditableFromContext'
 import { buildUpsertData } from '~api/lib/buildUpsertData'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
@@ -11,7 +12,19 @@ const update = async ({ ctx, input }: TRPCHandlerParams<TUpdateSchema, 'protecte
 	const {
 		data: { orgLocationId, organizationId, url, ...data },
 		id,
+		editContext,
 	} = input
+
+	// This handler doubles as a create path (the upsert() call below, when url is a string) for a brand-new id
+	// - findUnique (not findUniqueOrThrow) so a not-yet-existing record doesn't trip over a guard meant for
+	// existing ones; there's nothing to protect yet when it's actually a create.
+	const existingForGuard = await prisma.orgWebsite.findUnique({
+		where: { id },
+		select: { orgLocationOnly: true },
+	})
+	if (existingForGuard) {
+		assertEditableFromContext(editContext, existingForGuard.orgLocationOnly)
+	}
 
 	const relationUpdates = {
 		...(orgLocationId && {

@@ -1,5 +1,6 @@
 import { buildContextUrl, syncDatabaseStringIfChanged } from '@weareinreach/crowdin/api'
 import { generateNestedFreeTextUpsert, getAuditedClient } from '@weareinreach/db'
+import { assertEditableFromContext } from '~api/lib/assertEditableFromContext'
 import { buildUpsertData } from '~api/lib/buildUpsertData'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
@@ -21,7 +22,16 @@ const select = {
 } as const
 const update = async ({ ctx, input }: TRPCHandlerParams<TUpdateSchema, 'protected'>) => {
 	const prisma = getAuditedClient(ctx.actorId)
-	const { id, orgId, description, descriptionId, titleId, email, linkLocationId, ...record } = input
+	const { id, orgId, description, descriptionId, titleId, email, linkLocationId, editContext, ...record } =
+		input
+
+	// This handler doubles as a create path (the upsert() call below) for a brand-new id - findUnique (not
+	// findUniqueOrThrow) so a not-yet-existing record doesn't trip over a guard meant for existing ones; there's
+	// nothing to protect yet when it's actually a create.
+	const existingForGuard = await prisma.orgEmail.findUnique({ where: { id }, select: { locationOnly: true } })
+	if (existingForGuard) {
+		assertEditableFromContext(editContext, existingForGuard.locationOnly)
+	}
 
 	const updateDescriptionText = description
 		? generateNestedFreeTextUpsert({

@@ -86,7 +86,13 @@ describe('orgSocialMedia.upsert - editing an existing entry', () => {
 	 */
 	it('includes the new url and username in the update call', async () => {
 		const update = vi.fn().mockResolvedValue({ id: 'osm_test' })
-		getAuditedClientMock.mockReturnValue({ orgSocialMedia: { create: vi.fn(), update } } as never)
+		getAuditedClientMock.mockReturnValue({
+			orgSocialMedia: {
+				create: vi.fn(),
+				update,
+				findUniqueOrThrow: vi.fn().mockResolvedValue({ orgLocationOnly: false }),
+			},
+		} as never)
 
 		await upsert({
 			ctx,
@@ -101,7 +107,13 @@ describe('orgSocialMedia.upsert - editing an existing entry', () => {
 
 	it('includes a changed organization/service connect in the update call', async () => {
 		const update = vi.fn().mockResolvedValue({ id: 'osm_test' })
-		getAuditedClientMock.mockReturnValue({ orgSocialMedia: { create: vi.fn(), update } } as never)
+		getAuditedClientMock.mockReturnValue({
+			orgSocialMedia: {
+				create: vi.fn(),
+				update,
+				findUniqueOrThrow: vi.fn().mockResolvedValue({ orgLocationOnly: false }),
+			},
+		} as never)
 
 		await upsert({
 			ctx,
@@ -113,5 +125,58 @@ describe('orgSocialMedia.upsert - editing an existing entry', () => {
 		]
 		expect(data.organization).toEqual({ connect: { id: 'orgn_test' } })
 		expect(data.service).toEqual({ connect: { id: 'osvc_test' } })
+	})
+})
+
+describe('orgSocialMedia.upsert - location-context enforcement', () => {
+	it('rejects a location-context edit on an item that is not location-only', async () => {
+		getAuditedClientMock.mockReturnValue({
+			orgSocialMedia: { findUniqueOrThrow: vi.fn().mockResolvedValue({ orgLocationOnly: false }) },
+		} as never)
+
+		await expect(
+			upsert({
+				ctx,
+				input: { operation: 'update', id: 'osm_test', username: 'changed', editContext: 'location' },
+			} as never)
+		).rejects.toMatchObject({ code: 'FORBIDDEN' })
+	})
+
+	it('allows a location-context edit on an item that is location-only', async () => {
+		const update = vi.fn().mockResolvedValue({ id: 'osm_test' })
+		getAuditedClientMock.mockReturnValue({
+			orgSocialMedia: {
+				create: vi.fn(),
+				update,
+				findUniqueOrThrow: vi.fn().mockResolvedValue({ orgLocationOnly: true }),
+			},
+		} as never)
+
+		await upsert({
+			ctx,
+			input: { operation: 'update', id: 'osm_test', username: 'changed', editContext: 'location' },
+		} as never)
+
+		expect(update).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not run the guard query at all for a create', async () => {
+		const create = vi.fn().mockResolvedValue({ id: 'osm_generated' })
+		const findUniqueOrThrow = vi.fn()
+		getAuditedClientMock.mockReturnValue({ orgSocialMedia: { create, findUniqueOrThrow } } as never)
+
+		await upsert({
+			ctx,
+			input: {
+				operation: 'create',
+				url: 'https://example.org/user',
+				username: 'someuser',
+				serviceId: 'osvc_test',
+				editContext: 'location',
+			},
+		} as never)
+
+		expect(findUniqueOrThrow).not.toHaveBeenCalled()
+		expect(create).toHaveBeenCalledTimes(1)
 	})
 })

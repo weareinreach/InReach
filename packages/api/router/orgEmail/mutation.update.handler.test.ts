@@ -35,8 +35,12 @@ describe('orgEmail.update - editing an existing email', () => {
 		const orgEmailUpsert = vi.fn().mockResolvedValue({ id: 'oeml_test', description: null })
 		getAuditedClientMock.mockReturnValue({
 			organization: { findUniqueOrThrow: vi.fn().mockResolvedValue({ slug: 'test-org' }) },
-			orgEmail: { findUnique: vi.fn().mockResolvedValue({ descriptionId: null }), upsert: orgEmailUpsert },
-			$transaction: (cb: (tx: unknown) => unknown) => cb({ orgEmail: { upsert: orgEmailUpsert } }),
+			orgEmail: {
+				findUnique: vi.fn().mockResolvedValue({ locationOnly: false, descriptionId: null }),
+				upsert: orgEmailUpsert,
+			},
+			$transaction: (cb: (tx: unknown) => unknown) =>
+				cb({ orgEmail: { upsert: orgEmailUpsert, findUnique: vi.fn().mockResolvedValue(null) } }),
 		} as never)
 
 		await update({
@@ -52,8 +56,9 @@ describe('orgEmail.update - editing an existing email', () => {
 	it('does not call upsert at all when no email change is submitted', async () => {
 		const orgEmailUpdate = vi.fn().mockResolvedValue({ id: 'oeml_test', description: null })
 		getAuditedClientMock.mockReturnValue({
-			orgEmail: { findUnique: vi.fn().mockResolvedValue({ descriptionId: null }) },
-			$transaction: (cb: (tx: unknown) => unknown) => cb({ orgEmail: { update: orgEmailUpdate } }),
+			orgEmail: { findUnique: vi.fn().mockResolvedValue({ locationOnly: false, descriptionId: null }) },
+			$transaction: (cb: (tx: unknown) => unknown) =>
+				cb({ orgEmail: { update: orgEmailUpdate, findUnique: vi.fn().mockResolvedValue(null) } }),
 		} as never)
 
 		await update({ ctx, input: { id: 'oeml_test', orgId: 'orgn_test', firstName: 'Jane' } } as never)
@@ -61,5 +66,61 @@ describe('orgEmail.update - editing an existing email', () => {
 		expect(orgEmailUpdate).toHaveBeenCalledTimes(1)
 		const [{ data }] = orgEmailUpdate.mock.calls[0] as [{ data: { firstName?: string } }]
 		expect(data.firstName).toBe('Jane')
+	})
+})
+
+describe('orgEmail.update - location-context enforcement', () => {
+	it('rejects a location-context edit on an item that is not location-only', async () => {
+		getAuditedClientMock.mockReturnValue({
+			orgEmail: { findUnique: vi.fn().mockResolvedValue({ locationOnly: false }) },
+		} as never)
+
+		await expect(
+			update({
+				ctx,
+				input: { id: 'oeml_test', orgId: 'orgn_test', firstName: 'Jane', editContext: 'location' },
+			} as never)
+		).rejects.toMatchObject({ code: 'FORBIDDEN' })
+	})
+
+	it('allows a location-context edit on an item that is location-only', async () => {
+		const orgEmailUpdate = vi.fn().mockResolvedValue({ id: 'oeml_test', description: null })
+		getAuditedClientMock.mockReturnValue({
+			orgEmail: { findUnique: vi.fn().mockResolvedValue({ locationOnly: true, descriptionId: null }) },
+			$transaction: (cb: (tx: unknown) => unknown) =>
+				cb({ orgEmail: { update: orgEmailUpdate, findUnique: vi.fn().mockResolvedValue(null) } }),
+		} as never)
+
+		await update({
+			ctx,
+			input: { id: 'oeml_test', orgId: 'orgn_test', firstName: 'Jane', editContext: 'location' },
+		} as never)
+
+		expect(orgEmailUpdate).toHaveBeenCalledTimes(1)
+	})
+
+	/**
+	 * This handler doubles as a create path (its own upsert() call) for a brand-new id - the guard must not
+	 * treat "record not found yet" as a rejection, since there's nothing to protect for a record that doesn't
+	 * exist yet.
+	 */
+	it('does not reject when the id does not exist yet (a create via this same handler)', async () => {
+		const orgEmailUpsert = vi.fn().mockResolvedValue({ id: 'oeml_new', description: null })
+		getAuditedClientMock.mockReturnValue({
+			organization: { findUniqueOrThrow: vi.fn().mockResolvedValue({ slug: 'test-org' }) },
+			orgEmail: {
+				findUnique: vi.fn().mockResolvedValue(null),
+				upsert: orgEmailUpsert,
+			},
+			$transaction: (cb: (tx: unknown) => unknown) =>
+				cb({ orgEmail: { upsert: orgEmailUpsert, findUnique: vi.fn().mockResolvedValue(null) } }),
+		} as never)
+
+		await update({
+			ctx,
+			input: { id: 'oeml_new', orgId: 'orgn_test', email: 'new@example.org', editContext: 'location' },
+		} as never)
+
+		expect(orgEmailUpsert).toHaveBeenCalledTimes(1)
 	})
 })

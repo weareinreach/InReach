@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server'
 import SocialLinks from 'social-links'
 
 import { generateId, getAuditedClient } from '@weareinreach/db'
+import { assertEditableFromContext } from '~api/lib/assertEditableFromContext'
 import { buildUpsertData } from '~api/lib/buildUpsertData'
 import { handleError } from '~api/lib/errorHandler'
 import { connectOne, connectOneId, connectOrDisconnectId, createOne } from '~api/schemas/nestedOps'
@@ -24,12 +25,22 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 			orgLocationId,
 			organizationId,
 			serviceId,
+			editContext,
 			...data
 		} = input
 		const isCreateData = (op: 'create' | 'update', inputData: typeof data): inputData is CreateData =>
 			op === 'create'
 		const isCreate = operation === 'create'
 		const id = isCreate ? (passedId ?? generateId('orgSocialMedia')) : passedId
+
+		if (!isCreate) {
+			const { orgLocationOnly: currentLocationOnly } = await prisma.orgSocialMedia.findUniqueOrThrow({
+				where: { id },
+				select: { orgLocationOnly: true },
+			})
+			assertEditableFromContext(editContext, currentLocationOnly)
+		}
+
 		let username = passedUsername
 
 		if (url && !passedUsername) {
