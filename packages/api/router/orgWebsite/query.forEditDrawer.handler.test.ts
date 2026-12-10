@@ -41,13 +41,15 @@ describe('orgWebsite.forEditDrawer', () => {
 			id: 'orgWebsite_test',
 			url: 'https://example.org',
 			description: null,
-			locations: [{ orgLocationId: 'oloc_test' }],
+			locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
 		} as never)
 
 		const result = await forEditDrawer({ input: { id: 'orgWebsite_test' } } as never)
 
 		const [{ include }] = findUniqueMock.mock.calls[0] as [{ include: { locations?: unknown } }]
-		expect(include.locations).toEqual({ select: { orgLocationId: true } })
-		expect(result?.locations).toEqual([{ orgLocationId: 'oloc_test' }])
+		expect(include.locations).toEqual({
+			select: { orgLocationId: true, location: { select: { name: true } } },
+		})
+		expect(result?.locations).toEqual([{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }])
 	})
 })

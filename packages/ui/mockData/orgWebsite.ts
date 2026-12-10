@@ -18,6 +18,7 @@ export const orgWebsite = {
 			const { default: data } = await import('./json/orgWebsite.forEditDrawer.json')
 			return {
 				description: undefined,
+				locations: [],
 				...data,
 				createdAt: new Date(data.createdAt),
 				updatedAt: new Date(data.updatedAt),

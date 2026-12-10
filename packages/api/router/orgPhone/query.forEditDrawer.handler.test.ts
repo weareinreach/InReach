@@ -134,7 +134,7 @@ describe('orgPhone.forEditDrawer', () => {
 			phoneTypeId: null,
 			description: null,
 			locationOnly: false,
-			locations: [{ orgLocationId: 'oloc_test' }],
+			locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
 			serviceOnly: false,
 			country: { cca2: 'US' },
 		} as never)
@@ -144,7 +144,9 @@ describe('orgPhone.forEditDrawer', () => {
 		} as never)
 
 		const [{ select }] = findUniqueMock.mock.calls[0] as [{ select: { locations?: unknown } }]
-		expect(select.locations).toEqual({ select: { orgLocationId: true } })
-		expect(result?.locations).toEqual([{ orgLocationId: 'oloc_test' }])
+		expect(select.locations).toEqual({
+			select: { orgLocationId: true, location: { select: { name: true } } },
+		})
+		expect(result?.locations).toEqual([{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }])
 	})
 })

@@ -1132,3 +1132,50 @@ describe('PhoneDrawer - unlink from location', () => {
 		})
 	})
 })
+
+describe('PhoneDrawer - shared item save warning', () => {
+	const linkedPhone = {
+		...existingPhone,
+		locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
+	}
+
+	it('warns before saving a phone that is linked to a location', async () => {
+		const { upsertMutate } = setup({ initialData: linkedPhone as never })
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550100' },
+		})
+
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		expect(await screen.findByText(/Downtown Office/)).toBeInTheDocument()
+		expect(upsertMutate).not.toHaveBeenCalled()
+	})
+
+	it('saves once the warning is confirmed', async () => {
+		const { upsertMutate } = setup({ initialData: linkedPhone as never })
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550100' },
+		})
+
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+		const dialog = await screen.findByRole('dialog', { name: /shared contact info/i })
+		await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
+	})
+
+	it('does not warn when the phone is not linked to any location', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550100' },
+		})
+
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
+		expect(screen.queryByText(/shared contact info/i)).not.toBeInTheDocument()
+	})
+})

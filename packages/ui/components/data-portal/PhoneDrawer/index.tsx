@@ -29,6 +29,10 @@ import { generateId } from '@weareinreach/db/lib/idGen'
 import { Breadcrumb } from '~ui/components/core/Breadcrumb'
 import { Button } from '~ui/components/core/Button'
 import { contactEditListPlacement } from '~ui/components/data-portal/contactEditListPlacement'
+import {
+	LinkedItemSaveWarningModal,
+	useLinkedItemSaveWarning,
+} from '~ui/components/data-portal/LinkedItemSaveWarning'
 import { PhoneNumberEntry } from '~ui/components/data-portal/PhoneNumberEntry/withHookForm'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
@@ -476,6 +480,7 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 		})
 		const { isDirty: formIsDirty } = formState
 		const [isSaved, setIsSaved] = useState(formIsDirty)
+		const linkedSaveWarning = useLinkedItemSaveWarning(initialData?.locations)
 		const hasLocationId = typeof router.query.orgLocationId === 'string' ? router.query.orgLocationId : null
 
 		// Never relies on re-reading the list from the database after a save - confirmed live (not
@@ -600,6 +605,7 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 						submitted.description === undefined ? (old?.description ?? null) : submitted.description,
 					orgId: orgId ?? '',
 					country: cca2 ?? old?.country ?? '',
+					locations: old?.locations ?? [],
 				}))
 			},
 			[apiUtils, orgId, phoneId, countryCca2ById]
@@ -743,18 +749,20 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 		// therefore the zod resolver's phone-number-format check) entirely.
 		const submitPhone = useCallback(
 			(data: FormSchema) => {
-				siteUpdate.mutate({
-					orgId: orgId ?? '',
-					operation: createNew ? 'create' : 'update',
-					...data,
-					phoneTypeId: data.phoneTypeId || null,
-					// Created from a location's "Create new": linked to that location in the same save, so it
-					// can't end up saved but unlinked. This used to be a second, separate mutation after the
-					// create succeeded, with no error handling if it failed (#2100).
-					...(createNew && hasLocationId !== null ? { orgLocationId: hasLocationId } : {}),
-				})
+				linkedSaveWarning.guardedSave(() =>
+					siteUpdate.mutate({
+						orgId: orgId ?? '',
+						operation: createNew ? 'create' : 'update',
+						...data,
+						phoneTypeId: data.phoneTypeId || null,
+						// Created from a location's "Create new": linked to that location in the same save, so it
+						// can't end up saved but unlinked. This used to be a second, separate mutation after the
+						// create succeeded, with no error handling if it failed (#2100).
+						...(createNew && hasLocationId !== null ? { orgLocationId: hasLocationId } : {}),
+					})
+				)
 			},
-			[createNew, orgId, siteUpdate, hasLocationId]
+			[createNew, orgId, siteUpdate, hasLocationId, linkedSaveWarning]
 		)
 
 		const handleSaveButton = useCallback(
@@ -875,6 +883,13 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 									</Group>
 								</Stack>
 							</Modal>
+							<LinkedItemSaveWarningModal
+								opened={linkedSaveWarning.opened}
+								locationNames={linkedSaveWarning.locationNames}
+								onConfirm={linkedSaveWarning.confirm}
+								onCancel={linkedSaveWarning.cancel}
+								saving={siteUpdate.isPending}
+							/>
 						</form>
 					</Drawer.Content>
 				</Drawer.Root>

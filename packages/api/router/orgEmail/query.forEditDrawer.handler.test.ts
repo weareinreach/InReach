@@ -77,7 +77,7 @@ describe('orgEmail.forEditDrawer', () => {
 			firstName: null,
 			lastName: null,
 			locationOnly: false,
-			locations: [{ orgLocationId: 'oloc_test' }],
+			locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
 			primary: false,
 			published: true,
 			serviceOnly: false,
@@ -87,7 +87,9 @@ describe('orgEmail.forEditDrawer', () => {
 		const result = await forEditDrawer({ input: { id: 'orgEmail_test' } } as never)
 
 		const [{ select }] = findUniqueMock.mock.calls[0] as [{ select: { locations?: unknown } }]
-		expect(select.locations).toEqual({ select: { orgLocationId: true } })
-		expect(result?.locations).toEqual([{ orgLocationId: 'oloc_test' }])
+		expect(select.locations).toEqual({
+			select: { orgLocationId: true, location: { select: { name: true } } },
+		})
+		expect(result?.locations).toEqual([{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }])
 	})
 })
