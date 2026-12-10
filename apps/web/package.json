@@ -15,7 +15,7 @@
 		"@crowdin/ota-client": "1.0.0",
 		"@weareinreach/env": "workspace:*",
 		"dayjs": "1.11.21",
-		"i18next": "23.16.3",
+		"i18next": "26.3.4",
 		"next": "16.4.6",
 		"react": "19.2.8",
 		"react-dom": "19.2.8",
