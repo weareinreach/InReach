@@ -90,6 +90,7 @@ const updateBasic = async ({ ctx, input }: TRPCHandlerParams<TUpdateBasicSchema,
 				})
 				if (crowdinId) {
 					upsertDescription.upsert.create.tsKey.create.crowdinId = crowdinId
+					upsertDescription.upsert.update.tsKey.update.crowdinId = crowdinId
 				}
 			} catch (crowdinError) {
 				logger.error(crowdinError)

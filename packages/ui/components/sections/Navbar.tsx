@@ -1,4 +1,5 @@
-import { Container, Flex, Group, UnstyledButton, useMantineTheme } from '@mantine/core'
+import { Container, Flex, Group, Modal, Stack, Text, UnstyledButton, useMantineTheme } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
 import Image from 'next/image'
 import { type NextRouter, useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
@@ -23,9 +24,11 @@ import classes from './Navbar.module.css'
 
 const EditModeBar = () => {
 	const theme = useMantineTheme()
+	const variant = useCustomVariant()
 	const apiUtils = api.useUtils()
 	const { unsaved, saveEvent } = useEditMode()
 	const { t } = useTranslation('common')
+	const [deleteConfirmOpen, deleteConfirmHandler] = useDisclosure(false)
 	const router = useRouter<
 		'/org/[slug]/edit' | '/org/[slug]/[orgLocationId]/edit' | '/org/[slug]/remote/edit'
 	>()
@@ -125,10 +128,31 @@ const EditModeBar = () => {
 		() => publish.mutate({ ...apiQuery, published: !data?.published }),
 		[publish, apiQuery, data?.published]
 	)
-	const handleDeleteToggle = useCallback(
-		() => updateDeleted.mutate({ ...apiQuery, deleted: !data?.deleted }),
-		[updateDeleted, apiQuery, data?.deleted]
-	)
+	// Restoring isn't destructive, so only the delete direction needs confirmation.
+	const handleDeleteToggle = useCallback(() => {
+		if (data?.deleted) {
+			updateDeleted.mutate({ ...apiQuery, deleted: false })
+			return
+		}
+		deleteConfirmHandler.open()
+	}, [data?.deleted, updateDeleted, apiQuery, deleteConfirmHandler])
+	const handleConfirmedDelete = useCallback(() => {
+		updateDeleted.mutate({ ...apiQuery, deleted: true })
+		deleteConfirmHandler.close()
+	}, [updateDeleted, apiQuery, deleteConfirmHandler])
+	const deleteConfirmKey = (() => {
+		switch (true) {
+			case typeof orgServiceId === 'string': {
+				return 'confirm-modal.delete-service'
+			}
+			case typeof orgLocationId === 'string': {
+				return 'confirm-modal.delete-location'
+			}
+			default: {
+				return 'confirm-modal.delete-organization'
+			}
+		}
+	})()
 
 	return (
 		<Group justify='space-between' wrap='nowrap' className={classes.editBar}>
@@ -245,6 +269,19 @@ const EditModeBar = () => {
 					</Group>
 				</UnstyledButton>
 			</Group>
+			<Modal opened={deleteConfirmOpen} onClose={deleteConfirmHandler.close} centered>
+				<Stack align='center'>
+					<Text>{t(deleteConfirmKey)}</Text>
+					<Group wrap='nowrap'>
+						<Button variant={variant.Button.primaryLgRed} onClick={handleConfirmedDelete}>
+							{t('words.delete')}
+						</Button>
+						<Button variant={variant.Button.secondaryLg} onClick={deleteConfirmHandler.close}>
+							{t('words.cancel')}
+						</Button>
+					</Group>
+				</Stack>
+			</Modal>
 		</Group>
 	)
 }

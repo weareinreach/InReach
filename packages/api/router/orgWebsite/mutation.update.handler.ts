@@ -44,7 +44,11 @@ const update = async ({ ctx, input }: TRPCHandlerParams<TUpdateSchema, 'protecte
 					...(locations && { locations: { create: locations.upsert.create } }),
 					...rest,
 				},
-				update: data,
+				// Must be the full computed update args (locations upsert + organization connect included),
+				// not the bare destructured `data` - that previously dropped any location/organization link
+				// change whenever `url` was edited in the same request, since the record always already
+				// exists and this branch (not `create`) is the one that actually runs.
+				update: updateArgs.data,
 			})
 
 			return upserted
