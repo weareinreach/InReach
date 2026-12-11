@@ -12,7 +12,8 @@ const { default: EditModeBarPublish } = await import('./mutation.EditModeBarPubl
 
 const getAuditedClientMock = vi.mocked(getAuditedClient)
 
-const ctx = { actorId: 'user_test000000000000000000' } as unknown as never
+const actorId = 'user_test000000000000000000'
+const ctx = { actorId } as unknown as never
 
 beforeEach(() => {
 	vi.clearAllMocks()
@@ -41,7 +42,7 @@ describe('component.EditModeBarPublish - Organization (slug) branch', () => {
 			data: {
 				text: 'Status updated to Published',
 				organization: { connect: { id: 'orgn_test' } },
-				user: { connect: { id: ctx.actorId } },
+				user: { connect: { id: actorId } },
 			},
 		})
 		expect(result).toEqual({ published: true })
@@ -69,7 +70,7 @@ describe('component.EditModeBarPublish - Organization (slug) branch', () => {
 			data: {
 				text: 'Status updated to New',
 				organization: { connect: { id: 'orgn_test' } },
-				user: { connect: { id: ctx.actorId } },
+				user: { connect: { id: actorId } },
 			},
 		})
 	})

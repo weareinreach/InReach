@@ -39,7 +39,7 @@ const utilsStub = {
 		forEditDrawer: { invalidate: vi.fn(), setData: vi.fn() },
 		getLinkOptions: { invalidate: vi.fn() },
 	},
-} as unknown as never
+}
 
 /** Existing, valid website used across the "editing" tests. */
 const existingWebsite = {
@@ -74,7 +74,7 @@ const setup = ({
 	utilsStub.orgWebsite.getLinkOptions.invalidate.mockClear()
 
 	forEditDrawerMock.mockReturnValue({ data: initialData, isFetching: false } as never)
-	useUtilsMock.mockReturnValue(utilsStub)
+	useUtilsMock.mockReturnValue(utilsStub as unknown as never)
 
 	const upsertMutate = vi.fn()
 	upsertMutationMock.mockReturnValue({ mutate: upsertMutate, isPending: false } as never)

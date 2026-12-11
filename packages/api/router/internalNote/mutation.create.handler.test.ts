@@ -9,7 +9,8 @@ const { default: create } = await import('./mutation.create.handler')
 
 const getAuditedClientMock = vi.mocked(getAuditedClient)
 
-const ctx = { actorId: 'user_test000000000000000000' } as unknown as never
+const actorId = 'user_test000000000000000000'
+const ctx = { actorId } as unknown as never
 
 describe('internalNote.create - handler', () => {
 	it('creates the note with the submitted data plus the actor as userId', async () => {
@@ -22,7 +23,7 @@ describe('internalNote.create - handler', () => {
 		} as never)
 
 		expect(internalNoteCreate).toHaveBeenCalledWith({
-			data: { id: 'intn_test', text: 'note text', organizationId: 'orgn_test', userId: ctx.actorId },
+			data: { id: 'intn_test', text: 'note text', organizationId: 'orgn_test', userId: actorId },
 		})
 		expect(result).toEqual({ id: 'intn_test' })
 	})

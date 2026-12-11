@@ -109,7 +109,7 @@ describe('SearchResultCard', () => {
 		profileViewMock.mockClear()
 		render(<SearchResultCard index={2} result={baseOrg} isAdvanced />)
 
-		const titleLink = screen.getAllByRole('link', { name: /Arlington Food Assistance Center/i })[0]
+		const titleLink = screen.getAllByRole('link', { name: /Arlington Food Assistance Center/i })[0]!
 		// Next's `<Link href={{ pathname: '/org/[slug]', query: { slug } }}>` doesn't resolve the
 		// dynamic segment into a clean path without a real Next.js router context (a mocked
 		// useRouter isn't enough for that resolution) - the literal template plus query string

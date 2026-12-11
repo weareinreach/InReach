@@ -57,7 +57,7 @@ describe('internalNote.create schema - validation', () => {
 		const result = ZCreateSchema.parse({ text: 'note', organizationId: 'orgn_test' })
 
 		expect(result.data.text).toBe('note')
-		expect(result.data.organizationId).toBe('orgn_test')
+		expect((result.data as { organizationId?: string }).organizationId).toBe('orgn_test')
 		expect(result.data).not.toHaveProperty('orgLocationId')
 		expect(result.select).toEqual({ id: true })
 	})

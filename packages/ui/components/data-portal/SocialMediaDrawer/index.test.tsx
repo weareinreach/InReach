@@ -43,7 +43,7 @@ const utilsStub = {
 		forEditDrawer: { invalidate: vi.fn(), setData: vi.fn() },
 		getLinkOptions: { invalidate: vi.fn() },
 	},
-} as unknown as never
+}
 
 /** Existing, valid social media entry used across the "editing" tests. */
 const existingSocialMedia = {
@@ -65,7 +65,7 @@ const applyCommonMocks = () => {
 	) => ({
 		data: opts?.select ? opts.select(serviceTypesFixture) : serviceTypesFixture,
 	})) as never)
-	useUtilsMock.mockReturnValue(utilsStub)
+	useUtilsMock.mockReturnValue(utilsStub as unknown as never)
 }
 
 const setup = ({

@@ -39,7 +39,7 @@ const utilsStub = {
 		forEditDrawer: { invalidate: vi.fn(), setData: vi.fn() },
 		getLinkOptions: { invalidate: vi.fn() },
 	},
-} as unknown as never
+}
 
 /** Existing, valid email used across the "editing" tests. */
 const existingEmail = {
@@ -78,7 +78,7 @@ const setup = ({
 	utilsStub.orgEmail.getLinkOptions.invalidate.mockClear()
 
 	forEditDrawerMock.mockReturnValue({ data: initialData, isFetching: false } as never)
-	useUtilsMock.mockReturnValue(utilsStub)
+	useUtilsMock.mockReturnValue(utilsStub as unknown as never)
 
 	const updateMutate = vi.fn()
 	updateMutationMock.mockReturnValue({ mutate: updateMutate, isPending: false } as never)

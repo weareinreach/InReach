@@ -62,7 +62,7 @@ const utilsStub = {
 		forContactInfo: { invalidate: vi.fn() },
 		forEditDrawer: { invalidate: vi.fn(), setData: vi.fn() },
 	},
-} as unknown as never
+}
 
 /** Existing, valid phone used across the "editing" tests. */
 const existingPhone = {
@@ -96,7 +96,7 @@ const applyCommonMocks = () => {
 	})) as never)
 	phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
 	phoneDescriptionSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
-	useUtilsMock.mockReturnValue(utilsStub)
+	useUtilsMock.mockReturnValue(utilsStub as unknown as never)
 }
 
 const setup = ({
@@ -1095,7 +1095,7 @@ describe('PhoneDrawer - two independent phone instances (cross-contamination)', 
 
 		const setDataCall = utilsStub.orgPhone.forContactInfoEdit.setData.mock.calls.at(-1) as [
 			unknown,
-			(old: Array<{ id: string; published: boolean }>) => unknown,
+			(old: Array<{ id: string; published: boolean; deleted: boolean }>) => unknown,
 		]
 		const patched = setDataCall[1]([
 			{ id: phoneA.id, published: true, deleted: false },

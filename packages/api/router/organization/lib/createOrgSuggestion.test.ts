@@ -28,13 +28,17 @@ const getAuditedClientMock = vi.mocked(getAuditedClient)
 
 const ctx = { actorId: 'user_test000000000000000000' } as unknown as never
 
-const noAccessUser = { roles: [], permissions: [] }
-const dataPortalUser = { roles: [], permissions: [{ permission: { name: 'dataPortalManager' } }] }
+type FixtureUser = { roles: never[]; permissions: { permission: { name: string } }[] }
+const noAccessUser: FixtureUser = { roles: [], permissions: [] }
+const dataPortalUser: FixtureUser = {
+	roles: [],
+	permissions: [{ permission: { name: 'dataPortalManager' } }],
+}
 
 const makePrisma = ({
 	user = noAccessUser,
 	existingWebsites = [] as { url: string }[],
-}: { user?: typeof noAccessUser; existingWebsites?: { url: string }[] } = {}) => {
+}: { user?: FixtureUser; existingWebsites?: { url: string }[] } = {}) => {
 	const organizationCreate = vi.fn().mockResolvedValue({})
 	const suggestionCreate = vi.fn().mockResolvedValue({})
 	const orgWebsiteCreate = vi.fn().mockResolvedValue({})
