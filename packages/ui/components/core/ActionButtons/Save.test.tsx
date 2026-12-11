@@ -71,7 +71,8 @@ describe('ActionButtons.Save', () => {
 		render(<Save itemId='item_1' itemName='Test Org' />)
 		await userEvent.setup().click(screen.getByRole('button', { name: /save/i }))
 
-		expect(await screen.findByText('My List')).toBeInTheDocument()
+		expect(await screen.findByText('Create new list')).toBeInTheDocument()
+		expect(screen.getByText('My List')).toBeInTheDocument()
 	})
 
 	it('6.3: logged in, saved to exactly one list - Save directly removes it, no menu', async () => {
