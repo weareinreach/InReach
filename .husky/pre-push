@@ -1,0 +1,24 @@
+set -e
+
+# `pnpm lint` runs each package's `eslint --cache .` - fine for fast local feedback while editing, but
+# ESLint's cache is keyed to each linted file's own content, so a rule that reads *other* files (like
+# eslint-plugin-codegen's barrel preset, checking a directory listing against its barrel's exports) can
+# keep replaying a stale "pass" after a sibling file is added/removed, since the barrel file itself never
+# changed. Confirmed live (2026-12-11): a barrel silently missing two real exports for several commits,
+# caught only by a manual audit, not by lint - a fresh (uncached) run flags it immediately. Clearing every
+# cache right before this, the one gate before code leaves this machine, closes that blind spot here
+# without slowing down everyday local linting.
+find . -maxdepth 3 -name ".eslintcache" -not -path "*/node_modules/*" -delete
+
+pnpm lint
+pnpm types:check
+pnpm --filter @weareinreach/ui test
+pnpm --filter @weareinreach/auth test
+pnpm --filter @weareinreach/api exec vitest run --exclude "**/query.searchDistanceV3.realdb.test.ts"
+pnpm run smoke-test:modules
+
+set +e
+pnpm --filter @weareinreach/api exec vitest run router/organization/query.searchDistanceV3.realdb.test.ts
+if [ $? -ne 0 ]; then
+	echo "WARNING: query.searchDistanceV3.realdb.test.ts failed - known flaky timing test, not blocking push"
+fi

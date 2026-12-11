@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { testI18n } from '~ui/test/i18nTestInstance'
 import { render, screen } from '~ui/test/test-utils'
 
 vi.mock('next/router', () => ({
@@ -170,5 +171,54 @@ describe('PhoneNumbersEdit - list appearance by published/deleted', () => {
 		} else {
 			expect(eyeOffIcon).not.toBeInTheDocument()
 		}
+	})
+})
+
+describe('PhoneNumbersEdit - description translation (locale accuracy)', () => {
+	const basePhoneForTranslation = {
+		id: 'orgPhone_1',
+		number: '+12025550100',
+		ext: null,
+		country: 'US',
+		primary: false,
+		phoneType: null,
+		locationOnly: false,
+		published: true,
+		deleted: false,
+	}
+
+	afterEach(async () => {
+		testI18n.removeResourceBundle('es', 'organization_test')
+		await testI18n.changeLanguage('en')
+	})
+
+	it('shows the English source text as a fallback when no translation exists for the active locale', async () => {
+		await testI18n.changeLanguage('es')
+		setup({
+			phones: [
+				{
+					...basePhoneForTranslation,
+					description: { key: 'phoneDesc_1', defaultText: 'The real description.' },
+				},
+			],
+		})
+
+		expect(await screen.findByText(/The real description\./)).toBeInTheDocument()
+	})
+
+	it('shows the real translated text when one exists for the active locale, not the English fallback', async () => {
+		testI18n.addResourceBundle('es', 'organization_test', { phoneDesc_1: 'La descripción real en español.' })
+		await testI18n.changeLanguage('es')
+		setup({
+			phones: [
+				{
+					...basePhoneForTranslation,
+					description: { key: 'phoneDesc_1', defaultText: 'The real description.' },
+				},
+			],
+		})
+
+		expect(await screen.findByText(/La descripción real en español\./)).toBeInTheDocument()
+		expect(screen.queryByText(/The real description\./)).not.toBeInTheDocument()
 	})
 })

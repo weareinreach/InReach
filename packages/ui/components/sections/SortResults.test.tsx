@@ -47,19 +47,25 @@ const renderSortResults = (props: Partial<Parameters<typeof SortResults>[0]> = {
 }
 
 describe('SortResults', () => {
-	it("10.3: resultCount === 0 alone does not disable the button - the component trusts its caller's explicit `disabled` prop", () => {
-		// SortResults.tsx has no internal `resultCount === 0` check of its own - `disabled` is a
-		// plain passthrough prop. Confirmed by reading the component: the inventory's expected
-		// behavior ("resultCount === 0 -> Button is disabled") only actually holds wherever the
-		// *caller* remembers to pass `disabled={resultCount === 0}\` itself.
+	it('10.3: resultCount === 0 disables the button on its own, regardless of whether the caller passes `disabled`', () => {
+		// Filters remain changeable with zero results (a separate control, unaffected by this) - there's
+		// just nothing to sort yet. One of the two real call sites (apps/app's main search page) never
+		// passed `disabled={resultCount === 0}` itself, so this is enforced inside the component instead
+		// of relying on every caller to remember it.
 		renderSortResults({ resultCount: 0 })
 
-		expect(screen.getByRole('button', { name: 'Sort results' })).not.toBeDisabled()
+		expect(screen.getByRole('button', { name: 'Sort results' })).toBeDisabled()
 	})
 
-	it('10.3b: a caller that passes disabled={true} does disable the button', () => {
-		renderSortResults({ resultCount: 0, disabled: true })
+	it('10.3b: a caller-provided disabled={true} still disables the button even with results present', () => {
+		renderSortResults({ resultCount: 10, disabled: true })
 
 		expect(screen.getByRole('button', { name: 'Sort results' })).toBeDisabled()
+	})
+
+	it('10.3c: results present and no explicit disabled prop - button is enabled', () => {
+		renderSortResults({ resultCount: 10 })
+
+		expect(screen.getByRole('button', { name: 'Sort results' })).not.toBeDisabled()
 	})
 })

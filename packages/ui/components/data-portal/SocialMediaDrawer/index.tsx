@@ -26,6 +26,10 @@ import { generateId } from '@weareinreach/db/lib/idGen'
 import { Breadcrumb } from '~ui/components/core/Breadcrumb'
 import { Button } from '~ui/components/core/Button'
 import { contactEditListPlacement } from '~ui/components/data-portal/contactEditListPlacement'
+import {
+	LinkedItemSaveWarningModal,
+	useLinkedItemSaveWarning,
+} from '~ui/components/data-portal/LinkedItemSaveWarning'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
 import { Icon } from '~ui/icon'
@@ -113,6 +117,7 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 
 		const { isDirty: formIsDirty } = formState
 		const [isSaved, setIsSaved] = useState(formIsDirty)
+		const linkedSaveWarning = useLinkedItemSaveWarning(data?.locations)
 		const notifySave = useNewNotification({ displayText: 'Saved', icon: 'success' })
 		const notifySaveError = useNewNotification({
 			displayText: 'Something went wrong saving this social media link. Please try again.',
@@ -318,8 +323,10 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 		)
 
 		const handleModalSubmit = useCallback(() => {
-			databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...getValues() })
-		}, [createNew, databaseUpdate, getValues])
+			linkedSaveWarning.guardedSave(() =>
+				databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...getValues() })
+			)
+		}, [createNew, databaseUpdate, getValues, linkedSaveWarning])
 
 		const handleModalDismiss = useCallback(() => {
 			reset()
@@ -347,7 +354,9 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 						<form
 							onSubmit={handleSubmit(
 								(formData) => {
-									databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...formData })
+									linkedSaveWarning.guardedSave(() =>
+										databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...formData })
+									)
 								},
 								(error) => console.error(error)
 							)}
@@ -438,6 +447,13 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 									</Group>
 								</Stack>
 							</Modal>
+							<LinkedItemSaveWarningModal
+								opened={linkedSaveWarning.opened}
+								locationNames={linkedSaveWarning.locationNames}
+								onConfirm={linkedSaveWarning.confirm}
+								onCancel={linkedSaveWarning.cancel}
+								saving={databaseUpdate.isPending}
+							/>
 						</form>
 					</Drawer.Content>
 				</Drawer.Root>

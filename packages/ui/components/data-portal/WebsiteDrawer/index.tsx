@@ -22,6 +22,10 @@ import { generateId } from '@weareinreach/db/lib/idGen'
 import { Breadcrumb } from '~ui/components/core/Breadcrumb'
 import { Button } from '~ui/components/core/Button'
 import { contactEditListPlacement } from '~ui/components/data-portal/contactEditListPlacement'
+import {
+	LinkedItemSaveWarningModal,
+	useLinkedItemSaveWarning,
+} from '~ui/components/data-portal/LinkedItemSaveWarning'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
 import { Icon } from '~ui/icon'
@@ -97,6 +101,7 @@ const _WebsiteDrawer = forwardRef<HTMLButtonElement, WebsiteDrawerProps>(
 
 		const { isDirty: formIsDirty } = formState
 		const [isSaved, setIsSaved] = useState(formIsDirty)
+		const linkedSaveWarning = useLinkedItemSaveWarning(websiteData?.locations)
 
 		// `upsert`'s response is the raw DB row (`descriptionId` as a bare FK, no resolved text) - unlike
 		// EmailDrawer's `update`, it doesn't match either cache's shape directly. `description` (this
@@ -150,9 +155,10 @@ const _WebsiteDrawer = forwardRef<HTMLButtonElement, WebsiteDrawerProps>(
 		const siteUpdate = api.orgWebsite.upsert.useMutation({
 			onSettled: (data, _error, variables) => {
 				if (data) {
-					apiUtils.orgWebsite.forEditDrawer.setData({ id: websiteId }, () => ({
+					apiUtils.orgWebsite.forEditDrawer.setData({ id: websiteId }, (old) => ({
 						...data,
 						description: variables.description ?? undefined,
+						locations: old?.locations ?? [],
 					}))
 					patchWebsiteListCaches(data, variables.description)
 				}
@@ -254,8 +260,8 @@ const _WebsiteDrawer = forwardRef<HTMLButtonElement, WebsiteDrawerProps>(
 
 		const handleSaveFromModal = useCallback(() => {
 			const valuesToSubmit = getValues()
-			siteUpdate.mutate({ id: websiteId, ...valuesToSubmit })
-		}, [getValues, siteUpdate, websiteId])
+			linkedSaveWarning.guardedSave(() => siteUpdate.mutate({ id: websiteId, ...valuesToSubmit }))
+		}, [getValues, siteUpdate, websiteId, linkedSaveWarning])
 
 		const handleCloseAndDiscard = useCallback(() => {
 			reset()
@@ -271,7 +277,7 @@ const _WebsiteDrawer = forwardRef<HTMLButtonElement, WebsiteDrawerProps>(
 						<form
 							onSubmit={handleSubmit(
 								(data) => {
-									siteUpdate.mutate({ id: websiteId, ...data })
+									linkedSaveWarning.guardedSave(() => siteUpdate.mutate({ id: websiteId, ...data }))
 								},
 								(error) => console.error(error)
 							)}
@@ -353,6 +359,13 @@ const _WebsiteDrawer = forwardRef<HTMLButtonElement, WebsiteDrawerProps>(
 									</Group>
 								</Stack>
 							</Modal>
+							<LinkedItemSaveWarningModal
+								opened={linkedSaveWarning.opened}
+								locationNames={linkedSaveWarning.locationNames}
+								onConfirm={linkedSaveWarning.confirm}
+								onCancel={linkedSaveWarning.cancel}
+								saving={siteUpdate.isPending}
+							/>
 						</form>
 					</Drawer.Content>
 				</Drawer.Root>

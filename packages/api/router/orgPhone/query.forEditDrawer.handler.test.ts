@@ -116,4 +116,37 @@ describe('orgPhone.forEditDrawer', () => {
 
 		expect(result?.description).toBe('Front desk')
 	})
+
+	/**
+	 * Lets the edit drawer know whether this phone is also linked to one or more locations (shared org+location
+	 * contact info) - previously not fetched at all here, so the UI had no way to know without a separate
+	 * query.
+	 */
+	it('requests the location-linkage field and passes it through', async () => {
+		findUniqueMock.mockResolvedValueOnce({
+			id: 'orgPhone_test',
+			number: '5555550100',
+			ext: null,
+			primary: false,
+			published: true,
+			deleted: false,
+			countryId: 'country_us',
+			phoneTypeId: null,
+			description: null,
+			locationOnly: false,
+			locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
+			serviceOnly: false,
+			country: { cca2: 'US' },
+		} as never)
+
+		const result = await forEditDrawer({
+			input: { id: 'orgPhone_test', orgId: 'organization_test' },
+		} as never)
+
+		const [{ select }] = findUniqueMock.mock.calls[0] as [{ select: { locations?: unknown } }]
+		expect(select.locations).toEqual({
+			select: { orgLocationId: true, location: { select: { name: true } } },
+		})
+		expect(result?.locations).toEqual([{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }])
+	})
 })

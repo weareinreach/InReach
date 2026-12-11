@@ -1,4 +1,6 @@
 // codegen:start {preset: barrel, include: ./*.ts, exclude: ["./refreshPermissions.ts", "./*.test.ts"]}
+export * from './assertEditableFromContext'
+export * from './buildUpsertData'
 export * from './checkListOwnership'
 export * from './context'
 export * from './encodeUrl'

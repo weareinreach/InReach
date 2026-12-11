@@ -16,7 +16,7 @@ const forEditDrawer = async ({ input }: TRPCHandlerParams<TForEditDrawerSchema>)
 				published: true,
 				serviceId: true,
 				organizationId: true,
-				locations: { select: { orgLocationId: true } },
+				locations: { select: { orgLocationId: true, location: { select: { name: true } } } },
 				orgLocationOnly: true,
 				service: {
 					select: { id: true, name: true, logoIcon: true },

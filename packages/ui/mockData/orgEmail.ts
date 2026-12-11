@@ -46,7 +46,7 @@ export const orgEmail = {
 		type: 'query',
 		response: async () => {
 			const { default: data } = await import('./json/orgEmail.forEditDrawer.json')
-			return data
+			return { ...data, locations: [] }
 		},
 	}),
 	update: getTRPCMock({
@@ -54,7 +54,7 @@ export const orgEmail = {
 		type: 'mutation',
 		response: async (input) => {
 			const { default: data } = await import('./json/orgEmail.forEditDrawer.json')
-			return { ...data, ...input }
+			return { ...data, locations: [], ...input }
 		},
 	}),
 } satisfies MockHandlerObject<'orgEmail'>

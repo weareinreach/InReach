@@ -34,11 +34,10 @@ describe('savedLists.unShareUrl', () => {
 	})
 
 	/**
-	 * Correctly fails - same root cause and same real bug as mutation.shareUrl.handler.test.ts's 7.5b:
-	 * `checkListOwnership(...)` is called without `await`, and `update()`'s `where: input` (`{ id }` only, per
-	 * ZUnShareUrlSchema) has no ownership filter of its own. A non-owner can revoke another user's active share
-	 * link for their list - a real availability/integrity issue on top of shareUrl's exposure one (an attacker
-	 * could kill a list owner's legitimately shared link at will).
+	 * Regression guard - same root cause and same fixed bug as mutation.shareUrl.handler.test.ts's 7.5b:
+	 * `checkListOwnership(...)` used to be called without `await`, letting a non-owner revoke another user's
+	 * active share link. The handler now `await`s the check, which throws before `update()` runs. This test
+	 * exists to catch that bug if it ever comes back, not to document an open issue.
 	 */
 	it("7.5c: a non-owner should NOT be able to revoke someone else's share link", async () => {
 		findListMock.mockResolvedValueOnce({ id: 'list_1', ownedById: 'someone-else' } as never)

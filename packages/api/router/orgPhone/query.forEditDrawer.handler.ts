@@ -24,6 +24,7 @@ const forEditDrawer = async ({ input }: TRPCHandlerParams<TForEditDrawerSchema>)
 				phoneTypeId: true,
 				description: { select: { id: true, key: true, tsKey: { select: { text: true } } } },
 				locationOnly: true,
+				locations: { select: { orgLocationId: true, location: { select: { name: true } } } },
 				serviceOnly: true,
 				country: { select: { cca2: true } },
 			},

@@ -1,9 +1,12 @@
 import { addSingleKeyFromNestedFreetextCreate, buildContextUrl } from '@weareinreach/crowdin/api'
 import { generateNestedFreeText, getAuditedClient } from '@weareinreach/db'
+import { createLoggerInstance } from '@weareinreach/util/logger'
 import { connectOneId, connectOneIdRequired } from '~api/schemas/nestedOps'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
 import { type TAttachAttributeSchema } from './mutation.attachAttribute.schema'
+
+const logger = createLoggerInstance('organization.attachAttribute')
 
 const attachAttribute = async ({ ctx, input }: TRPCHandlerParams<TAttachAttributeSchema, 'protected'>) => {
 	const prisma = getAuditedClient(ctx.actorId)
@@ -30,13 +33,19 @@ const attachAttribute = async ({ ctx, input }: TRPCHandlerParams<TAttachAttribut
 
 	// Crowdin sync (a network call to a third party) must not happen inside the DB transaction below -
 	// Prisma's interactive transactions have a ~5s timeout, and holding it open across an external API
-	// call risks "Transaction already closed" once Crowdin is slow to respond.
+	// call risks "Transaction already closed" once Crowdin is slow to respond. A Crowdin failure here must
+	// never block attaching the attribute itself (see organization.updateBasic for the same convention) -
+	// this used to be unguarded.
 	if (freeText) {
-		const { id: crowdinId } = await addSingleKeyFromNestedFreetextCreate(
-			freeText,
-			buildContextUrl(orgSlug, locationId)
-		)
-		freeText.create.tsKey.create.crowdinId = crowdinId
+		try {
+			const { id: crowdinId } = await addSingleKeyFromNestedFreetextCreate(
+				freeText,
+				buildContextUrl(orgSlug, locationId)
+			)
+			freeText.create.tsKey.create.crowdinId = crowdinId
+		} catch (crowdinError) {
+			logger.error(crowdinError)
+		}
 	}
 
 	const batchedUpdate = await prisma.$transaction(async (tx) => {
