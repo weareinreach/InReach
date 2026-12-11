@@ -1,11 +1,12 @@
-import { Paper, Rating, Stack, Textarea, useMantineTheme } from '@mantine/core'
+import { Alert, Paper, Rating, Stack, Textarea, useMantineTheme } from '@mantine/core'
 import { schemaResolver, useForm } from '@mantine/form'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { z } from 'zod'
 
 import { type ApiInput } from '@weareinreach/api'
+import { Icon } from '~ui/icon'
 import { trpc as api } from '~ui/lib/trpcClient'
 
 import { Button } from './Button'
@@ -32,13 +33,18 @@ export const UserReviewSubmit = ({ type = 'body', closeModalHandler }: ReviewSub
 	const { data: orgQuery, status } = api.organization.getIdFromSlug.useQuery(query, { enabled: !!query })
 	const { orgLocationId, serviceId } = query
 	const apiUtil = api.useUtils()
+	const [errorMessage, setErrorMessage] = useState<string | null>(null)
 	const submitReview = api.review.create.useMutation({
 		onSuccess: () => {
+			setErrorMessage(null)
 			apiUtil.organization.forOrgPage.invalidate()
 			apiUtil.location.forLocationPage.invalidate()
 			if (closeModalHandler instanceof Function) {
 				closeModalHandler()
 			}
+		},
+		onError: (error) => {
+			setErrorMessage(error.message || t('errors.500-body'))
 		},
 	})
 
@@ -79,7 +85,17 @@ export const UserReviewSubmit = ({ type = 'body', closeModalHandler }: ReviewSub
 					{...form.getInputProps('reviewText')}
 					spellCheck
 				/>
-				<Button variant={isBody ? 'primary' : 'primary-icon'} fullWidth={!isBody} type='submit'>
+				{errorMessage && (
+					<Alert icon={<Icon icon='AlertCircle' />} title='Error' color='red'>
+						{errorMessage}
+					</Alert>
+				)}
+				<Button
+					variant={isBody ? 'primary' : 'primary-icon'}
+					fullWidth={!isBody}
+					type='submit'
+					loading={submitReview.isPending}
+				>
 					{t('submit-review')}
 				</Button>
 			</Stack>
