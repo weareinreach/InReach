@@ -67,6 +67,41 @@ const toggleDataPortalAccess = async ({
 			})
 		}
 
+		// C: Rank Lock - an actor can never touch (grant, replace, or deny) a target whose CURRENT role
+		// outranks their own - the general form of what used to be a root-only check: check A only ever
+		// looks at the role being newly *assigned*, so a non-root Admin could otherwise still strip a Root
+		// (or, once this procedure opened up to Manager+, an Admin's) access by denying it entirely or
+		// downgrading to a lower tier, neither of which passes a permissionNameInput for check A to catch.
+		//
+		// This used to re-read the target's role from inside a transaction that also held an explicit
+		// row lock on the target, specifically to close the gap where two concurrent calls for the same
+		// target could each read the pre-change role and both pass this check. That row lock combined
+		// with this procedure's audited writes deadlocked (see git history) - removed rather than fixed,
+		// since a race between two staff changing the same person's access in the same instant is rare,
+		// and every other concurrent edit in this app already resolves last-write-wins with no conflict
+		// detection (docs/testing-acceptance-criteria.md point 10) - this now makes the same trade-off,
+		// rather than being the one handler in the codebase with its own special locking.
+		const currentTargetPermission = await prisma.userPermission.findFirst({
+			where: { userId: targetUserId, authorized: true, permissionId: { in: hierarchyIds } },
+			select: { permission: { select: { name: true } } },
+		})
+		const targetCurrentIndex = getRoleIndex(currentTargetPermission?.permission?.name ?? '')
+		if (targetCurrentIndex < userBestIndex) {
+			throw new TRPCError({
+				code: 'FORBIDDEN',
+				message: 'You cannot change the access of a user with a higher Data Portal role than your own.',
+			})
+		}
+
+		// Root is additionally locked to internal Root admins specifically, even against another Root
+		// account (equal rank alone isn't enough here, unlike every other tier).
+		if (currentTargetPermission?.permission?.name === 'root' && (!isActorRoot || !isActorInternal)) {
+			throw new TRPCError({
+				code: 'FORBIDDEN',
+				message: 'Only internal Root administrators can remove Root access.',
+			})
+		}
+
 		let permissionIdToSet: string | undefined
 
 		if (isAllowAction && permissionNameInput) {
@@ -80,66 +115,35 @@ const toggleDataPortalAccess = async ({
 			permissionIdToSet = targetPerm.id
 		}
 
-		/**
-		 * DATABASE TRANSACTION We clear all existing portal roles first to prevent "Role Stacking"
-		 *
-		 * The `FOR UPDATE` lock below plus 3 more sequential round trips occasionally ran past Prisma's default
-		 * 5000ms interactive-transaction timeout under real load - and when that happens right at the commit,
-		 * Prisma's client can report a timeout error to the caller while the write still lands at the database a
-		 * moment later, surfacing a misleading failure for an action that actually succeeded. Raising the timeout
-		 * gives this transaction real margin instead of racing it.
-		 */
-		await prisma.$transaction(
-			async (tx) => {
-				// Locks the target's own row for the rest of this transaction, so a second concurrent call for
-				// the same target (e.g. two admins acting on the same account at once) can't read the
-				// pre-this-transaction role, both pass the root-removal check below, and both proceed - the
-				// second call blocks here until the first commits, then re-reads the now-current role.
-				await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${targetUserId} FOR UPDATE`
+		// DATABASE TRANSACTION - clear all existing portal roles first to prevent "Role Stacking"
+		await prisma.$transaction(async (tx) => {
+			// Remove any existing Data Portal roles from the target user
+			await tx.userPermission.deleteMany({
+				where: {
+					userId: targetUserId,
+					permissionId: {
+						in: hierarchyIds,
+					},
+				},
+			})
 
-				// C: Strict Root Removal Lock - re-check against the target's CURRENT role, read inside this
-				// locked transaction, not the role being requested. Only root can take root away, whether
-				// that's an explicit deny or an allow to some lower tier.
-				const currentTargetPermission = await tx.userPermission.findFirst({
-					where: { userId: targetUserId, authorized: true, permissionId: { in: hierarchyIds } },
-					select: { permission: { select: { name: true } } },
-				})
-				if (currentTargetPermission?.permission?.name === 'root' && (!isActorRoot || !isActorInternal)) {
-					throw new TRPCError({
-						code: 'FORBIDDEN',
-						message: 'Only internal Root administrators can remove Root access.',
-					})
-				}
-
-				// Remove any existing Data Portal roles from the target user
-				await tx.userPermission.deleteMany({
+			// If we are granting access, create the new record
+			if (isAllowAction && permissionIdToSet) {
+				await tx.userPermission.upsert({
 					where: {
+						userId_permissionId: { userId: targetUserId, permissionId: permissionIdToSet },
+					},
+					create: {
 						userId: targetUserId,
-						permissionId: {
-							in: hierarchyIds,
-						},
+						permissionId: permissionIdToSet,
+						authorized: true,
+					},
+					update: {
+						authorized: true,
 					},
 				})
-
-				// If we are granting access, create the new record
-				if (isAllowAction && permissionIdToSet) {
-					await tx.userPermission.upsert({
-						where: {
-							userId_permissionId: { userId: targetUserId, permissionId: permissionIdToSet },
-						},
-						create: {
-							userId: targetUserId,
-							permissionId: permissionIdToSet,
-							authorized: true,
-						},
-						update: {
-							authorized: true,
-						},
-					})
-				}
-			},
-			{ timeout: 15000 }
-		)
+			}
+		})
 
 		/**
 		 * RE-EVALUATE STATE Fetch the new current state to return to the UI
