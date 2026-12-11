@@ -77,7 +77,7 @@ const WebsitesDisplay = ({
 
 			const desc =
 				websiteDesc && description
-					? t(description.key, { ns: org?.id, defaultText: description.defaultText })
+					? t(description.key, { ns: org?.id, defaultValue: description.defaultText })
 					: urlBase
 
 			const linkVariant = direct ? variants.Link.inlineInverted : variants.Link.inline
@@ -190,7 +190,7 @@ const WebsitesEdit = ({ parentId = '' }: WebsitesProps) => {
 			return null
 		}
 		const desc = description?.key
-			? t(description.key, { ns: orgId?.id, defaultText: description.defaultText })
+			? t(description.key, { ns: orgId?.id, defaultValue: description.defaultText })
 			: urlBase
 
 		const renderItem = () => {
