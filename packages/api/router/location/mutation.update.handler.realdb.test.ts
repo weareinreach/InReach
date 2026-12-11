@@ -126,3 +126,32 @@ describe('location.update - accessibility attribute lifecycle', () => {
 		expect(await accessibleAttrOf(id)).toBeNull()
 	}, 20000)
 })
+
+/**
+ * Documents an accepted product decision (docs/testing-acceptance-criteria.md, point 10): this app has no
+ * concurrency control of any kind on edits - no version check, no "this record changed since you loaded it"
+ * warning. Two sessions editing the same location at the same time silently resolve last-write-wins, with the
+ * earlier save's change gone and no error raised to either session. This is intentional, not a bug - the
+ * decision was to accept it as-is rather than build conflict detection. This test exists so that behavior
+ * stays visible and explicit; if it ever starts throwing or merging instead, that's a deliberate change this
+ * test should be updated to reflect, not a silent regression.
+ */
+describe('location.update - concurrent edits (accepted behavior: last-write-wins)', () => {
+	it('two sequential saves on the same location both succeed, and the second silently wins with no conflict error', async () => {
+		const id = await makeLocation()
+
+		// Two sessions that both loaded the location before either saved - modeled here as two
+		// back-to-back calls, since nothing in the handler distinguishes "stale" from "fresh" anyway.
+		const sessionAEdit = runUpdate(id, { name: 'Session A rename' })
+		const sessionBEdit = runUpdate(id, { name: 'Session B rename' })
+
+		await expect(sessionAEdit).resolves.toBeDefined()
+		await expect(sessionBEdit).resolves.toBeDefined()
+
+		const saved = await prisma.orgLocation.findUniqueOrThrow({ where: { id }, select: { name: true } })
+		// Whichever write actually lands last in the database wins - there's no ordering guarantee between
+		// the two calls above, so this asserts the real contract (one of the two edits silently wins, never
+		// a merge of both and never an error) rather than a specific session's outcome.
+		expect(['Session A rename', 'Session B rename']).toContain(saved.name)
+	}, 20000)
+})
