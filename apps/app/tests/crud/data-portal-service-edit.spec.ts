@@ -257,3 +257,89 @@ test.describe.serial('Service edit flows (shared service fixture)', () => {
 		})
 	})
 })
+
+// Independent of the shared-fixture block above - creating a service doesn't touch that fixture's service
+// row, so this gets its own org/location fixture instead of serializing after everything else in this file.
+test.describe('Create new service (end-to-end)', () => {
+	let newOrgId: string
+	let newOrgSlug: string
+	let newLocationId: string
+
+	test.beforeAll(async () => {
+		const source = await prisma.source.findFirstOrThrow({ select: { id: true } })
+		const country = await prisma.country.findFirstOrThrow({ select: { id: true } })
+
+		newOrgId = generateId('organization')
+		newOrgSlug = `e2e-create-service-org-${newOrgId.slice(-10).toLowerCase()}`
+		await prisma.organization.create({
+			data: {
+				id: newOrgId,
+				name: 'E2E Create Service Org',
+				slug: newOrgSlug,
+				sourceId: source.id,
+				published: true,
+			},
+		})
+
+		newLocationId = generateId('orgLocation')
+		await prisma.orgLocation.create({
+			data: {
+				id: newLocationId,
+				name: 'E2E Create Service Location',
+				city: 'Testville',
+				country: { connect: { id: country.id } },
+				addressVisibility: 'FULL',
+				organization: { connect: { id: newOrgId } },
+			},
+		})
+	})
+
+	test.afterAll(async () => {
+		await prisma.organization.deleteMany({ where: { id: newOrgId } })
+	})
+
+	test('creating a brand-new service from the location edit page persists it', async ({ page }) => {
+		const newServiceName = `E2E Brand New Service ${Date.now()}`
+		await page.goto(`/org/${newOrgSlug}/${newLocationId}/edit`)
+
+		await page.getByRole('button', { name: 'Add new service' }).click()
+		const dialog = page.getByRole('dialog')
+		const nameField = dialog.getByRole('textbox', { name: 'Service Name' })
+		await expect(nameField).toBeVisible()
+		await expect(nameField).toHaveValue('')
+		await nameField.fill(newServiceName)
+
+		const saveButton = dialog.getByRole('button', { name: /^save$/i })
+		await expect(saveButton).toBeEnabled()
+		await saveButton.click()
+
+		// `forServiceEditDrawer`'s query stays `enabled: !createNew` for this drawer instance's whole
+		// lifetime (createNew never flips back to false), so this same instance never transitions to the
+		// full edit view after saving - it keeps showing the create-mode placeholder body. The real,
+		// durable confirmation is the row landing in Postgres, not anything re-rendering in this drawer.
+		await expect
+			.poll(
+				async () =>
+					prisma.orgService.findFirst({
+						where: { organizationId: newOrgId, serviceName: { tsKey: { text: newServiceName } } },
+						select: { id: true, published: true },
+					}),
+				{ timeout: 15000 }
+			)
+			.not.toBeNull()
+
+		const created = await prisma.orgService.findFirstOrThrow({
+			where: { organizationId: newOrgId, serviceName: { tsKey: { text: newServiceName } } },
+			select: { id: true, published: true, locations: { select: { orgLocationId: true } } },
+		})
+		expect(created.locations.map((l) => l.orgLocationId)).toContain(newLocationId)
+
+		// Close (now a no-op discard, since the post-save `form.reset` cleared dirty state) and confirm the
+		// new service also shows up in the page's own "Associated services" list, not just in the database.
+		// `getByRole('dialog')` alone also matches an unrelated page popover once this drawer is gone, so
+		// check this drawer's own content (same pattern as `drawerCloses` above) rather than the role itself.
+		await dialog.getByRole('button', { name: /close/i }).click()
+		await expect(nameField).not.toBeVisible({ timeout: 15000 })
+		await expect(page.getByText(newServiceName).first()).toBeVisible({ timeout: 15000 })
+	})
+})
