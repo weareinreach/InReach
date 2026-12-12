@@ -259,6 +259,41 @@ test.describe.serial('Linked contact item - Email save warning', () => {
 		const saved = await prisma.orgEmail.findUniqueOrThrow({ where: { id: emailId }, select: { email: true } })
 		expect(saved.email).toBe(confirmedEmail)
 	})
+
+	// A genuinely different action from the two tests above: those edit the shared item's own field from the
+	// ORG page. This unlinks it from the LOCATION instead - the "Unlink from this location" control that
+	// Emails.tsx's `LinkedFromOrgNote` renders next to an org-shared item on a location's own edit page
+	// (confirmed this is the only reachable unlink path for this fixture shape: an org-level/shared item
+	// never renders as a clickable EmailDrawer trigger on a location page - only via this list-level control,
+	// never the drawer's own internal "Unlink from this location" button, which this exact item/context
+	// combination can't reach at all). Last in this serial block since it's a one-way action for this fixture.
+	test('"Unlink from this location" removes it from the location but leaves it on the organization', async ({
+		page,
+	}) => {
+		await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+		// This fixture links all four contact types to the same location, so all four sections render their
+		// own "Unlink from this location" control at once - same section-order convention as the "Create
+		// new"/"Link or create new..." triggers elsewhere in this suite (website, phone, email, socialMedia).
+		await page.getByRole('button', { name: 'Unlink from this location' }).nth(2).click()
+
+		await expect
+			.poll(
+				async () =>
+					prisma.orgLocationEmail.findUnique({
+						where: { orgEmailId_orgLocationId: { orgEmailId: emailId, orgLocationId: locationId } },
+					}),
+				{ timeout: 15000 }
+			)
+			.toBeNull()
+
+		// Still on the organization - unlinking only removes this one location's association.
+		const stillOnOrg = await prisma.organizationEmail.findFirst({ where: { orgEmailId: emailId } })
+		expect(stillOnOrg).not.toBeNull()
+
+		// Re-link it so this fixture is back to its expected shape - this test is the last one in the
+		// block, but `afterAll` only deletes the row itself, not any assumption about its link state.
+		await prisma.orgLocationEmail.create({ data: { orgEmailId: emailId, orgLocationId: locationId } })
+	})
 })
 
 // The contact-list item (ContactInfo/PhoneNumbers.tsx) displays the international format with spaces;
@@ -322,6 +357,30 @@ test.describe.serial('Linked contact item - Phone save warning', () => {
 		})
 		expect(saved.number).toBe('+12025550145')
 	})
+
+	// Same reasoning as Email's own unlink test above - this org-shared phone never renders as a clickable
+	// PhoneDrawer trigger on a location page, only via PhoneNumbers.tsx's own `LinkedFromOrgNote`.
+	test('"Unlink from this location" removes it from the location but leaves it on the organization', async ({
+		page,
+	}) => {
+		await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+		await page.getByRole('button', { name: 'Unlink from this location' }).nth(1).click()
+
+		await expect
+			.poll(
+				async () =>
+					prisma.orgLocationPhone.findUnique({
+						where: { orgLocationId_phoneId: { phoneId, orgLocationId: locationId } },
+					}),
+				{ timeout: 15000 }
+			)
+			.toBeNull()
+
+		const stillOnOrg = await prisma.organizationPhone.findFirst({ where: { phoneId } })
+		expect(stillOnOrg).not.toBeNull()
+
+		await prisma.orgLocationPhone.create({ data: { phoneId, orgLocationId: locationId } })
+	})
 })
 
 const BASE_HANDLE = 'e2e-linked-handle'
@@ -381,5 +440,33 @@ test.describe.serial('Linked contact item - Social Media save warning', () => {
 			select: { username: true },
 		})
 		expect(saved.username).toBe(confirmedHandle)
+	})
+
+	// Same reasoning as Email/Phone's own unlink tests above. Unlike those two, OrgSocialMedia links to
+	// Organization via a direct FK (not a join model) - confirmed unaffected by unlinking a location, which
+	// only ever touches the OrgLocationSocialMedia join row.
+	test('"Unlink from this location" removes it from the location but leaves it on the organization', async ({
+		page,
+	}) => {
+		await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+		await page.getByRole('button', { name: 'Unlink from this location' }).nth(3).click()
+
+		await expect
+			.poll(
+				async () =>
+					prisma.orgLocationSocialMedia.findUnique({
+						where: { orgLocationId_socialMediaId: { socialMediaId, orgLocationId: locationId } },
+					}),
+				{ timeout: 15000 }
+			)
+			.toBeNull()
+
+		const stillOnOrg = await prisma.orgSocialMedia.findUniqueOrThrow({
+			where: { id: socialMediaId },
+			select: { organizationId: true },
+		})
+		expect(stillOnOrg.organizationId).toBe(orgId)
+
+		await prisma.orgLocationSocialMedia.create({ data: { socialMediaId, orgLocationId: locationId } })
 	})
 })

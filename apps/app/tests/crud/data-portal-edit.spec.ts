@@ -172,7 +172,135 @@ test.describe('Contact Info - Social Media save (org edit page)', () => {
 	})
 })
 
-test.describe('Location accessibility - full lifecycle (org location edit page)', () => {
+// Every Contact Info save test above creates its item from the ORG edit page. These three create from the
+// LOCATION edit page instead - a genuinely different code path per drawer (EmailDrawer passes
+// `linkLocationId`, PhoneDrawer passes `orgLocationId` on create, SocialMediaDrawer sets `orgLocationOnly`
+// directly in its createNew reset), each of which the corresponding handler uses to force `locationOnly`/
+// `orgLocationOnly: true` and create the location join row server-side - confirmed by reading each handler,
+// not assumed from the drawer's own form defaults alone.
+//
+// Unlike the org edit page above, this page's ContactInfo section renders low enough to sit under the
+// fixed-to-viewport cookie-consent banner - the same overlap class as #2068/#2071 - so each "Create new"
+// trigger needs this dismissed first or the click just times out waiting for it to become visible/stable.
+const dismissCookieBanner = async (page: import('@playwright/test').Page) => {
+	const cookieBanner = page.getByText('We use necessary cookies to make our site work')
+	if (await cookieBanner.isVisible().catch(() => false)) {
+		await page.getByRole('button', { name: 'Accept', exact: true }).click()
+		await expect(cookieBanner).not.toBeVisible()
+	}
+}
+
+// On the location page, each section's trigger is "Link or create new..." (a Menu, not a direct drawer
+// open) - opening it offers any linkable org-level item plus a "Create new" menu item at the bottom, which
+// is what actually opens the (hidden) create-new drawer trigger. Confirmed via a throwaway debug spec: only
+// the clicked section's own "Create new" menuitem is ever in the DOM at a time, so no further scoping is
+// needed once the right trigger is opened.
+const openCreateNewFromLocation = async (page: import('@playwright/test').Page, sectionIndex: number) => {
+	await page.getByText('Link or create new...', { exact: true }).nth(sectionIndex).click()
+	await page.getByRole('menuitem', { name: 'Create new' }).click()
+}
+
+test.describe('Contact Info - Email save (org location edit page)', () => {
+	test('creating a new email from a location persists it as location-scoped', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+		await dismissCookieBanner(page)
+		await openCreateNewFromLocation(page, 2)
+
+		const testEmail = `e2e-location-${Date.now()}@example.org`
+		await page.getByRole('dialog').getByRole('textbox', { name: /email/i }).fill(testEmail)
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(page.getByText(testEmail)).toBeVisible()
+
+		const saved = await prisma.orgEmail.findFirstOrThrow({
+			where: { email: testEmail },
+			select: { id: true, locationOnly: true },
+		})
+		expect(saved.locationOnly).toBe(true)
+		const link = await prisma.orgLocationEmail.findUnique({
+			where: { orgEmailId_orgLocationId: { orgEmailId: saved.id, orgLocationId: locationId } },
+		})
+		expect(link).not.toBeNull()
+
+		await prisma.orgEmail.deleteMany({ where: { id: saved.id } })
+	})
+})
+
+test.describe('Contact Info - Phone save (org location edit page)', () => {
+	test('creating a new phone from a location persists it as location-scoped', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+		await dismissCookieBanner(page)
+		await openCreateNewFromLocation(page, 1)
+
+		const dialog = page.getByRole('dialog')
+		const testNumber = '2025550188'
+		await dialog.getByRole('textbox', { name: /phone number/i }).fill(testNumber)
+		const typeInput = dialog.getByLabel('Type', { exact: false })
+		await typeInput.fill('Fax')
+		// Not a plain `getByText('Fax')` (what the org-page phone test above uses) - by the time this test
+		// runs, the org-page test has already created a Fax-typed phone on this same shared org, and its
+		// "Link or create new..." menu item (role=menuitem) also contains the literal text "Fax" alongside
+		// the real combobox option (role=option) this needs to pick.
+		await page.getByRole('option', { name: 'Fax', exact: true }).click()
+		await dialog.getByRole('button', { name: /^save$/i }).click()
+
+		const formatted = '(202) 555-0188'
+		await expect(page.getByText(formatted)).toBeVisible()
+
+		// Scoped to this test's own org - a fixed test phone number can otherwise match a same-numbered
+		// leftover from an earlier, interrupted run of this same test under a different org fixture.
+		const saved = await prisma.orgPhone.findFirstOrThrow({
+			where: { number: '+12025550188', organization: { is: { organizationId: orgId } } },
+			select: { id: true, locationOnly: true },
+		})
+		expect(saved.locationOnly).toBe(true)
+		const link = await prisma.orgLocationPhone.findUnique({
+			where: { orgLocationId_phoneId: { phoneId: saved.id, orgLocationId: locationId } },
+		})
+		expect(link).not.toBeNull()
+
+		await prisma.orgPhone.deleteMany({ where: { id: saved.id } })
+	})
+})
+
+test.describe('Contact Info - Social Media save (org location edit page)', () => {
+	test('creating a new social media link from a location persists it as location-scoped', async ({
+		page,
+	}) => {
+		await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+		await dismissCookieBanner(page)
+		await openCreateNewFromLocation(page, 3)
+
+		const dialog = page.getByRole('dialog')
+		await dialog.getByRole('combobox', { name: /^service$/i }).click()
+		await page.getByRole('option').first().click()
+
+		const testUsername = `e2e-location-${Date.now()}`
+		await dialog.getByRole('textbox', { name: /website url/i }).fill(`https://example.org/${testUsername}`)
+		await dialog.getByRole('textbox', { name: /username/i }).fill(testUsername)
+		await dialog.getByRole('button', { name: /^save$/i }).click()
+
+		const displayedUsername = `(${testUsername})`
+		await expect(page.getByText(displayedUsername)).toBeVisible()
+
+		const saved = await prisma.orgSocialMedia.findFirstOrThrow({
+			where: { username: testUsername },
+			select: { id: true, orgLocationOnly: true },
+		})
+		expect(saved.orgLocationOnly).toBe(true)
+		const link = await prisma.orgLocationSocialMedia.findUnique({
+			where: { orgLocationId_socialMediaId: { socialMediaId: saved.id, orgLocationId: locationId } },
+		})
+		expect(link).not.toBeNull()
+
+		await prisma.orgSocialMedia.deleteMany({ where: { id: saved.id } })
+	})
+})
+
+test.describe.serial('Location accessibility & address fields (org location edit page)', () => {
 	test('cycling Accessible -> Not accessible -> No info never errors, and a later unrelated save still works', async ({
 		page,
 	}, testInfo) => {
@@ -232,5 +360,50 @@ test.describe('Location accessibility - full lifecycle (org location edit page)'
 		expect(renamed.name).toBe('E2E Test Location (renamed)')
 
 		expect(errors).toEqual([])
+	})
+
+	test('editing City, State, and Postal code saves and persists them', async ({ page }) => {
+		// Guarantees the State <Select> has real options regardless of which country the shared beforeAll
+		// happened to pick (govDistOptions is empty - and the Select disabled - for a country with no
+		// gov-dist entries at all).
+		const countryWithStates = await prisma.country.findFirstOrThrow({
+			where: { govDist: { some: {} } },
+			select: { id: true },
+		})
+		await prisma.orgLocation.update({
+			where: { id: locationId },
+			data: { country: { connect: { id: countryWithStates.id } } },
+		})
+
+		await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+		await page.getByText('Testville').first().click()
+
+		const dialog = page.getByRole('dialog')
+		// Street1 is deliberately NOT covered here - under AddressVisibility.FULL (this fixture's value),
+		// it renders as a Google Places autocomplete combobox (AddressAutocompleteField), not a plain
+		// text field; driving it would mean depending on a real external API call. City/State/Postal code
+		// all render as plain fields under FULL, which is what's exercised below.
+		const cityField = dialog.getByRole('textbox', { name: 'City' })
+		await expect(cityField).toHaveValue('Testville')
+		const newCity = `E2E City ${Date.now()}`
+		await cityField.fill(newCity)
+
+		await dialog.getByRole('combobox', { name: 'State' }).click()
+		await page.getByRole('option').first().click()
+
+		const postalField = dialog.getByRole('textbox', { name: 'Postal code' })
+		const newPostal = '90210'
+		await postalField.fill(newPostal)
+
+		await dialog.getByRole('button', { name: /^save$/i }).click()
+		await expect(page.getByRole('heading', { name: 'Edit Location' })).not.toBeVisible({ timeout: 15000 })
+
+		const saved = await prisma.orgLocation.findUniqueOrThrow({
+			where: { id: locationId },
+			select: { city: true, postCode: true, govDistId: true },
+		})
+		expect(saved.city).toBe(newCity)
+		expect(saved.postCode).toBe(newPostal)
+		expect(saved.govDistId).not.toBeNull()
 	})
 })

@@ -170,4 +170,90 @@ test.describe.serial('Service edit flows (shared service fixture)', () => {
 			expect(areaCount).toBeGreaterThan(0)
 		})
 	})
+
+	test.describe('Service name edit', () => {
+		test('editing an existing service name saves and persists on reopen', async ({ page }) => {
+			await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+			await openServiceDrawer(page)
+
+			const nameField = page.getByRole('textbox', { name: 'Service Name' })
+			await expect(nameField).toHaveValue('E2E Test Service')
+			const newName = `E2E Test Service Renamed ${Date.now()}`
+			await nameField.fill(newName)
+			await page
+				.getByRole('dialog')
+				.getByRole('button', { name: /^save$/i })
+				.click()
+			await drawerCloses(page)
+
+			// `openServiceDrawer` (and every test after this one in this shared-fixture block) looks the
+			// service up by its original literal display text - renamed back here so later tests still
+			// find it, the same reason this block is `.serial()` in the first place.
+			await page.getByText(newName).first().click()
+			await expect(page.getByRole('textbox', { name: 'Service Name' })).toHaveValue(newName)
+			await page.getByRole('textbox', { name: 'Service Name' }).fill('E2E Test Service')
+			await page
+				.getByRole('dialog')
+				.getByRole('button', { name: /^save$/i })
+				.click()
+			await drawerCloses(page)
+
+			const restored = await prisma.orgService.findUniqueOrThrow({
+				where: { id: serviceId },
+				select: { serviceName: { select: { tsKey: { select: { text: true } } } } },
+			})
+			expect(restored.serviceName?.tsKey.text).toBe('E2E Test Service')
+		})
+	})
+
+	test.describe('Service visibility status', () => {
+		test('toggling Published and Deleted saves and persists', async ({ page }) => {
+			await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+			await openServiceDrawer(page)
+
+			const publishedCheckbox = page.getByRole('checkbox', { name: 'Published' })
+			const deletedCheckbox = page.getByRole('checkbox', { name: 'Deleted' })
+			await expect(publishedCheckbox).toBeChecked()
+			await expect(deletedCheckbox).not.toBeChecked()
+
+			await publishedCheckbox.uncheck()
+			await deletedCheckbox.check()
+			await page
+				.getByRole('dialog')
+				.getByRole('button', { name: /^save$/i })
+				.click()
+			await drawerCloses(page)
+
+			await expect
+				.poll(
+					async () => {
+						const saved = await prisma.orgService.findUniqueOrThrow({
+							where: { id: serviceId },
+							select: { published: true, deleted: true },
+						})
+						return saved
+					},
+					{ timeout: 15000 }
+				)
+				.toEqual({ published: false, deleted: true })
+
+			// Restored at the end - the Service area test above this block doesn't depend on either
+			// flag, but leaving the shared fixture in its original state is cheap and avoids surprising
+			// whichever test runs here next if this file grows further.
+			await openServiceDrawer(page)
+			await page.getByRole('checkbox', { name: 'Published' }).check()
+			await page.getByRole('checkbox', { name: 'Deleted' }).uncheck()
+			await page
+				.getByRole('dialog')
+				.getByRole('button', { name: /^save$/i })
+				.click()
+			await drawerCloses(page)
+
+			const restored = await prisma.orgService.findUniqueOrThrow({
+				where: { id: serviceId },
+				select: { published: true, deleted: true },
+			})
+			expect(restored).toEqual({ published: true, deleted: false })
+		})
+	})
 })
