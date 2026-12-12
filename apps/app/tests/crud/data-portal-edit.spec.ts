@@ -91,6 +91,87 @@ test.describe('Contact Info - Website save (org edit page)', () => {
 	})
 })
 
+test.describe('Contact Info - Email save (org edit page)', () => {
+	test('creating a new email persists it without a refresh, and reopening shows the saved value', async ({
+		page,
+	}) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		// ContactInfo's default section order is website, phone, email, socialMedia - each section always
+		// renders exactly one "Create new" trigger regardless of how many items it already has, so this
+		// index is stable. Email is the 3rd section (index 2).
+		await page.getByText('Create new', { exact: true }).nth(2).click()
+
+		const testEmail = `e2e-${Date.now()}@example.org`
+		await page.getByRole('dialog').getByRole('textbox', { name: /email/i }).fill(testEmail)
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(page.getByText(testEmail)).toBeVisible()
+
+		await page.getByText(testEmail).click()
+		await expect(page.getByRole('dialog').getByRole('textbox', { name: /email/i })).toHaveValue(testEmail)
+	})
+})
+
+test.describe('Contact Info - Phone save (org edit page)', () => {
+	test('creating a new phone persists it without a refresh, and reopening shows the saved value', async ({
+		page,
+	}) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText('Create new', { exact: true }).nth(1).click()
+
+		const dialog = page.getByRole('dialog')
+		const testNumber = '2025550179'
+		await dialog.getByRole('textbox', { name: /phone number/i }).fill(testNumber)
+
+		// A phone type is required to save (mutation.upsert.schema.ts) - this Combobox needs typing then
+		// picking the matching option, not just a direct value set (see PhoneDrawer's own test suite).
+		const typeInput = dialog.getByLabel('Type', { exact: false })
+		await typeInput.fill('Fax')
+		await page.getByText('Fax', { exact: true }).click()
+
+		await dialog.getByRole('button', { name: /^save$/i }).click()
+
+		// PhoneNumberEntry displays the national-formatted value, not the raw digits typed in.
+		const formatted = '(202) 555-0179'
+		await expect(page.getByText(formatted)).toBeVisible()
+
+		await page.getByText(formatted).click()
+		await expect(page.getByRole('dialog').getByRole('textbox', { name: /phone number/i })).toHaveValue(
+			formatted
+		)
+	})
+})
+
+test.describe('Contact Info - Social Media save (org edit page)', () => {
+	test('creating a new social media link persists it without a refresh, and reopening shows the saved value', async ({
+		page,
+	}) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText('Create new', { exact: true }).nth(3).click()
+
+		const dialog = page.getByRole('dialog')
+		await dialog.getByRole('combobox', { name: /^service$/i }).click()
+		await page.getByRole('option').first().click()
+
+		const testUsername = `e2e-${Date.now()}`
+		await dialog.getByRole('textbox', { name: /website url/i }).fill(`https://example.org/${testUsername}`)
+		await dialog.getByRole('textbox', { name: /username/i }).fill(testUsername)
+		await dialog.getByRole('button', { name: /^save$/i }).click()
+
+		// SocialMedia's list item displays the username wrapped in parens, not the raw field value.
+		const displayedUsername = `(${testUsername})`
+		await expect(page.getByText(displayedUsername)).toBeVisible()
+
+		await page.getByText(displayedUsername).click()
+		await expect(page.getByRole('dialog').getByRole('textbox', { name: /username/i })).toHaveValue(
+			testUsername
+		)
+	})
+})
+
 test.describe('Location accessibility - full lifecycle (org location edit page)', () => {
 	test('cycling Accessible -> Not accessible -> No info never errors, and a later unrelated save still works', async ({
 		page,

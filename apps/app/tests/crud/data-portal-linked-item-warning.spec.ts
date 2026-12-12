@@ -10,8 +10,9 @@ import path from 'node:path'
  * that's linked to one or more locations is the same underlying row shown in multiple places - editing it
  * from the org level changes it everywhere it's linked, and this warns before saving.
  *
- * Covers Website only, as the representative case - Email/Phone/SocialMedia drawers share the exact same
- * `useLinkedItemSaveWarning`/`LinkedItemSaveWarningModal` components, so this isn't Website-specific logic.
+ * Covers all four contact types (Website, Email, Phone, Social Media) - each gets its own linked fixture and
+ * its own cancel/confirm pair, rather than assuming the shared `useLinkedItemSaveWarning`/
+ * `LinkedItemSaveWarningModal` components behave identically for all four just because the code is shared.
  *
  * `assertEditableFromContext` (the server-side counterpart enforced in the same commits, blocking an
  * `editContext: 'location'` claim on a non-location-only item) is NOT covered here: the UI never exposes an
@@ -24,6 +25,9 @@ let orgId: string
 let orgSlug: string
 let locationId: string
 let websiteId: string
+let emailId: string
+let phoneId: string
+let socialMediaId: string
 let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
@@ -73,10 +77,59 @@ test.beforeAll(async () => {
 			locations: { create: [{ location: { connect: { id: locationId } } }] },
 		},
 	})
+
+	// Same "shared" shape as the website above, one fixture per remaining contact type - this is what
+	// actually proves the warning/useLinkedItemSaveWarning mechanism holds for all four drawers, not just
+	// assumed true from them sharing the same component.
+	// OrgEmail links to Organization through a join model (OrganizationEmail[]), not a direct FK, unlike
+	// OrgWebsite/OrgSocialMedia above/below.
+	emailId = generateId('orgEmail')
+	await prisma.orgEmail.create({
+		data: {
+			id: emailId,
+			email: 'e2e-linked-email@example.org',
+			locationOnly: false,
+			organization: { create: [{ organization: { connect: { id: orgId } } }] },
+			locations: { create: [{ location: { connect: { id: locationId } } }] },
+		},
+	})
+
+	// OrgPhone also links through a join model (OrganizationPhone?, singular/optional here rather than an
+	// array), not a direct FK.
+	const phoneType = await prisma.phoneType.findFirstOrThrow({ select: { id: true } })
+	phoneId = generateId('orgPhone')
+	await prisma.orgPhone.create({
+		data: {
+			id: phoneId,
+			number: '+12025550143',
+			locationOnly: false,
+			country: { connect: { id: country.id } },
+			phoneType: { connect: { id: phoneType.id } },
+			organization: { create: { organization: { connect: { id: orgId } } } },
+			locations: { create: [{ location: { connect: { id: locationId } } }] },
+		},
+	})
+
+	const socialMediaService = await prisma.socialMediaService.findFirstOrThrow({ select: { id: true } })
+	socialMediaId = generateId('orgSocialMedia')
+	await prisma.orgSocialMedia.create({
+		data: {
+			id: socialMediaId,
+			username: 'e2e-linked-handle',
+			url: 'https://example.org/e2e-linked-handle',
+			orgLocationOnly: false,
+			service: { connect: { id: socialMediaService.id } },
+			organization: { connect: { id: orgId } },
+			locations: { create: [{ location: { connect: { id: locationId } } }] },
+		},
+	})
 })
 
 test.afterAll(async () => {
 	await prisma.orgWebsite.deleteMany({ where: { id: websiteId } })
+	await prisma.orgEmail.deleteMany({ where: { id: emailId } })
+	await prisma.orgPhone.deleteMany({ where: { id: phoneId } })
+	await prisma.orgSocialMedia.deleteMany({ where: { id: socialMediaId } })
 	await prisma.orgLocation.deleteMany({ where: { id: locationId } })
 	await prisma.organization.deleteMany({ where: { id: orgId } })
 })
@@ -151,5 +204,182 @@ test.describe.serial('Linked contact item - "Shared contact info" save warning',
 			select: { url: true },
 		})
 		expect(saved.url).toBe(confirmedUrl)
+	})
+})
+
+const BASE_EMAIL = 'e2e-linked-email@example.org'
+
+test.describe.serial('Linked contact item - Email save warning', () => {
+	test.beforeEach(async () => {
+		await prisma.orgEmail.update({ where: { id: emailId }, data: { email: BASE_EMAIL } })
+	})
+
+	test('canceling the warning leaves the edit unsaved', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText(BASE_EMAIL).click()
+
+		const emailField = page.getByRole('dialog').getByRole('textbox', { name: /email/i })
+		await expect(emailField).toHaveValue(BASE_EMAIL)
+		await emailField.fill('e2e-linked-email-CANCELED@example.org')
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(warningDialog(page)).toBeVisible()
+		await expect(warningDialog(page).getByText('E2E Linked-Item Location')).toBeVisible()
+		await warningDialog(page)
+			.getByRole('button', { name: /^cancel$/i })
+			.click()
+		await expect(warningDialog(page)).not.toBeVisible()
+
+		const saved = await prisma.orgEmail.findUniqueOrThrow({ where: { id: emailId }, select: { email: true } })
+		expect(saved.email).toBe(BASE_EMAIL)
+	})
+
+	test('confirming the warning saves the edit', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText(BASE_EMAIL).click()
+
+		const emailField = page.getByRole('dialog').getByRole('textbox', { name: /email/i })
+		await expect(emailField).toHaveValue(BASE_EMAIL)
+		const confirmedEmail = `e2e-linked-email-confirmed-${Date.now()}@example.org`
+		await emailField.fill(confirmedEmail)
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(warningDialog(page)).toBeVisible()
+		await warningDialog(page)
+			.getByRole('button', { name: /^save$/i })
+			.click()
+		await expect(warningDialog(page)).not.toBeVisible({ timeout: 15000 })
+
+		const saved = await prisma.orgEmail.findUniqueOrThrow({ where: { id: emailId }, select: { email: true } })
+		expect(saved.email).toBe(confirmedEmail)
+	})
+})
+
+// The contact-list item (ContactInfo/PhoneNumbers.tsx) displays the international format with spaces;
+// the drawer's own number field (PhoneNumberEntry) displays the national format with parens - these are
+// genuinely different strings for the same number, not a typo.
+const LIST_ITEM_PHONE_DISPLAY = '+1 202 555 0143'
+const FORM_FIELD_PHONE_DISPLAY = '(202) 555-0143'
+
+test.describe.serial('Linked contact item - Phone save warning', () => {
+	test.beforeEach(async () => {
+		await prisma.orgPhone.update({ where: { id: phoneId }, data: { number: '+12025550143' } })
+	})
+
+	test('canceling the warning leaves the edit unsaved', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText(LIST_ITEM_PHONE_DISPLAY).click()
+
+		const numberField = page.getByRole('dialog').getByRole('textbox', { name: /phone number/i })
+		await expect(numberField).toHaveValue(FORM_FIELD_PHONE_DISPLAY)
+		await numberField.fill('2025550144')
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(warningDialog(page)).toBeVisible()
+		await expect(warningDialog(page).getByText('E2E Linked-Item Location')).toBeVisible()
+		await warningDialog(page)
+			.getByRole('button', { name: /^cancel$/i })
+			.click()
+		await expect(warningDialog(page)).not.toBeVisible()
+
+		const saved = await prisma.orgPhone.findUniqueOrThrow({
+			where: { id: phoneId },
+			select: { number: true },
+		})
+		expect(saved.number).toBe('+12025550143')
+	})
+
+	test('confirming the warning saves the edit', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText(LIST_ITEM_PHONE_DISPLAY).click()
+
+		const numberField = page.getByRole('dialog').getByRole('textbox', { name: /phone number/i })
+		await expect(numberField).toHaveValue(FORM_FIELD_PHONE_DISPLAY)
+		await numberField.fill('2025550145')
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(warningDialog(page)).toBeVisible()
+		await warningDialog(page)
+			.getByRole('button', { name: /^save$/i })
+			.click()
+		await expect(warningDialog(page)).not.toBeVisible({ timeout: 15000 })
+
+		const saved = await prisma.orgPhone.findUniqueOrThrow({
+			where: { id: phoneId },
+			select: { number: true },
+		})
+		expect(saved.number).toBe('+12025550145')
+	})
+})
+
+const BASE_HANDLE = 'e2e-linked-handle'
+
+test.describe.serial('Linked contact item - Social Media save warning', () => {
+	test.beforeEach(async () => {
+		await prisma.orgSocialMedia.update({ where: { id: socialMediaId }, data: { username: BASE_HANDLE } })
+	})
+
+	test('canceling the warning leaves the edit unsaved', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText(`(${BASE_HANDLE})`).click()
+
+		const usernameField = page.getByRole('dialog').getByRole('textbox', { name: /username/i })
+		await expect(usernameField).toHaveValue(BASE_HANDLE)
+		await usernameField.fill('e2e-linked-handle-CANCELED')
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(warningDialog(page)).toBeVisible()
+		await expect(warningDialog(page).getByText('E2E Linked-Item Location')).toBeVisible()
+		await warningDialog(page)
+			.getByRole('button', { name: /^cancel$/i })
+			.click()
+		await expect(warningDialog(page)).not.toBeVisible()
+
+		const saved = await prisma.orgSocialMedia.findUniqueOrThrow({
+			where: { id: socialMediaId },
+			select: { username: true },
+		})
+		expect(saved.username).toBe(BASE_HANDLE)
+	})
+
+	test('confirming the warning saves the edit', async ({ page }) => {
+		await page.goto(`/org/${orgSlug}/edit`)
+		await page.getByText(`(${BASE_HANDLE})`).click()
+
+		const usernameField = page.getByRole('dialog').getByRole('textbox', { name: /username/i })
+		await expect(usernameField).toHaveValue(BASE_HANDLE)
+		const confirmedHandle = `e2e-linked-handle-confirmed-${Date.now()}`
+		await usernameField.fill(confirmedHandle)
+		await page
+			.getByRole('dialog')
+			.getByRole('button', { name: /^save$/i })
+			.click()
+
+		await expect(warningDialog(page)).toBeVisible()
+		await warningDialog(page)
+			.getByRole('button', { name: /^save$/i })
+			.click()
+		await expect(warningDialog(page)).not.toBeVisible({ timeout: 15000 })
+
+		const saved = await prisma.orgSocialMedia.findUniqueOrThrow({
+			where: { id: socialMediaId },
+			select: { username: true },
+		})
+		expect(saved.username).toBe(confirmedHandle)
 	})
 })
