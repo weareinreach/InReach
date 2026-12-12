@@ -53,13 +53,24 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 	({ serviceId: passedServiceId, createNew, autoAttachAttributeTag, autoOpen, ...props }, ref) => {
 		const { id: organizationId } = useOrgInfo()
 		const router = useRouter()
-		const serviceId = useMemo(() => passedServiceId ?? generateId('orgService'), [passedServiceId])
+		// For a `createNew` instance, this component is a single static element rendered once in the
+		// page tree (see edit.tsx call sites) - it never unmounts between uses, so a plain `useMemo` here
+		// would generate the id once and reuse it forever, meaning a second "Add new service" click after
+		// a successful save would silently overwrite the first save instead of creating a new row. Kept
+		// as resettable state instead, and regenerated in `serviceUpsert`'s `onSuccess` once a create
+		// actually lands - see the comment there.
+		const [generatedServiceId, setGeneratedServiceId] = useState(() => generateId('orgService'))
+		const serviceId = passedServiceId ?? generatedServiceId
 		const [drawerOpened, drawerHandler] = useDisclosure(false)
 		const [modalOpened, modalHandler] = useDisclosure(false)
 		const [hasAttributeChanges, setHasAttributeChanges] = useState(false)
 		const [pendingAutoAttach, setPendingAutoAttach] = useState(false)
 		const [duplicatedServiceId, setDuplicatedServiceId] = useState<string | null>(null)
 		const hasAutoAttachedRef = useRef(false)
+		// Set alongside `setPendingAutoAttach(true)` below, read by the auto-attach effect instead of the
+		// reactive `serviceId` - decouples "which service does this pending attach belong to" from
+		// `serviceId` potentially already having moved on to the next create by the time the effect runs.
+		const pendingAutoAttachServiceIdRef = useRef<string | null>(null)
 		const autoOpenDuplicateRef = useRef<HTMLButtonElement>(null)
 		const notifySave = useNewNotification({ displayText: 'Saved', icon: 'success' })
 		const notifySaveError = useNewNotification({
@@ -152,12 +163,15 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 		})
 		const serviceUpsert = api.service.upsert.useMutation({
 			onSuccess: () => {
+				// Captured before any state below can move `serviceId` on to the next create.
+				const savedServiceId = serviceId
 				notifySave()
 				apiUtils.location.invalidate()
 				apiUtils.service.invalidate()
 				if (isNew) {
-					apiUtils.service.forServiceEditDrawer.invalidate(serviceId)
+					apiUtils.service.forServiceEditDrawer.invalidate(savedServiceId)
 					if (autoAttachAttributeTag) {
+						pendingAutoAttachServiceIdRef.current = savedServiceId
 						setPendingAutoAttach(true)
 					}
 				}
@@ -167,7 +181,24 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 						modalHandler.close()
 					}, 500)
 				}
-				form.reset(form.getValues())
+				if (isNew && !passedServiceId) {
+					// The service that was just created keeps `savedServiceId` (already handed off above) -
+					// this instance moves on to a genuinely fresh id/blank form so a second "Add new
+					// service" click doesn't reopen the just-created service under a blank-looking form and
+					// silently overwrite it on the next save.
+					hasAutoAttachedRef.current = false
+					setGeneratedServiceId(generateId('orgService'))
+					form.reset({
+						name: { text: '' },
+						description: { text: '' },
+						services: [],
+						published: true,
+						deleted: false,
+						organizationId: organizationId ?? '',
+					})
+				} else {
+					form.reset(form.getValues())
+				}
 				setHasAttributeChanges(false)
 			},
 			// Without this, a failed save (network blip, a server-side validation rejection, an
@@ -185,7 +216,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 				attachAttribute.mutate({
 					id: generateId('attributeSupplement'),
 					attributeId: autoAttachAttributeId,
-					serviceId,
+					serviceId: pendingAutoAttachServiceIdRef.current ?? serviceId,
 				})
 				setPendingAutoAttach(false)
 			}

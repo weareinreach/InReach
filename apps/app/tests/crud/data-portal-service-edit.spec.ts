@@ -342,4 +342,70 @@ test.describe('Create new service (end-to-end)', () => {
 		await expect(nameField).not.toBeVisible({ timeout: 15000 })
 		await expect(page.getByText(newServiceName).first()).toBeVisible({ timeout: 15000 })
 	})
+
+	test('creating a second service from the same drawer instance (no reload) does not overwrite the first', async ({
+		page,
+	}) => {
+		// Regression coverage for a real bug: this drawer instance never unmounts between uses (it's a
+		// single static element in the page tree, not re-created per click), and before `serviceUpsert`'s
+		// `onSuccess` started regenerating the id/blanking the form on a successful create, a second
+		// "Add new service" click in the same page load reopened the same instance pre-filled with the
+		// first service's name - editing and saving that silently renamed/overwrote the first service
+		// instead of creating a second row, since the upsert is keyed on an id that never changed.
+		const firstName = `E2E Second-Create Regression First ${Date.now()}`
+		const secondName = `E2E Second-Create Regression Second ${Date.now()}`
+		await page.goto(`/org/${newOrgSlug}/${newLocationId}/edit`)
+
+		const addButton = page.getByRole('button', { name: 'Add new service' })
+		const dialog = page.getByRole('dialog')
+		const nameField = dialog.getByRole('textbox', { name: 'Service Name' })
+
+		await addButton.click()
+		await expect(nameField).toHaveValue('')
+		await nameField.fill(firstName)
+		await dialog.getByRole('button', { name: /^save$/i }).click()
+		await expect
+			.poll(
+				async () =>
+					prisma.orgService.findFirst({
+						where: { organizationId: newOrgId, serviceName: { tsKey: { text: firstName } } },
+						select: { id: true },
+					}),
+				{ timeout: 15000 }
+			)
+			.not.toBeNull()
+		await dialog.getByRole('button', { name: /close/i }).click()
+		await expect(nameField).not.toBeVisible({ timeout: 15000 })
+
+		// Same page load, same drawer instance, no reload - the exact path that used to overwrite the
+		// first service. A blank name field here (rather than the first service's name) is itself part of
+		// the fix.
+		await addButton.click()
+		await expect(nameField).toBeVisible()
+		await expect(nameField).toHaveValue('')
+		await nameField.fill(secondName)
+		await dialog.getByRole('button', { name: /^save$/i }).click()
+		await expect
+			.poll(
+				async () =>
+					prisma.orgService.findFirst({
+						where: { organizationId: newOrgId, serviceName: { tsKey: { text: secondName } } },
+						select: { id: true },
+					}),
+				{ timeout: 15000 }
+			)
+			.not.toBeNull()
+
+		const [first, second] = await Promise.all([
+			prisma.orgService.findFirstOrThrow({
+				where: { organizationId: newOrgId, serviceName: { tsKey: { text: firstName } } },
+				select: { id: true },
+			}),
+			prisma.orgService.findFirstOrThrow({
+				where: { organizationId: newOrgId, serviceName: { tsKey: { text: secondName } } },
+				select: { id: true },
+			}),
+		])
+		expect(first.id).not.toBe(second.id)
+	})
 })
