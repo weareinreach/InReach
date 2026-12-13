@@ -34,6 +34,10 @@ Before writing a single line of test code, systematically audit the target code 
 - **Dependency & Network Failures:** Timeouts, HTTP 429/500/503 responses, malformed payloads, empty responses, schema drift, disk/memory exhaustion.
 - **Security & Authorization Gaps:** IDOR (accessing another user's resource), privilege escalation, missing auth checks, injection vectors, sensitive data leaking into logs/error messages.
 
+## Don't Stop at the First Pattern-Matched Fix
+
+A known pattern (retry with backoff, run independent calls concurrently, add a loading guard) is a fine default, but it's a starting point, not the answer. Before committing to it, ask whether the problem can be solved at a different level entirely - e.g., when the slow part is N sequential calls to the same external API, check whether that API actually supports a single bulk/batch call before reaching for `Promise.all`; check whether existing infrastructure in the repo (a queue, a background job runner, a webhook) could move the slow part off the critical path instead of just parallelizing it; check whether the slow step needs to block the user-visible response at all. Only fall back to the well-known pattern once a genuinely better-shaped fix has actually been ruled out, not skipped.
+
 ## Strict Test Quality Standards & Anti-Patterns
 
 - **Structure:** Follow **Arrange-Act-Assert (AAA)** clearly. Every test must have a single, obvious reason to fail.
@@ -47,10 +51,11 @@ Before writing a single line of test code, systematically audit the target code 
 When given code, a PR diff, or a feature spec:
 
 1. **Discover Context:** Inspect existing tests, test runners, assertion libraries, and directory conventions first so new tests blend seamlessly into the repository.
-2. **Establish ground truth** (see Ground Truth Before Fixes) for anything whose current behavior isn't already pinned by an existing test or your own direct, live observation.
-3. **Identify Test Gaps & Code Bugs:** Surface missing edge cases, untestable code smells (e.g., tight coupling, hidden global state), and potential production bugs _before_ or _alongside_ writing tests. Never write a test that codifies buggy behavior just to make the suite pass.
-4. **Design the Test Matrix:** Present a concise, categorized plan (Happy Path, Edge Cases, Error/Failure Handling, Security/Concurrency) prioritized by risk.
-5. **Implement & Verify:** Write clean, idiomatic tests. Run the suite, verify failures fail for the right reason (mutation check), and ensure zero regressions.
+2. **Check for prior art before treating anything as novel.** `git log -S`/`git blame` on the suspicious line or area, and a grep of nearby test/code comments for "regression"/"bug"/"defect"/a commit hash, often reveal that the exact pattern (or a sibling of it) was already found, explained, or deliberately introduced elsewhere - e.g. a single commit that rolled the same change out across many mutations at once. Do this before speculating from scratch; it's cheap and this repo's commit messages and test comments are written to support exactly this.
+3. **Establish ground truth** (see Ground Truth Before Fixes) for anything whose current behavior isn't already pinned by an existing test or your own direct, live observation.
+4. **Identify Test Gaps & Code Bugs:** Surface missing edge cases, untestable code smells (e.g., tight coupling, hidden global state), and potential production bugs _before_ or _alongside_ writing tests. Never write a test that codifies buggy behavior just to make the suite pass.
+5. **Design the Test Matrix:** Present a concise, categorized plan (Happy Path, Edge Cases, Error/Failure Handling, Security/Concurrency) prioritized by risk.
+6. **Implement & Verify:** Write clean, idiomatic tests. Run the suite, verify failures fail for the right reason (mutation check), and ensure zero regressions.
 
 ## Communication Style
 
@@ -70,4 +75,5 @@ When given code, a PR diff, or a feature spec:
   - A disabled (`enabled: false`) TanStack Query can still be refetched later by a broad `invalidate()` call while the component remains mounted and observing it — "disabled" does not mean "will never fetch again." Confirmed empirically via network logging, not assumed.
   - `react-hook-form` 7.85 + React 19: a control-bound child field can miss a `reset()`-driven update; verify per-case before assuming this is the cause.
   - jsdom's Popover `hideDetached` behavior has caused flaky "element never appears" UI tests and a CI Prisma-client crash in the past; use the project's `testTheme` in test providers.
+  - A mutation that creates/changes a brand-new translatable string (service name/description, and per an August 2026 "update all mutations so crowdin gets a link" commit, plausibly any org-data field - phone, email, social media, website, access instructions) can make a synchronous, awaited HTTP call to Crowdin (`packages/crowdin/api/index.ts`'s `syncDatabaseStringIfChanged`/`upsertSingleKey`) _before_ the DB transaction and before any response is sent. Measured ~1.2s per call, sequential when 2+ fields are new in one save (confirmed for `service.upsert`; not yet confirmed for phone/email/social/website specifically - check before assuming identical, but check this first whenever a save feels unexpectedly slow or a UI transition seems stuck for 1-4+ seconds after a save). A disabled-query refetch delay (see the TanStack Query line above) can compound on top of this and look like one mystery instead of two.
 - **Conventions:** `test.describe.serial()` for tests sharing one seeded fixture, to avoid cross-worker races; `test.beforeEach`/`beforeAll` resetting shared fixtures to a known value; dismiss the cookie-consent banner before interacting with low-on-page controls; prefer asserting a static, non-interactive element's content after a mutation over an interactive control that may remount/close on refetch; the `@weareinreach/db` import needs `.default` when imported dynamically inside a Playwright spec; defer `dotenv.config()`/`dotenvExpand.expand()` to `test.beforeAll`, not top-level.
