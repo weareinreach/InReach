@@ -64,6 +64,16 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 		// a background refetch - so this tracks that gap explicitly instead of letting the drawer look
 		// "done" (toast shown, Close/Save usable) before it actually is.
 		const [awaitingCreatedServiceData, setAwaitingCreatedServiceData] = useState(false)
+		// Also set alongside `awaitingCreatedServiceData`, but never cleared - used only to flip the
+		// query below from disabled to enabled. Before this existed, a just-created service's own data
+		// only ever arrived as an incidental side effect of some *other*, already-enabled component
+		// elsewhere on the same page querying the same id (e.g. a service list rendering a real, enabled
+		// drawer instance per row) - confirmed live (2026-12-13) that pages with no such list (the org
+		// edit page's "Add Remote Service", which shows no per-service list at all) never received that
+		// data at all, leaving `awaitingCreatedServiceData` stuck until its safety timeout on every use.
+		// Enabling this instance's own query directly once it has something real to fetch removes that
+		// dependency on an unrelated component happening to exist elsewhere on the page.
+		const [hasCreatedThisSession, setHasCreatedThisSession] = useState(false)
 		const [duplicatedServiceId, setDuplicatedServiceId] = useState<string | null>(null)
 		const hasAutoAttachedRef = useRef(false)
 		const autoOpenDuplicateRef = useRef<HTMLButtonElement>(null)
@@ -78,7 +88,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 
 		const { data, error, isPlaceholderData } = api.service.forServiceEditDrawer.useQuery(serviceId, {
 			refetchOnWindowFocus: false,
-			enabled: !createNew,
+			enabled: !createNew || hasCreatedThisSession,
 			placeholderData: {
 				accessDetails: [],
 				attributes: [],
@@ -167,10 +177,13 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 					}
 					if (!passedServiceId) {
 						// A brand-new service's real data (Published/Deleted, hours, attributes, coverage
-						// area) isn't in this response - it arrives later via the invalidate() calls above
-						// triggering a background refetch. Hold the "Saved" toast and keep Close/Save
-						// blocked until that actually lands (see the effect below), instead of signaling
-						// "done" while the drawer still shows the create-mode placeholder.
+						// area) isn't in this response - it needs its own fetch. `hasCreatedThisSession`
+						// enables this instance's own query (below) directly, rather than depending on
+						// some other, already-enabled component elsewhere on the page to incidentally
+						// populate the shared cache for this id. Hold the "Saved" toast and keep Close/Save
+						// blocked until that fetch actually lands (see the effect below), instead of
+						// signaling "done" while the drawer still shows the create-mode placeholder.
+						setHasCreatedThisSession(true)
 						setAwaitingCreatedServiceData(true)
 					} else {
 						notifySave()
