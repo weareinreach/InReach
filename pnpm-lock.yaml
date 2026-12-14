@@ -432,8 +432,8 @@ importers:
         specifier: 1.11.21
         version: 1.11.21
       i18next:
-        specifier: 23.16.3
-        version: 23.16.3
+        specifier: 26.3.4
+        version: 26.3.4(typescript@5.6.3)
       next:
         specifier: 16.4.6
         version: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.17.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -445,7 +445,7 @@ importers:
         version: 19.2.8(react@19.2.8)
       react-i18next:
         specifier: 15.1.0
-        version: 15.1.0(i18next@23.16.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 15.1.0(i18next@26.3.4(typescript@5.6.3))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
     devDependencies:
       '@next/bundle-analyzer':
         specifier: 16.3.1
@@ -749,8 +749,8 @@ importers:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.7.0)
       i18next:
-        specifier: 23.16.3
-        version: 23.16.3
+        specifier: 26.3.4
+        version: 26.3.4(typescript@5.6.3)
       inquirer-search-list:
         specifier: 1.2.6
         version: 1.2.6
@@ -9432,8 +9432,13 @@ packages:
   i18next-resources-to-backend@1.2.3:
     resolution: {integrity: sha512-8Y/LLAm5fqZc2ckQxtTWbu75ndjNLzF7mcYl6rhc4g+WBopIsG3YhdYqF5qhJy64tlYhlU2KSSnEgW3gGHLqwg==}
 
-  i18next@23.16.3:
-    resolution: {integrity: sha512-e8q9gFyjrou5v/hBXgRwtWVK7Gp5So19Kf42spJlijGDfkin5abYFHlblonmD2GFYcsf9XIT7MpVuveJq/VCcA==}
+  i18next@26.3.4:
+    resolution: {integrity: sha512-pa7m0d7pBDqGHZxljT+WPFeyFgQ7P7SciPPo1tTqYuO0z4sqADYhwnBESmmGp/wEof1inwdls/k8ZgTg8rxFHA==}
+    peerDependencies:
+      typescript: ^5 || ^6
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   i18next@26.3.6:
     resolution: {integrity: sha512-Bu5Z2nAXgfVyM8xvW3jk9EKRIuX37PudsrBViThNFx7CR7aaYTpP01cxNB/E4c4UUzTDiAZRstEhsRfPOL/8xA==}
@@ -23451,9 +23456,9 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
 
-  i18next@23.16.3:
-    dependencies:
-      '@babel/runtime': 7.29.7
+  i18next@26.3.4(typescript@5.6.3):
+    optionalDependencies:
+      typescript: 5.6.3
 
   i18next@26.3.6(typescript@5.6.3):
     optionalDependencies:
@@ -27110,11 +27115,11 @@ snapshots:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  react-i18next@15.1.0(i18next@23.16.3)(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
+  react-i18next@15.1.0(i18next@26.3.4(typescript@5.6.3))(react-dom@19.2.8(react@19.2.8))(react@19.2.8):
     dependencies:
       '@babel/runtime': 7.29.7
       html-parse-stringify: 3.0.1
-      i18next: 23.16.3
+      i18next: 26.3.4(typescript@5.6.3)
       react: 19.2.8
     optionalDependencies:
       react-dom: 19.2.8(react@19.2.8)
