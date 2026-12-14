@@ -313,20 +313,12 @@ test.describe('Create new service (end-to-end)', () => {
 		await expect(saveButton).toBeEnabled()
 		await saveButton.click()
 
-		// `forServiceEditDrawer`'s query stays `enabled: !createNew` for this drawer instance's whole
-		// lifetime (createNew never flips back to false), so this same instance never transitions to the
-		// full edit view after saving - it keeps showing the create-mode placeholder body. The real,
-		// durable confirmation is the row landing in Postgres, not anything re-rendering in this drawer.
-		await expect
-			.poll(
-				async () =>
-					prisma.orgService.findFirst({
-						where: { organizationId: newOrgId, serviceName: { tsKey: { text: newServiceName } } },
-						select: { id: true, published: true },
-					}),
-				{ timeout: 15000 }
-			)
-			.not.toBeNull()
+		// The real data for a just-created service (Published/Deleted, hours, attributes, coverage area)
+		// doesn't arrive in the save's own response - it lands a little later via a background refetch,
+		// during which Close/Save stay blocked and Save keeps its loading spinner (see
+		// `awaitingCreatedServiceData` in ServiceEditDrawer). Wait for that real transition - the Published
+		// checkbox appearing - not just the DB write, before trying to close.
+		await expect(dialog.getByRole('checkbox', { name: 'Published' })).toBeVisible({ timeout: 20000 })
 
 		const created = await prisma.orgService.findFirstOrThrow({
 			where: { organizationId: newOrgId, serviceName: { tsKey: { text: newServiceName } } },
@@ -343,69 +335,80 @@ test.describe('Create new service (end-to-end)', () => {
 		await expect(page.getByText(newServiceName).first()).toBeVisible({ timeout: 15000 })
 	})
 
-	test('creating a second service from the same drawer instance (no reload) does not overwrite the first', async ({
+	test('closing is blocked until the real data lands, and reopening correctly continues editing the same service', async ({
 		page,
 	}) => {
-		// Regression coverage for a real bug: this drawer instance never unmounts between uses (it's a
-		// single static element in the page tree, not re-created per click), and before `serviceUpsert`'s
-		// `onSuccess` started regenerating the id/blanking the form on a successful create, a second
-		// "Add new service" click in the same page load reopened the same instance pre-filled with the
-		// first service's name - editing and saving that silently renamed/overwrote the first service
-		// instead of creating a second row, since the upsert is keyed on an id that never changed.
-		const firstName = `E2E Second-Create Regression First ${Date.now()}`
-		const secondName = `E2E Second-Create Regression Second ${Date.now()}`
+		// Regression coverage for a real bug and its fix: this drawer instance never unmounts between uses
+		// (it's a single static element in the page tree, not re-created per click), and its own service id
+		// is never regenerated - a brand-new service's real data (Published/Deleted, hours, attributes,
+		// coverage area) only arrives after a background refetch, a little after the save itself completes.
+		// An earlier, abandoned fix tried to close this gap by regenerating the drawer's id and blanking the
+		// form right after save - that stopped the overwrite risk but also killed the legitimate transition
+		// to the full edit view for the service that was just created. The actual fix: block Close (and
+		// implicitly Save, since the form is no longer dirty) until that real data has landed
+		// (`awaitingCreatedServiceData` in ServiceEditDrawer), instead of touching the id at all. That means
+		// reopening this same trigger afterward correctly continues editing the real service just created -
+		// not a blank form - and saving again must update that one row, never create a second.
+		const serviceName = `E2E Close-Block Regression ${Date.now()}`
 		await page.goto(`/org/${newOrgSlug}/${newLocationId}/edit`)
 
 		const addButton = page.getByRole('button', { name: 'Add new service' })
 		const dialog = page.getByRole('dialog')
 		const nameField = dialog.getByRole('textbox', { name: 'Service Name' })
+		const closeButton = dialog.getByRole('button', { name: /close/i })
 
 		await addButton.click()
 		await expect(nameField).toHaveValue('')
-		await nameField.fill(firstName)
+		await nameField.fill(serviceName)
 		await dialog.getByRole('button', { name: /^save$/i }).click()
+
 		await expect
 			.poll(
 				async () =>
 					prisma.orgService.findFirst({
-						where: { organizationId: newOrgId, serviceName: { tsKey: { text: firstName } } },
+						where: { organizationId: newOrgId, serviceName: { tsKey: { text: serviceName } } },
 						select: { id: true },
 					}),
 				{ timeout: 15000 }
 			)
 			.not.toBeNull()
-		await dialog.getByRole('button', { name: /close/i }).click()
+
+		// The row already exists, but the drawer's own data for it is still mid-refetch - closing here
+		// must be a no-op, not a way to slip past the wait before the transition has actually happened.
+		await closeButton.click()
+		await expect(nameField).toBeVisible()
+		await expect(nameField).toHaveValue(serviceName)
+
+		// Wait for the real transition (Published checkbox appearing), then closing actually works.
+		await expect(dialog.getByRole('checkbox', { name: 'Published' })).toBeVisible({ timeout: 20000 })
+		await closeButton.click()
 		await expect(nameField).not.toBeVisible({ timeout: 15000 })
 
-		// Same page load, same drawer instance, no reload - the exact path that used to overwrite the
-		// first service. A blank name field here (rather than the first service's name) is itself part of
-		// the fix.
+		// Reopening the same trigger continues editing the same real service, not a blank form - saving
+		// again must update that one row, never create a second, since nothing regenerates its id.
 		await addButton.click()
-		await expect(nameField).toBeVisible()
-		await expect(nameField).toHaveValue('')
-		await nameField.fill(secondName)
+		await expect(nameField).toHaveValue(serviceName)
+		await dialog.getByRole('textbox', { name: 'Description' }).fill('Added on reopen')
 		await dialog.getByRole('button', { name: /^save$/i }).click()
+
+		// Poll the description text itself, not just a row count - the row already existed before this
+		// second save, so a count check alone would pass before the update actually lands.
 		await expect
 			.poll(
-				async () =>
-					prisma.orgService.findFirst({
-						where: { organizationId: newOrgId, serviceName: { tsKey: { text: secondName } } },
-						select: { id: true },
-					}),
+				async () => {
+					const found = await prisma.orgService.findFirst({
+						where: { organizationId: newOrgId, serviceName: { tsKey: { text: serviceName } } },
+						select: { description: { select: { tsKey: { select: { text: true } } } } },
+					})
+					return found?.description?.tsKey.text
+				},
 				{ timeout: 15000 }
 			)
-			.not.toBeNull()
+			.toBe('Added on reopen')
 
-		const [first, second] = await Promise.all([
-			prisma.orgService.findFirstOrThrow({
-				where: { organizationId: newOrgId, serviceName: { tsKey: { text: firstName } } },
-				select: { id: true },
-			}),
-			prisma.orgService.findFirstOrThrow({
-				where: { organizationId: newOrgId, serviceName: { tsKey: { text: secondName } } },
-				select: { id: true },
-			}),
-		])
-		expect(first.id).not.toBe(second.id)
+		const rowCount = await prisma.orgService.count({
+			where: { organizationId: newOrgId, serviceName: { tsKey: { text: serviceName } } },
+		})
+		expect(rowCount).toBe(1)
 	})
 })

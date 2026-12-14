@@ -58,6 +58,12 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 		const [modalOpened, modalHandler] = useDisclosure(false)
 		const [hasAttributeChanges, setHasAttributeChanges] = useState(false)
 		const [pendingAutoAttach, setPendingAutoAttach] = useState(false)
+		// Set once a brand-new service's first save succeeds; cleared once this instance's own query
+		// actually resolves with real data (see the `isNew`-watching effect below). The real data for a
+		// just-created service doesn't come back in the save's own response - it lands a little later via
+		// a background refetch - so this tracks that gap explicitly instead of letting the drawer look
+		// "done" (toast shown, Close/Save usable) before it actually is.
+		const [awaitingCreatedServiceData, setAwaitingCreatedServiceData] = useState(false)
 		const [duplicatedServiceId, setDuplicatedServiceId] = useState<string | null>(null)
 		const hasAutoAttachedRef = useRef(false)
 		const autoOpenDuplicateRef = useRef<HTMLButtonElement>(null)
@@ -152,7 +158,6 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 		})
 		const serviceUpsert = api.service.upsert.useMutation({
 			onSuccess: () => {
-				notifySave()
 				apiUtils.location.invalidate()
 				apiUtils.service.invalidate()
 				if (isNew) {
@@ -160,8 +165,18 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 					if (autoAttachAttributeTag) {
 						setPendingAutoAttach(true)
 					}
-				}
-				if (!isNew) {
+					if (!passedServiceId) {
+						// A brand-new service's real data (Published/Deleted, hours, attributes, coverage
+						// area) isn't in this response - it arrives later via the invalidate() calls above
+						// triggering a background refetch. Hold the "Saved" toast and keep Close/Save
+						// blocked until that actually lands (see the effect below), instead of signaling
+						// "done" while the drawer still shows the create-mode placeholder.
+						setAwaitingCreatedServiceData(true)
+					} else {
+						notifySave()
+					}
+				} else {
+					notifySave()
 					setTimeout(() => {
 						drawerHandler.close()
 						modalHandler.close()
@@ -190,6 +205,27 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 				setPendingAutoAttach(false)
 			}
 		}, [pendingAutoAttach, autoAttachAttributeId, attachAttribute, serviceId])
+
+		// Ends the wait once this instance's own query actually resolves with real data (`isNew` flips
+		// false) - this is what makes the drawer transition from the create placeholder to the full edit
+		// view. Only fire the deferred "Saved" toast here, not sooner.
+		useEffect(() => {
+			if (awaitingCreatedServiceData && !isNew) {
+				setAwaitingCreatedServiceData(false)
+				notifySave()
+			}
+		}, [awaitingCreatedServiceData, isNew, notifySave])
+
+		// Safety valve: if the background refetch never lands (a network hiccup, an unrelated query
+		// error), don't trap the person in a drawer they can't close or save from forever - the service
+		// itself was already saved successfully, only these extra details are still pending.
+		useEffect(() => {
+			if (!awaitingCreatedServiceData) {
+				return
+			}
+			const timeout = setTimeout(() => setAwaitingCreatedServiceData(false), 20000)
+			return () => clearTimeout(timeout)
+		}, [awaitingCreatedServiceData])
 
 		// Once a duplicate is created, open its own edit drawer automatically via a hidden trigger -
 		// this renders a second ServiceEditDrawer instance (referencing the exported, self-contained
@@ -241,12 +277,15 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 			modalHandler.close()
 		}, [drawerHandler, form, modalHandler])
 		const handleClose = useCallback(() => {
+			if (awaitingCreatedServiceData) {
+				return
+			}
 			if (hasFormChanges) {
 				return modalHandler.open()
 			} else {
 				return drawerHandler.close()
 			}
-		}, [hasFormChanges, drawerHandler, modalHandler])
+		}, [awaitingCreatedServiceData, hasFormChanges, drawerHandler, modalHandler])
 
 		const serviceAreas = useMemo(() => {
 			const countryTranslation = new Intl.DisplayNames(i18n.language, { type: 'region' })
@@ -543,7 +582,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									<Button
 										variant={variants.Button.primaryLg}
 										leftIcon={<Icon icon='carbon:save' />}
-										loading={serviceUpsert.isPending}
+										loading={serviceUpsert.isPending || awaitingCreatedServiceData}
 										onClick={handleSave}
 										disabled={!hasFormChanges || nameIsBlank}
 									>
@@ -604,7 +643,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									<Button
 										variant='primary-icon'
 										leftIcon={<Icon icon='carbon:save' />}
-										loading={serviceUpsert.isPending}
+										loading={serviceUpsert.isPending || awaitingCreatedServiceData}
 										onClick={handleSave}
 										disabled={!hasFormChanges}
 									>
