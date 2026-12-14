@@ -79,7 +79,10 @@ const nextConfig = {
 	async headers() {
 		return [
 			{
-				source: '/(.*)',
+				// Not `/(.*)`  - confirmed live (2026-12-11) that pattern doesn't match the bare root `/`
+				// at all here, so the homepage alone served with none of these headers while every other
+				// route got them correctly. `/:path*` matches zero-or-more segments, including none.
+				source: '/:path*',
 				headers: [
 					{ key: 'Access-Control-Allow-Headers', value: 'sentry-trace' },
 					{ key: 'Access-Control-Allow-Headers', value: 'baggage' },

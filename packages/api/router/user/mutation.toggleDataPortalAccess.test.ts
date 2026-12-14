@@ -14,14 +14,15 @@ const PORTAL_PERMISSIONS = [
 	{ id: 'perm_basic', name: 'dataPortalBasic' },
 ]
 
-/** `targetCurrentRole` is whatever the target's CURRENT best role is, read inside the transaction. */
+/**
+ * `targetCurrentRole` is whatever the target's CURRENT best role is. Read via the same plain
+ * `userPermission.findFirst` both before the write (the rank check) and after (reporting the new state to the
+ * UI, not under test here) - no transaction-scoped lock or separate `tx`-bound mock needed since the
+ * transaction itself now only does the two writes (deleteMany/upsert).
+ */
 const mockPrisma = (targetCurrentRole: string | null) => {
 	const tx = {
-		$queryRaw: vi.fn().mockResolvedValue(undefined),
 		userPermission: {
-			findFirst: vi
-				.fn()
-				.mockResolvedValue(targetCurrentRole ? { permission: { name: targetCurrentRole } } : null),
 			deleteMany: vi.fn(),
 			upsert: vi.fn(),
 		},
@@ -29,9 +30,9 @@ const mockPrisma = (targetCurrentRole: string | null) => {
 	getAuditedClientMock.mockReturnValue({
 		permission: { findMany: vi.fn().mockResolvedValue(PORTAL_PERMISSIONS) },
 		userPermission: {
-			// Called again after the transaction to report the new state - not under test here, just needs
-			// to resolve to something.
-			findFirst: vi.fn().mockResolvedValue(null),
+			findFirst: vi
+				.fn()
+				.mockResolvedValue(targetCurrentRole ? { permission: { name: targetCurrentRole } } : null),
 		},
 		$transaction: vi.fn(async (callback: (t: typeof tx) => unknown) => callback(tx)),
 	} as never)
@@ -111,5 +112,50 @@ describe('toggleDataPortalAccess - privilege escalation guards', () => {
 			input: { ...baseInput, action: 'allow', permissionId: 'dataPortalManager' },
 		} as never)
 		expect(tx.userPermission.upsert).toHaveBeenCalled()
+	})
+
+	/**
+	 * This procedure now allows Manager+ (not just Admin/Root) to call it at all - the following guard the same
+	 * "can't touch anyone ranked above you" rule the Root-only checks above already enforced, generalized to
+	 * the whole hierarchy. Before this, a non-root Admin denying access (or downgrading via allow) wasn't
+	 * caught by check A at all, since it only ever looks at the role being newly _assigned_, never the target's
+	 * existing one - the only thing stopping that was the Root-specific check.
+	 */
+	it('blocks a Manager from stripping an Admin via an explicit deny', async () => {
+		mockPrisma('dataPortalAdmin')
+		await expect(
+			toggleDataPortalAccess({
+				ctx: ctx(['dataPortalManager']),
+				input: { ...baseInput, action: 'deny' },
+			} as never)
+		).rejects.toMatchObject({ code: 'FORBIDDEN' })
+	})
+
+	it('blocks a Manager from downgrading an Admin to Manager via allow', async () => {
+		mockPrisma('dataPortalAdmin')
+		await expect(
+			toggleDataPortalAccess({
+				ctx: ctx(['dataPortalManager']),
+				input: { ...baseInput, action: 'allow', permissionId: 'dataPortalManager' },
+			} as never)
+		).rejects.toMatchObject({ code: 'FORBIDDEN' })
+	})
+
+	it('allows a Manager to grant Manager access to a target with no current role', async () => {
+		const tx = mockPrisma(null)
+		await toggleDataPortalAccess({
+			ctx: ctx(['dataPortalManager']),
+			input: { ...baseInput, action: 'allow', permissionId: 'dataPortalManager' },
+		} as never)
+		expect(tx.userPermission.upsert).toHaveBeenCalled()
+	})
+
+	it('allows a Manager to deny a peer Manager (equal rank is not "higher than your own")', async () => {
+		const tx = mockPrisma('dataPortalManager')
+		await toggleDataPortalAccess({
+			ctx: ctx(['dataPortalManager']),
+			input: { ...baseInput, action: 'deny' },
+		} as never)
+		expect(tx.userPermission.deleteMany).toHaveBeenCalled()
 	})
 })

@@ -39,16 +39,14 @@ describe('savedLists.shareUrl', () => {
 	})
 
 	/**
-	 * Correctly fails - confirms a real, high-severity authorization bug, not a test mistake.
-	 * `mutation.shareUrl.handler.ts` calls `checkListOwnership(...)` (packages/api/lib/checkListOwnership.ts,
-	 * left un-mocked above so this exercises the real function) WITHOUT `await` - the handler moves on to
-	 * `prisma.userSavedList.update(...)` immediately, regardless of what that check later decides. That
-	 * `update()` call's own `where` is `where: input` - and `ZShareUrlSchema` is just `{ id }`
-	 * (mutation.shareUrl.schema.ts), no `ownedById` filter at all - so nothing in this handler actually
-	 * enforces ownership. Any logged-in user who knows (or guesses/enumerates) another user's saved-list id can
-	 * generate a public, anyone-with-the-link share URL for that list - a real privacy exposure, since saved
-	 * lists are personal and this app's own userbase includes people saving LGBTQ+-specific resources. Filed as
-	 * a Bug, see the issue linked in this doc's Status column once created.
+	 * Regression guard for a real, previously-shipped authorization bug that is now fixed:
+	 * `mutation.shareUrl.handler.ts` used to call `checkListOwnership(...)`
+	 * (packages/api/lib/checkListOwnership.ts, left un-mocked above so this exercises the real function)
+	 * without `await`, so the handler moved on to `prisma.userSavedList.update(...)` regardless of what that
+	 * check later decided - any logged-in user who knew (or guessed/enumerated) another user's saved-list id
+	 * could generate a public share URL for that list. The handler now `await`s the check, which throws before
+	 * `update()` is ever reached. This test exists to catch that bug if it ever comes back, not to document an
+	 * open issue.
 	 */
 	it("7.5b: a non-owner should NOT be able to generate a share link for someone else's list", async () => {
 		findListMock.mockResolvedValueOnce({ id: 'list_1', ownedById: 'someone-else' } as never)

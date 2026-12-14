@@ -22,6 +22,10 @@ import { generateId } from '@weareinreach/db/lib/idGen'
 import { Breadcrumb } from '~ui/components/core/Breadcrumb'
 import { Button } from '~ui/components/core/Button'
 import { contactEditListPlacement } from '~ui/components/data-portal/contactEditListPlacement'
+import {
+	LinkedItemSaveWarningModal,
+	useLinkedItemSaveWarning,
+} from '~ui/components/data-portal/LinkedItemSaveWarning'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
 import { Icon } from '~ui/icon'
@@ -112,6 +116,7 @@ export const _EmailDrawer = forwardRef<HTMLButtonElement, EmailDrawerProps>(
 
 		const { isDirty: formIsDirty } = formState
 		const [isSaved, setIsSaved] = useState(formIsDirty)
+		const linkedSaveWarning = useLinkedItemSaveWarning(initialData?.locations)
 
 		// `orgEmail.update`'s response matches `forEditDrawer`'s own output shape exactly (both come
 		// from the same handler-side reformatting), so unlike PhoneDrawer's `upsert` (whose raw-row
@@ -265,8 +270,8 @@ export const _EmailDrawer = forwardRef<HTMLButtonElement, EmailDrawerProps>(
 
 		const handleSaveFromModal = useCallback(() => {
 			const valuesToSubmit = getValues()
-			emailUpdate.mutate(valuesToSubmit)
-		}, [emailUpdate, getValues])
+			linkedSaveWarning.guardedSave(() => emailUpdate.mutate(valuesToSubmit))
+		}, [emailUpdate, getValues, linkedSaveWarning])
 
 		const handleCloseAndDiscard = useCallback(() => {
 			reset()
@@ -282,7 +287,7 @@ export const _EmailDrawer = forwardRef<HTMLButtonElement, EmailDrawerProps>(
 						<form
 							onSubmit={handleSubmit(
 								(data) => {
-									emailUpdate.mutate(data)
+									linkedSaveWarning.guardedSave(() => emailUpdate.mutate(data))
 								},
 								(error) => console.error(error)
 							)}
@@ -369,6 +374,13 @@ export const _EmailDrawer = forwardRef<HTMLButtonElement, EmailDrawerProps>(
 									</Group>
 								</Stack>
 							</Modal>
+							<LinkedItemSaveWarningModal
+								opened={linkedSaveWarning.opened}
+								locationNames={linkedSaveWarning.locationNames}
+								onConfirm={linkedSaveWarning.confirm}
+								onCancel={linkedSaveWarning.cancel}
+								saving={emailUpdate.isPending}
+							/>
 						</form>
 					</Drawer.Content>
 				</Drawer.Root>

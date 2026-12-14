@@ -5,7 +5,7 @@ import { type InferGetServerSidePropsType } from 'next'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { type GetServerSideProps } from 'nextjs-routes'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FormProvider, useForm } from 'react-hook-form'
 import { z } from 'zod'
 
@@ -198,6 +198,27 @@ const OrganizationPage: NextPageWithOptions<InferGetServerSidePropsType<typeof g
 			setLoading(false)
 		}
 	}, [data, status])
+
+	// The "Add Remote Service" trigger+drawer below used to be conditionally rendered on `!hasRemote`,
+	// which unmounted it (drawer included) the moment creating the org's first remote service made
+	// `hasRemote` flip true - closing it out from under whoever was still using it, with no action on
+	// their part. It's now always rendered, just hidden via CSS once `hasRemote` is true, so the open
+	// drawer is never torn down mid-use.
+	//
+	// That alone would mean this same drawer instance gets reused if the org's only remote service is
+	// later deleted (`hasRemote` flips back to `false`) - reopening it would show whatever was left over
+	// from the first attempt instead of a blank form, since nothing else resets it. `remoteDrawerKey`
+	// exists for exactly that one transition: bump it only when `hasRemote` goes from `true` to `false`,
+	// forcing a fresh instance the next time the button is used, while leaving the (safe, already-fixed)
+	// `false` -> `true` creation path alone.
+	const previousHasRemoteRef = useRef(hasRemote)
+	const [remoteDrawerKey, setRemoteDrawerKey] = useState(0)
+	useEffect(() => {
+		if (previousHasRemoteRef.current === true && hasRemote === false) {
+			setRemoteDrawerKey((key) => key + 1)
+		}
+		previousHasRemoteRef.current = hasRemote
+	}, [hasRemote])
 	if (loading || !data) {
 		return <OrgPageLoading />
 	}
@@ -242,25 +263,24 @@ const OrganizationPage: NextPageWithOptions<InferGetServerSidePropsType<typeof g
 									<LocationDrawer>Create new Location</LocationDrawer>
 								</Box>
 							</Tooltip>
-							{!hasRemote && (
-								<Tooltip
-									label="Use for a service with no physical office — offered by phone, video, or online. If this service is also offered at one of the org's locations, add it from that location's page instead."
-									withArrow
-									multiline
-									w={260}
-								>
-									<Box style={{ display: 'inline-block' }}>
-										<ServiceEditDrawer
-											createNew
-											autoAttachAttributeTag='offers-remote-services'
-											component={Button}
-											variant='primary'
-										>
-											{addRemoteServiceLabel}
-										</ServiceEditDrawer>
-									</Box>
-								</Tooltip>
-							)}
+							<Tooltip
+								label="Use for a service with no physical office — offered by phone, video, or online. If this service is also offered at one of the org's locations, add it from that location's page instead."
+								withArrow
+								multiline
+								w={260}
+							>
+								<Box style={{ display: hasRemote ? 'none' : 'inline-block' }}>
+									<ServiceEditDrawer
+										key={remoteDrawerKey}
+										createNew
+										autoAttachAttributeTag='offers-remote-services'
+										component={Button}
+										variant='primary'
+									>
+										{addRemoteServiceLabel}
+									</ServiceEditDrawer>
+								</Box>
+							</Tooltip>
 						</Group>
 						<Stack gap={40} w='100%'>
 							{locations.map((location) => (

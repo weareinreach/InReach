@@ -12,11 +12,12 @@ import { checkPermissions, checkStaffPermissions } from './permissions'
  * Regression coverage for a real defect found while scoping Bulk Search & Replace:
  * `permissionedProcedure(key)` only actually blocks a request when `key` maps to a permission string on
  * `checkPermissions`' manager/admin blocklists (`dataPortalManager`, `dataPortalAdmin`, etc.) - any other key
- * falls through to `return true` for _any_ signed-in Data Portal staff, regardless of tier. Reusing
- * `attachServiceTags`'s existing procedure (gated at `['editAnyOrg', 'createOrg']`, neither of which is on
- * that blocklist) for a new dataPortalManager-only bulk action would have silently let a dataPortalBasic
- * session through. Every new procedure this feature adds must be independently verified to actually reject
- * Basic-tier and accept Manager-tier - this file is that check, not a general permissions test suite.
+ * falls through to `return true` for _any_ signed-in Data Portal staff, regardless of tier. Reusing an
+ * existing single-record procedure's gate (e.g. `attachServiceAttribute`'s `['editAnyOrg', 'createOrg']`,
+ * neither of which is on that blocklist) for a new dataPortalManager-only bulk action would have silently let
+ * a dataPortalBasic session through. Every new procedure this feature adds must be independently verified to
+ * actually reject Basic-tier and accept Manager-tier - this file is that check, not a general permissions
+ * test suite.
  */
 const makeCtx = (permissions: string[]): Context =>
 	({ session: { user: { permissions, email: 'staff@inreach.org' } } }) as unknown as Context
@@ -58,14 +59,14 @@ describe('Bulk Search & Replace permission gating', () => {
 })
 
 describe('The specific fallthrough bug this test file guards against', () => {
-	it('demonstrates why attachServiceTags could NOT have been reused directly: its own permission key does not block dataPortalBasic', () => {
+	it("demonstrates why a single-record procedure's gate could NOT have been reused directly: it does not block dataPortalBasic", () => {
 		// Confirms checkPermissions' documented "not on any blocklist -> Basic passes" fallthrough is
-		// real, using attachServiceTags' actual gate as the example - NOT a claim that this is a bug in
-		// attachServiceTags itself (dataPortalBasic can already edit services through the normal edit
-		// page, so this is correct for that mutation). It's why bulkAttachTags/bulkDetachTags had to be
+		// real, using attachServiceAttribute's actual gate as the example - NOT a claim that this is a bug
+		// in attachServiceAttribute itself (dataPortalBasic can already edit services through the normal
+		// edit page, so this is correct for that mutation). It's why bulkAttachTags/bulkDetachTags had to be
 		// their own new procedures with their own dataPortalManager gate instead.
-		const attachServiceTagsMeta: Meta = { hasPerm: ['editAnyOrg', 'createOrg'] }
-		expect(checkPermissions(attachServiceTagsMeta, makeCtx(['dataPortalBasic']))).toBe(true)
+		const singleRecordMeta: Meta = { hasPerm: ['editAnyOrg', 'createOrg'] }
+		expect(checkPermissions(singleRecordMeta, makeCtx(['dataPortalBasic']))).toBe(true)
 	})
 })
 

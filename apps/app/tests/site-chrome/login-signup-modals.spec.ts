@@ -14,7 +14,7 @@ test.beforeEach(async ({ context }) => {
 	await context.clearCookies()
 })
 
-test('3e.1: clicking "Log in" opens the login modal with Privacy Policy, forgot-password, and sign-up-instead links', async ({
+test('3e.1: clicking "Log in" opens the login modal with Privacy Policy, trouble-logging-in, and sign-up-instead links', async ({
 	page,
 }) => {
 	await page.goto('/')
@@ -24,7 +24,10 @@ test('3e.1: clicking "Log in" opens the login modal with Privacy Policy, forgot-
 
 	const dialog = page.getByRole('dialog')
 	await expect(dialog.getByText('Privacy Policy')).toBeVisible()
-	await expect(dialog.getByText('Forgot password?')).toBeVisible()
+	// The standalone "Forgot password?" link was replaced by a unified, enumeration-safe "Trouble
+	// logging in?" flow (packages/ui/modals/LoginSignUp/index.tsx, TroubleLoggingInModal) - this test
+	// still expected the old text.
+	await expect(dialog.getByText('Trouble logging in?')).toBeVisible()
 	await expect(dialog.getByText("Don't have an account?")).toBeVisible()
 })
 

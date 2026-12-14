@@ -54,11 +54,9 @@ const orgService = {
 	createOrgService: ['editAnyOrg', 'createOrg'],
 	updateOrgService: ['editAnyOrg'],
 	attachServiceAttribute: ['editAnyOrg', 'createOrg'],
-	attachServiceTags: ['editAnyOrg', 'createOrg'],
 	createServiceArea: ['editAnyOrg', 'createOrg'],
 	linkServiceEmail: ['editAnyOrg', 'createOrg'],
 	linkServicePhone: ['editAnyOrg', 'createOrg'],
-	createAccessInstructions: ['editAnyOrg', 'createOrg'],
 } satisfies PermissionDefs
 
 const orgSocialMedia = {
@@ -107,6 +105,10 @@ const user = {
 	// as the permission string, as checkPermissions handles these strings.
 	assignAdminRole: 'dataPortalAdmin',
 	updateUserRole: 'adminRoles',
+	// Manager+ can toggle access, same tier as viewing this table (forUserTable/viewAllUsers) - the handler
+	// itself (mutation.toggleDataPortalAccess.handler.ts) enforces the finer-grained "only at or below your
+	// own rank, and only Root can grant/remove Root" rules on top of this gate.
+	toggleDataPortalAccess: 'dataPortalManager',
 } satisfies PermissionDefs
 
 const permissions = {

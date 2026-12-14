@@ -4,11 +4,11 @@ import { type TRPCHandlerParams } from '~api/types/handler'
 import { type TBulkAttachTagsSchema } from './mutation.bulkAttachTags.schema'
 
 /**
- * Bulk sibling of `attachServiceTags` - same `orgServiceTag.createMany({ skipDuplicates: true })` write (the
- * composite `(serviceId, tagId)` primary key means Postgres itself prevents double-attaching, so
- * `skipDuplicates` is a real guarantee here, unlike the attribute case). Deliberately its own procedure with
- * its own `dataPortalManager` gate - never reusing `attachServiceTags`' own (lower-tier) permission, even
- * though the write is identical.
+ * Same `orgServiceTag.createMany({ skipDuplicates: true })` write that `service.upsert` does inline for a
+ * single service's tags - the composite `(serviceId, tagId)` primary key means Postgres itself prevents
+ * double-attaching, so `skipDuplicates` is a real guarantee here. This procedure exists separately so bulk
+ * tagging from Content Search & Bulk Edit can sit behind its own `dataPortalManager` gate, tighter than the
+ * `editAnyOrg`/`createOrg` level that per-service edits require.
  */
 const bulkAttachTags = async ({ ctx, input }: TRPCHandlerParams<TBulkAttachTagsSchema, 'protected'>) => {
 	const prisma = getAuditedClient(ctx.actorId)

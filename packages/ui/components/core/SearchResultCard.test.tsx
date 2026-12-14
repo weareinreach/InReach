@@ -1,7 +1,8 @@
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type ApiOutput } from '@weareinreach/api'
+import { testI18n } from '~ui/test/i18nTestInstance'
 import { render, screen } from '~ui/test/test-utils'
 
 import { SearchResultCard } from './SearchResultCard'
@@ -87,7 +88,7 @@ describe('SearchResultCard', () => {
 		expect(screen.queryByText('Arlington')).not.toBeInTheDocument()
 	})
 
-	it('5.5: uses the per-org translation override for the description, not the generic fallback', () => {
+	it('5.5: shows the English source text as a fallback when no translation exists for the active locale', () => {
 		render(
 			<SearchResultCard
 				index={0}
@@ -105,11 +106,63 @@ describe('SearchResultCard', () => {
 		expect(screen.getByText('The real per-org description.')).toBeInTheDocument()
 	})
 
+	describe('5.5b-c: description translation (locale accuracy)', () => {
+		// SearchResultCard.tsx calls t(description.key, { ns: result.id, defaultValue: description.text }) -
+		// the namespace is the org's own id (result.id), NOT the `ns` field on the description object itself
+		// (that field is unused for lookup purposes).
+		afterEach(async () => {
+			testI18n.removeResourceBundle('es', 'orgn_test123')
+			await testI18n.changeLanguage('en')
+		})
+
+		it("5.5b: falls back to the English source when no translation exists for the active locale, even when it isn't English", async () => {
+			await testI18n.changeLanguage('es')
+			render(
+				<SearchResultCard
+					index={0}
+					result={{
+						...baseOrg,
+						description: {
+							key: 'orgn_test123.description',
+							ns: 'org-data',
+							text: 'The real per-org description.',
+						},
+					}}
+				/>
+			)
+
+			expect(await screen.findByText('The real per-org description.')).toBeInTheDocument()
+		})
+
+		it('5.5c: shows the real translated text when one exists for the active locale, not the English fallback', async () => {
+			testI18n.addResourceBundle('es', 'orgn_test123', {
+				'orgn_test123.description': 'La descripción real en español.',
+			})
+			await testI18n.changeLanguage('es')
+			render(
+				<SearchResultCard
+					index={0}
+					result={{
+						...baseOrg,
+						description: {
+							key: 'orgn_test123.description',
+							ns: 'org-data',
+							text: 'The real per-org description.',
+						},
+					}}
+				/>
+			)
+
+			expect(await screen.findByText('La descripción real en español.')).toBeInTheDocument()
+			expect(screen.queryByText('The real per-org description.')).not.toBeInTheDocument()
+		})
+	})
+
 	it('5.6: clicking the org name navigates to /org/[slug] and fires a profileView analytics event', async () => {
 		profileViewMock.mockClear()
 		render(<SearchResultCard index={2} result={baseOrg} isAdvanced />)
 
-		const titleLink = screen.getAllByRole('link', { name: /Arlington Food Assistance Center/i })[0]
+		const titleLink = screen.getAllByRole('link', { name: /Arlington Food Assistance Center/i })[0]!
 		// Next's `<Link href={{ pathname: '/org/[slug]', query: { slug } }}>` doesn't resolve the
 		// dynamic segment into a clean path without a real Next.js router context (a mocked
 		// useRouter isn't enough for that resolution) - the literal template plus query string

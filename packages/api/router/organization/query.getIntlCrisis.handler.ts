@@ -21,8 +21,6 @@ const getIntlCrisis = async ({ input }: TRPCHandlerParams<TGetIntlCrisisSchema>)
 		countryFilter = { country: { cca2: input.cca2 } }
 	}
 
-	console.log(countryFilter)
-
 	const orgs = await prisma.organization.findMany({
 		where: {
 			serviceAreas: {
@@ -72,14 +70,6 @@ const getIntlCrisis = async ({ input }: TRPCHandlerParams<TGetIntlCrisisSchema>)
 		orderBy: {
 			crisisResourceSort: 'asc',
 		},
-	})
-
-	// Log the number of organizations found
-	console.log(`Prisma query found ${orgs.length} organizations.`)
-
-	// Log the names of each organization
-	orgs.forEach((org, index) => {
-		console.log(`${index + 1}: ${org.name}`)
 	})
 
 	const formattedData = orgs.map(({ id, name, description, attributes, services }) => {

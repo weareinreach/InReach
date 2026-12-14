@@ -132,15 +132,6 @@ export const serviceRouter = defineRouter({
 			)
 			return handler(opts)
 		}),
-	attachServiceTags: permissionedProcedure('attachServiceTags')
-		.input(schema.ZAttachServiceTagsSchema)
-		.mutation(async (opts) => {
-			const handler = await importHandler(
-				namespaced('attachServiceTags'),
-				() => import('./mutation.attachServiceTags.handler')
-			)
-			return handler(opts)
-		}),
 	// Bulk actions for Content Search & Bulk Edit - each its own dataPortalManager-gated procedure,
 	// never reusing the lower-gated single-record procedures above even where the write is similar.
 	bulkAttachTags: permissionedProcedure('dataPortalManager')
@@ -203,15 +194,6 @@ export const serviceRouter = defineRouter({
 			const handler = await importHandler(
 				namespaced('linkPhones'),
 				() => import('./mutation.linkPhones.handler')
-			)
-			return handler(opts)
-		}),
-	createAccessInstructions: permissionedProcedure('createAccessInstructions')
-		.input(schema.ZCreateAccessInstructionsSchema)
-		.mutation(async (opts) => {
-			const handler = await importHandler(
-				namespaced('createAccessInstructions'),
-				() => import('./mutation.createAccessInstructions.handler')
 			)
 			return handler(opts)
 		}),

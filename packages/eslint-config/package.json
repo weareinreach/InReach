@@ -7,7 +7,8 @@
 		"next.js",
 		"storybook.js",
 		"index.js",
-		"base.js"
+		"base.js",
+		"checkCodegenBarrels.js"
 	],
 	"scripts": {
 		"clean:node": "rm -rf ./node_modules/ || true",

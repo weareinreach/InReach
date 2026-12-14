@@ -1,5 +1,6 @@
 import { buildContextUrl, syncDatabaseStringIfChanged } from '@weareinreach/crowdin/api'
 import { generateNestedFreeTextUpsert, getAuditedClient } from '@weareinreach/db'
+import { assertEditableFromContext } from '~api/lib/assertEditableFromContext'
 import { connectOrDisconnectId } from '~api/schemas/nestedOps'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
@@ -7,7 +8,13 @@ import { type TUpdateSchema } from './mutation.update.schema'
 
 const update = async ({ ctx, input }: TRPCHandlerParams<TUpdateSchema, 'protected'>) => {
 	const prisma = getAuditedClient(ctx.actorId)
-	const { id, orgId, description, countryId, phoneTypeId, ...rest } = input
+	const { id, orgId, description, countryId, phoneTypeId, editContext, ...rest } = input
+
+	const { locationOnly: currentLocationOnly } = await prisma.orgPhone.findUniqueOrThrow({
+		where: { id },
+		select: { locationOnly: true },
+	})
+	assertEditableFromContext(editContext, currentLocationOnly)
 
 	const textData = description
 		? generateNestedFreeTextUpsert({ orgId, type: 'phoneDesc', text: description, itemId: id })

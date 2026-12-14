@@ -38,3 +38,20 @@ describe('review.create - toxicity/langConfidence are not accepted as client inp
 		expect(call?.data).not.toHaveProperty('langConfidence')
 	})
 })
+
+describe('review.create - persistence', () => {
+	it('creates the review with the submitted fields plus the session user as userId', async () => {
+		createMock.mockResolvedValue({ id: 'orvw_test' })
+
+		const result = await create({
+			ctx: { actorId: 'user_test', session: { user: { id: 'user_test' } } },
+			input: { rating: 4, reviewText: 'Great service', organizationId: 'orgn_test' },
+		} as never)
+
+		expect(createMock).toHaveBeenCalledWith({
+			data: { rating: 4, reviewText: 'Great service', organizationId: 'orgn_test', userId: 'user_test' },
+			select: { id: true },
+		})
+		expect(result).toEqual({ id: 'orvw_test' })
+	})
+})
