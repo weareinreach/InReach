@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: connor-baer/action-sync-branch@ca23eb33bec114488bb3a2ff088cb748acc70251 # main
+      - uses: connor-baer/action-sync-branch@64a07b4388df3bb9cb5fd9d45ce6721378ddb029 # main
         with:
           branch: dev
           token: ${{ secrets.GH_ACT_PAT }}
