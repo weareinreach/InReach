@@ -137,7 +137,7 @@ interface GenerateNestedFreeTextUpsertResult {
 				}
 			}
 		}
-		update: { tsKey: { update: { text: string } } }
+		update: { tsKey: { update: { text: string; crowdinId?: number } } }
 	}
 }
 

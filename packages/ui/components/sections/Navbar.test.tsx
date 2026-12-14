@@ -1,7 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { render, screen, waitFor } from '~ui/test/test-utils'
+import { render, screen, waitFor, within } from '~ui/test/test-utils'
 
 import { Navbar } from './Navbar'
 
@@ -308,5 +308,85 @@ describe('EditModeBar (Navbar in edit mode)', () => {
 
 		fireSuccess?.()
 		await waitFor(() => expect(screen.queryByPlaceholderText('Choose a reason')).not.toBeInTheDocument())
+	})
+
+	// Delete used to fire instantly on click with no confirmation step at all - same shared button for
+	// Organization, OrgLocation, and OrgService. Fixed by reusing the existing Modal/useDisclosure
+	// confirmation pattern already established in ActionButtons/Delete.tsx.
+	describe('Delete confirmation', () => {
+		const wireDelete = () => {
+			const deleteMutate = vi.fn()
+			useDeleteMock.mockReturnValue({ mutate: deleteMutate, isPending: false } as never)
+			return deleteMutate
+		}
+
+		it('clicking Delete opens a confirmation dialog instead of deleting immediately', async () => {
+			const user = userEvent.setup()
+			setup({ published: true, unpublishedReason: null, deleted: false })
+			const deleteMutate = wireDelete()
+
+			await user.click(screen.getByText('Delete'))
+
+			expect(await screen.findByRole('dialog')).toBeInTheDocument()
+			expect(deleteMutate).not.toHaveBeenCalled()
+		})
+
+		it('confirming the dialog actually deletes', async () => {
+			const user = userEvent.setup()
+			setup({ published: true, unpublishedReason: null, deleted: false })
+			const deleteMutate = wireDelete()
+
+			await user.click(screen.getByText('Delete'))
+			const dialog = await screen.findByRole('dialog')
+			await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+			expect(deleteMutate).toHaveBeenCalledWith(expect.objectContaining({ deleted: true }))
+		})
+
+		it('Cancel closes the dialog without deleting', async () => {
+			const user = userEvent.setup()
+			setup({ published: true, unpublishedReason: null, deleted: false })
+			const deleteMutate = wireDelete()
+
+			await user.click(screen.getByText('Delete'))
+			const dialog = await screen.findByRole('dialog')
+			await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+			expect(deleteMutate).not.toHaveBeenCalled()
+		})
+
+		it('Restore (already deleted) has no confirmation - it fires immediately', async () => {
+			const user = userEvent.setup()
+			const { rerender } = setup({ published: true, unpublishedReason: null, deleted: true })
+			const deleteMutate = wireDelete()
+			// Forces EditModeBar to re-invoke the mutation hook so its closure picks up the spy set just
+			// above - the click below fires `mutate` in the same handler with no intervening re-render of
+			// its own to pick that up otherwise (unlike the confirm-dialog case, which re-renders once
+			// already when the dialog opens).
+			rerender(<Navbar />)
+
+			await user.click(screen.getByText('Restore'))
+
+			expect(deleteMutate).toHaveBeenCalledWith(expect.objectContaining({ deleted: false }))
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		})
+
+		it('shows a location-specific message when orgLocationId is present', async () => {
+			const user = userEvent.setup()
+			mockRouter.query = { slug: 'test-org', orgLocationId: 'loc-1' }
+			mockRouter.pathname = '/org/[slug]/[orgLocationId]/edit'
+			try {
+				setup({ published: true, unpublishedReason: null, deleted: false })
+				wireDelete()
+
+				await user.click(screen.getByText('Delete'))
+
+				expect(await screen.findByText('Do you want to delete this location?')).toBeInTheDocument()
+			} finally {
+				mockRouter.query = { slug: 'test-org' }
+				mockRouter.pathname = '/org/[slug]/edit'
+			}
+		})
 	})
 })

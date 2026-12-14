@@ -1,3 +1,4 @@
+import { TRPCError } from '@trpc/server'
 import SocialLinks from 'social-links'
 
 import { generateId, getAuditedClient } from '@weareinreach/db'
@@ -37,6 +38,16 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 
 		const hasNeededFields =
 			typeof url === 'string' && typeof username === 'string' && typeof serviceId === 'string'
+
+		// A create submitted without url/username/serviceId previously fell through to the update branch
+		// using an id that was just generated and never persisted, surfacing a confusing "record not found"
+		// instead of a clear validation error.
+		if (isCreate && !hasNeededFields) {
+			throw new TRPCError({
+				code: 'BAD_REQUEST',
+				message: 'url, username, and serviceId are required to create',
+			})
+		}
 
 		const result =
 			isCreateData(operation, data) && hasNeededFields

@@ -34,6 +34,7 @@ const update = async ({ ctx, input }: TRPCHandlerParams<TUpdateSchema, 'protecte
 		})
 		if (crowdinId) {
 			textData.upsert.create.tsKey.create.crowdinId = crowdinId
+			textData.upsert.update.tsKey.update.crowdinId = crowdinId
 		}
 	}
 

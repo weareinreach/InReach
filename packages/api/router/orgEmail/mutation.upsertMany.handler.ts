@@ -74,6 +74,7 @@ const upsertMany = async ({ ctx, input }: TRPCHandlerParams<TUpsertManySchema, '
 					})
 					if (crowdinId) {
 						descriptionText.upsert.create.tsKey.create.crowdinId = crowdinId
+						descriptionText.upsert.update.tsKey.update.crowdinId = crowdinId
 					}
 				}
 

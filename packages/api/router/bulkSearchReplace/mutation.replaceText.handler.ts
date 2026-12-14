@@ -62,6 +62,7 @@ const replaceOrgDescription = async (
 	})
 	if (crowdinId) {
 		upsertDescription.upsert.create.tsKey.create.crowdinId = crowdinId
+		upsertDescription.upsert.update.tsKey.update.crowdinId = crowdinId
 	}
 
 	const auditedClient = getAuditedClient(actorId)
@@ -114,6 +115,7 @@ const replaceServiceField = async (
 	})
 	if (crowdinId) {
 		upsertField.upsert.create.tsKey.create.crowdinId = crowdinId
+		upsertField.upsert.update.tsKey.update.crowdinId = crowdinId
 	}
 
 	const auditedClient = getAuditedClient(actorId)
