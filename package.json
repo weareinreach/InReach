@@ -132,7 +132,7 @@
 			"zod-validation-error": "4.0.2"
 		},
 		"patchedDependencies": {
-			"@crowdin/ota-client@1.0.0": "patches/@crowdin__ota-client@1.0.0.patch",
+			"@crowdin/ota-client@1.1.3": "patches/@crowdin__ota-client@1.1.3.patch",
 			"json-schema-to-zod@2.8.1": "patches/json-schema-to-zod@2.8.1.patch",
 			"social-links@1.15.1": "patches/social-links@1.15.1.patch"
 		}
