@@ -14,7 +14,7 @@ overrides:
   cross-spawn: 7.0.6
   decode-uri-component: 0.5.1
   deepmerge-ts: 8.0.0
-  engine.io: 6.6.10
+  engine.io: 6.6.13
   fast-uri: 3.1.9
   follow-redirects: 1.16.2
   i18next-fs-backend: 2.6.6
@@ -192,7 +192,7 @@ importers:
         version: 1.5.1(@opentelemetry/api@1.9.1)(next@16.4.6(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.17.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))
       '@vercel/functions':
         specifier: 3.9.3
-        version: 3.9.3(@aws-sdk/credential-provider-web-identity@3.972.75)(ws@8.21.3(bufferutil@4.1.0))
+        version: 3.9.3(@aws-sdk/credential-provider-web-identity@3.972.75)(ws@8.23.2(bufferutil@4.1.0))
       '@vercel/kv':
         specifier: 2.0.0
         version: 2.0.0
@@ -8161,8 +8161,8 @@ packages:
     resolution: {integrity: sha512-HqD3yTBfnBxIrbnM1DoD6Pcq8NECnh8d4As1Qgh0z5Gg3jRRIqijury0CL3ghu/edArpUYiYqQiDUQBIs4np3Q==}
     engines: {node: '>=10.0.0'}
 
-  engine.io@6.6.10:
-    resolution: {integrity: sha512-9/lX2bdlizlCXMHRMOIm03VBQHQYC7VvydcxtTAUJRxNW1QzM/2PMFSmr6h/lCiMHcyCP6abK+t9Q+j4vekk8Q==}
+  engine.io@6.6.13:
+    resolution: {integrity: sha512-KoGsH77uceU1N1dyTEYgHTsEk9aEpwraBlzGtgph/OiCX5v3S27h/uwqKi8K2QLxWNoHDKWE/jW0bWbQrwwSmQ==}
     engines: {node: '>=10.2.0'}
 
   enhanced-resolve@5.24.5:
@@ -14482,6 +14482,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   wsl-utils@0.1.0:
     resolution: {integrity: sha512-h3Fbisa2nKGPxCpm89Hk33lBLsnaGBvctQopaBSOW/uIs6FTe1ATyAnKFJrzVs9vpGdsTe73WF3V4lIsk4Gacw==}
     engines: {node: '>=18'}
@@ -19638,12 +19650,12 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       next: 16.4.6(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@20.17.0)(babel-plugin-macros@3.1.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
-  '@vercel/functions@3.9.3(@aws-sdk/credential-provider-web-identity@3.972.75)(ws@8.21.3(bufferutil@4.1.0))':
+  '@vercel/functions@3.9.3(@aws-sdk/credential-provider-web-identity@3.972.75)(ws@8.23.2(bufferutil@4.1.0))':
     dependencies:
       '@vercel/oidc': 3.8.4
     optionalDependencies:
       '@aws-sdk/credential-provider-web-identity': 3.972.75
-      ws: 8.21.3(bufferutil@4.1.0)
+      ws: 8.23.2(bufferutil@4.1.0)
 
   '@vercel/global-config-fs@0.1.0': {}
 
@@ -19670,7 +19682,7 @@ snapshots:
     dependencies:
       '@neondatabase/serverless': 0.9.5
       bufferutil: 4.1.0
-      ws: 8.21.3(bufferutil@4.1.0)
+      ws: 8.23.2(bufferutil@4.1.0)
     transitivePeerDependencies:
       - utf-8-validate
 
@@ -21679,7 +21691,7 @@ snapshots:
 
   engine.io-parser@5.2.3: {}
 
-  engine.io@6.6.10(bufferutil@4.1.0):
+  engine.io@6.6.13(bufferutil@4.1.0):
     dependencies:
       '@types/cors': 2.8.19
       '@types/node': 20.17.0
@@ -21689,7 +21701,7 @@ snapshots:
       cors: 2.8.6
       debug: 4.4.3
       engine.io-parser: 5.2.3
-      ws: 8.21.3(bufferutil@4.1.0)
+      ws: 8.23.2(bufferutil@4.1.0)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -27971,7 +27983,7 @@ snapshots:
       base64id: 2.0.0
       cors: 2.8.6
       debug: 4.4.3
-      engine.io: 6.6.10(bufferutil@4.1.0)
+      engine.io: 6.6.13(bufferutil@4.1.0)
       socket.io-adapter: 2.5.8(bufferutil@4.1.0)
       socket.io-parser: 4.2.7
     transitivePeerDependencies:
@@ -28150,7 +28162,7 @@ snapshots:
       recast: 0.23.21
       semver: 7.8.5
       use-sync-external-store: 1.6.0(react@19.2.8)
-      ws: 8.21.3(bufferutil@4.1.0)
+      ws: 8.23.2(bufferutil@4.1.0)
     optionalDependencies:
       '@types/react': 19.2.18
       prettier: 3.9.6
@@ -29553,6 +29565,10 @@ snapshots:
       bufferutil: 4.1.0
 
   ws@8.21.3(bufferutil@4.1.0):
+    optionalDependencies:
+      bufferutil: 4.1.0
+
+  ws@8.23.2(bufferutil@4.1.0):
     optionalDependencies:
       bufferutil: 4.1.0
 
