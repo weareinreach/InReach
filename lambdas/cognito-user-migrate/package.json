@@ -21,21 +21,21 @@
 		"prune-clients": "find ./dist/client -type f -not -name '*libquery_engine-linux-arm64-openssl-*' -delete -print"
 	},
 	"dependencies": {
-		"@aws-lambda-powertools/logger": "2.34.0",
-		"@prisma/client": "7.9.1",
+		"@aws-lambda-powertools/logger": "2.37.0",
+		"@prisma/client": "7.10.1",
 		"@weareinreach/db": "workspace:*"
 	},
 	"devDependencies": {
-		"@types/aws-lambda": "8.10.162",
+		"@types/aws-lambda": "8.10.165",
 		"@types/eslint": "9.6.1",
-		"@types/node": "20.17.0",
-		"@vercel/ncc": "0.45.0",
+		"@types/node": "20.19.43",
+		"@vercel/ncc": "0.45.1",
 		"@weareinreach/config": "workspace:*",
 		"@weareinreach/eslint-config": "workspace:*",
 		"aws-lambda": "1.0.7",
 		"eslint": "9.39.5",
-		"prettier": "3.9.6",
-		"prisma": "7.9.1",
-		"typescript": "5.6.3"
+		"prettier": "3.10.3",
+		"prisma": "7.10.1",
+		"typescript": "5.9.3"
 	}
 }
