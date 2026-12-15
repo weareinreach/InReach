@@ -19,15 +19,15 @@
 	"dependencies": {
 		"@t3-oss/env-nextjs": "0.13.11",
 		"@weareinreach/util": "workspace:*",
-		"chromatic": "11.15.0",
-		"zod": "4.6.6"
+		"chromatic": "11.29.0",
+		"zod": "4.6.7"
 	},
 	"devDependencies": {
 		"@types/eslint": "9.6.1",
-		"@types/node": "20.17.0",
+		"@types/node": "20.19.43",
 		"@weareinreach/config": "workspace:*",
 		"@weareinreach/eslint-config": "workspace:*",
 		"eslint": "9.39.5",
-		"typescript": "5.6.3"
+		"typescript": "5.9.3"
 	}
 }

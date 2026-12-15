@@ -464,7 +464,7 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 		)
 	}
 )
-_SocialMediaDrawer.displayName = 'WebsiteDrawer'
+_SocialMediaDrawer.displayName = 'SocialMediaDrawer'
 
 export const SocialMediaDrawer = createPolymorphicComponent<'button', SocialMediaDrawerProps>(
 	_SocialMediaDrawer

@@ -18,19 +18,19 @@
 		"@vercel/edge-config": "1.5.1",
 		"@vercel/kv": "2.0.0",
 		"luxon": "3.7.2",
-		"social-links": "1.15.1",
-		"superjson": "2.2.6",
-		"tslog": "4.9.3"
+		"social-links": "1.16.0",
+		"superjson": "2.2.7",
+		"tslog": "4.11.0"
 	},
 	"devDependencies": {
 		"@types/eslint": "9.6.1",
-		"@types/luxon": "3.7.4",
-		"@types/node": "20.17.0",
-		"@vitest/coverage-v8": "4.1.11",
+		"@types/luxon": "3.7.6",
+		"@types/node": "20.19.43",
+		"@vitest/coverage-v8": "4.1.12",
 		"@weareinreach/config": "workspace:*",
 		"@weareinreach/eslint-config": "workspace:*",
 		"eslint": "9.39.5",
-		"typescript": "5.6.3",
-		"vitest": "4.1.11"
+		"typescript": "5.9.3",
+		"vitest": "4.1.12"
 	}
 }
