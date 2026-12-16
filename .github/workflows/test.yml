@@ -7,6 +7,49 @@ on:
   workflow_dispatch:
 
 jobs:
+  locale-checks:
+    name: 'Locale completeness & removal checks'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      FORCE_COLOR: true
+      HUSKY: 0
+      PR_BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      # --ignore-scripts is safe: both checks only read packages/db's generated static files and the
+      # locale JSON files directly - neither needs a live Prisma client or any other postinstall output.
+      - name: Install dependencies
+        run: pnpm install --ignore-scripts
+
+      - name: Check every schema-declared translation key resolves in the English locale files
+        run: pnpm run check:locale-completeness
+
+      - name: Check for locale keys silently removed in this branch
+        if: github.event_name == 'pull_request'
+        run: pnpm run check:locale-removals -- --base origin/${{ github.base_ref }}
+
+      - name: Check for trust-boundary dependency version changes (advisory)
+        if: github.event_name == 'pull_request'
+        run: pnpm run check:trust-boundary-deps -- --base origin/${{ github.base_ref }}
+
   unit:
     name: 'Unit & component tests'
     runs-on: ubuntu-latest
