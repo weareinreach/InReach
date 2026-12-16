@@ -135,7 +135,7 @@ export const describeSharedItemSaveWarningBehavior = ({
 	linkedInitialData,
 }: SharedItemSaveWarningConfig) => {
 	describe(`${drawerName} - shared item save warning`, () => {
-		it(`warns before saving ${entityLabel.match(/^[aeiou]/i) ? 'an' : 'a'} ${entityLabel} that is linked to a location`, async () => {
+		it(`warns before saving ${/^[aeiou]/i.test(entityLabel) ? 'an' : 'a'} ${entityLabel} that is linked to a location`, async () => {
 			const result = setup({ initialData: linkedInitialData })
 			await openDrawer()
 			fireEvent.change(screen.getByLabelText(fieldLabel, { exact: false }), {
