@@ -51,6 +51,17 @@ const WATCHED_PACKAGES = [
 	'prisma',
 	'@prisma/client',
 	'@prisma/adapter-pg',
+	// UI component behavior - the 2026-08-19 v7->v9 jump (skipping v8) is the suspected root cause of a
+	// whole bug family (Select/Popover/Menu/Table/phone-entry) discovered well after the fact, the same
+	// "merged with an empty PR template, no written reasoning, behavior silently changed" shape as the
+	// i18next incident this whole watch list traces back to.
+	'@mantine/core',
+	'@mantine/hooks',
+	'@mantine/form',
+	'@mantine/dates',
+	'@mantine/notifications',
+	'@mantine/carousel',
+	'@mantine/nprogress',
 ]
 
 const argBaseIndex = process.argv.indexOf('--base')
