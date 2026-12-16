@@ -559,7 +559,9 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									<Breadcrumb option='close' onClick={handleClose} />
 									<Tooltip
 										label={
-											hasFormChanges || isNew ? 'Must save other changes first' : 'Duplicate this service'
+											hasFormChanges || isNew
+												? 'Create Service or Save other changes before duplicating this service'
+												: 'Duplicate this service'
 										}
 										withArrow
 									>
@@ -577,7 +579,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 								</Group>
 								<Group justify='flex-end' w='100%'>
 									<Tooltip
-										label='Must save other changes first'
+										label='Create Service or Save other changes before adding an Attribute'
 										disabled={!(hasFormChanges || isNew)}
 										withArrow
 									>
