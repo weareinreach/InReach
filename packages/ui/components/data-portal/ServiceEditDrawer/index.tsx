@@ -41,11 +41,11 @@ import { DuplicateServiceModal } from '~ui/modals/dataPortal/DuplicateService'
 import { ModalText } from '~ui/modals/Service/ModalText'
 import { processAccessInstructions, processAttributes } from '~ui/modals/Service/processor'
 
+import { InlineTextInput } from '../InlineTextInput'
 import { AttributeEditWrapper } from './AttributeEditWrapper'
 import { FormSchema, type TFormSchema } from './schemas'
 import { ServiceAreaItem } from './ServiceAreaItem'
 import classes from './styles.module.css'
-import { InlineTextInput } from '../InlineTextInput'
 
 const isObject = (x: unknown): x is object => typeof x === 'object'
 
@@ -559,9 +559,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									<Breadcrumb option='close' onClick={handleClose} />
 									<Tooltip
 										label={
-											hasFormChanges || (!data && isNew)
-												? 'Must save other changes first'
-												: 'Duplicate this service'
+											hasFormChanges || isNew ? 'Must save other changes first' : 'Duplicate this service'
 										}
 										withArrow
 									>
@@ -570,7 +568,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 												sourceServiceId={serviceId}
 												onSuccess={setDuplicatedServiceId}
 												component={UnstyledButton}
-												disabled={hasFormChanges || (!data && isNew)}
+												disabled={hasFormChanges || isNew}
 											>
 												<Icon icon='carbon:copy' height={20} color='black' />
 											</DuplicateServiceModal>
@@ -578,7 +576,11 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									</Tooltip>
 								</Group>
 								<Group justify='flex-end' w='100%'>
-									<Tooltip label='Must save other changes first' disabled={!hasFormChanges} withArrow>
+									<Tooltip
+										label='Must save other changes first'
+										disabled={!(hasFormChanges || isNew)}
+										withArrow
+									>
 										<Box style={{ display: 'inline-block' }}>
 											<AttributeModal
 												component={Button}
@@ -586,7 +588,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 												leftIcon={<Icon icon='carbon:add-filled' />}
 												parentRecord={{ serviceId }}
 												attachesTo={['SERVICE']}
-												disabled={hasFormChanges || (!data && isNew)}
+												disabled={hasFormChanges || isNew}
 											>
 												Add Attribute
 											</AttributeModal>

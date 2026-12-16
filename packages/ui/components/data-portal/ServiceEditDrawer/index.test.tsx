@@ -54,8 +54,20 @@ vi.mock('~ui/components/data-portal/ServiceSelect', () => ({
 	ServiceSelect: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 vi.mock('~ui/modals/CoverageArea', () => ({ CoverageArea: () => null }))
-vi.mock('~ui/modals/dataPortal/Attributes', () => ({ AttributeModal: () => null }))
-vi.mock('~ui/modals/dataPortal/DuplicateService', () => ({ DuplicateServiceModal: () => null }))
+// Rendered as a real button (not `() => null`, unlike the mocks above): these two are the trigger
+// ServiceEditDrawer itself renders and disables directly - the thing the "keeps Add Attribute disabled
+// until..." test below actually needs to observe. Everything *inside* either modal (the attribute
+// picker, the duplicate confirmation) stays irrelevant and unmocked-for beyond this trigger.
+vi.mock('~ui/modals/dataPortal/Attributes', () => ({
+	AttributeModal: ({ children, disabled }: { children?: React.ReactNode; disabled?: boolean }) => (
+		<button disabled={disabled}>{children}</button>
+	),
+}))
+vi.mock('~ui/modals/dataPortal/DuplicateService', () => ({
+	DuplicateServiceModal: ({ children, disabled }: { children?: React.ReactNode; disabled?: boolean }) => (
+		<button disabled={disabled}>{children}</button>
+	),
+}))
 vi.mock('~ui/modals/Service/ModalText', () => ({ ModalText: () => null }))
 vi.mock('./AttributeEditWrapper', () => ({ AttributeEditWrapper: () => null }))
 
@@ -195,6 +207,27 @@ const simulateRealDataArrived = (rerender: (ui: ReactElement) => void) => {
 }
 
 describe('ServiceEditDrawer - create-mode processing gate', () => {
+	/**
+	 * Real production bug (reported on a Vercel preview build, 2026-12-16): attaching an attribute to a
+	 * brand-new, not-yet-saved service threw "Error Saving Attribute" - confirmed via direct DB query that the
+	 * service row didn't exist yet when the request was made. Root cause: this button's disabled condition used
+	 * to be `hasFormChanges || (!data && isNew)`, but `data` is never falsy here - `forServiceEditDrawer`'s
+	 * query has static `placeholderData`, which TanStack Query returns even while the query is disabled (true
+	 * for a new service before its first save). `!data` was dead code; the `isNew` guard it was meant to gate
+	 * never actually fired. Fixed to just `isNew` - no test had ever opened this drawer in create mode and
+	 * checked this button's disabled state before.
+	 */
+	it('keeps Add Attribute disabled until the service is actually saved and its real data has arrived', async () => {
+		const { rerender } = setup()
+		await openDrawer()
+
+		expect(screen.getByRole('button', { name: 'Add Attribute' })).toBeDisabled()
+
+		simulateRealDataArrived(rerender)
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Add Attribute' })).toBeEnabled())
+	})
+
 	it('blocks Close immediately after a successful save, while the real data is still pending', async () => {
 		const { upsertMutate } = setup()
 		await openDrawer()

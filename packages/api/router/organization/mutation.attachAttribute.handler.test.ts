@@ -97,11 +97,28 @@ describe('organization.attachAttribute - resolving the owning organization', () 
 
 		expect(findUniqueOrThrow).not.toHaveBeenCalled()
 		expect(findFirstOrThrow).toHaveBeenCalledWith({
-			where: {
-				OR: [{ locations: { some: { id: 'oloc_test' } } }, { services: { some: { id: undefined } } }],
-			},
+			where: { OR: [{ locations: { some: { id: 'oloc_test' } } }] },
 			select: { id: true, slug: true },
 		})
+	})
+
+	/**
+	 * Regression coverage: a brand-new, not-yet-saved service's attachAttribute call has neither a real
+	 * `locationId` nor a `serviceId` that exists yet. Before this fix, Prisma treats `{ id: undefined }` in a
+	 * nested filter as "no constraint" rather than "match nothing," so the lookup silently matched _any_ org
+	 * with at least one location instead of failing - a real data-integrity risk, not just a vague error. (The
+	 * UI's own gate against reaching this case at all is fixed separately, in ServiceEditDrawer - this is the
+	 * server-side backstop for if it's ever reached anyway.)
+	 */
+	it('throws NOT_FOUND instead of matching an arbitrary org when neither locationId nor serviceId resolves to anything', async () => {
+		const { findUniqueOrThrow, findFirstOrThrow } = makePrisma()
+
+		await expect(
+			attachAttribute({ ctx, input: { id: 'atts_test', attributeId: 'attr_test' } } as never)
+		).rejects.toThrow('attachAttribute requires a valid organizationId, locationId, or serviceId')
+
+		expect(findUniqueOrThrow).not.toHaveBeenCalled()
+		expect(findFirstOrThrow).not.toHaveBeenCalled()
 	})
 })
 
