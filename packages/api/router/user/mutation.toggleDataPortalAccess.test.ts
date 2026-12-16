@@ -46,116 +46,123 @@ const ctx = (permissions: string[], email = 'staff@inreach.org') => {
 
 const baseInput = { userId: 'user_target000000000000000000' }
 
+interface ActionInput {
+	action: 'allow' | 'deny'
+	permissionId?: string
+}
+
 describe('toggleDataPortalAccess - privilege escalation guards', () => {
-	it('blocks a Manager granting Admin (cannot assign higher than your own rank)', async () => {
-		mockPrisma(null)
-		await expect(
-			toggleDataPortalAccess({
-				ctx: ctx(['dataPortalManager']),
-				input: { ...baseInput, action: 'allow', permissionId: 'dataPortalAdmin' },
-			} as never)
-		).rejects.toMatchObject({ code: 'FORBIDDEN' })
-	})
-
-	it('blocks a non-root internal Admin from granting root', async () => {
-		mockPrisma(null)
-		await expect(
-			toggleDataPortalAccess({
-				ctx: ctx(['dataPortalAdmin']),
-				input: { ...baseInput, action: 'allow', permissionId: 'root' },
-			} as never)
-		).rejects.toMatchObject({ code: 'FORBIDDEN' })
-	})
-
-	it('allows a root, internal actor to grant root', async () => {
-		const tx = mockPrisma(null)
-		await toggleDataPortalAccess({
-			ctx: ctx(['root']),
-			input: { ...baseInput, action: 'allow', permissionId: 'root' },
-		} as never)
-		expect(tx.userPermission.upsert).toHaveBeenCalled()
-	})
-
-	it('blocks a non-root Admin from stripping root via an explicit deny', async () => {
-		mockPrisma('root')
-		await expect(
-			toggleDataPortalAccess({
-				ctx: ctx(['dataPortalAdmin']),
-				input: { ...baseInput, action: 'deny' },
-			} as never)
-		).rejects.toMatchObject({ code: 'FORBIDDEN' })
-	})
-
-	it('blocks a non-root Admin from downgrading a root user to a lower tier via allow', async () => {
-		mockPrisma('root')
-		await expect(
-			toggleDataPortalAccess({
-				ctx: ctx(['dataPortalAdmin']),
-				input: { ...baseInput, action: 'allow', permissionId: 'dataPortalManager' },
-			} as never)
-		).rejects.toMatchObject({ code: 'FORBIDDEN' })
-	})
-
-	it('allows a root, internal actor to demote another root user', async () => {
-		const tx = mockPrisma('root')
-		await toggleDataPortalAccess({
-			ctx: ctx(['root']),
-			input: { ...baseInput, action: 'deny' },
-		} as never)
-		expect(tx.userPermission.deleteMany).toHaveBeenCalled()
-	})
-
-	it('allows an Admin to grant Manager to a target with no current role', async () => {
-		const tx = mockPrisma(null)
-		await toggleDataPortalAccess({
-			ctx: ctx(['dataPortalAdmin']),
-			input: { ...baseInput, action: 'allow', permissionId: 'dataPortalManager' },
-		} as never)
-		expect(tx.userPermission.upsert).toHaveBeenCalled()
-	})
-
 	/**
-	 * This procedure now allows Manager+ (not just Admin/Root) to call it at all - the following guard the same
-	 * "can't touch anyone ranked above you" rule the Root-only checks above already enforced, generalized to
-	 * the whole hierarchy. Before this, a non-root Admin denying access (or downgrading via allow) wasn't
-	 * caught by check A at all, since it only ever looks at the role being newly _assigned_, never the target's
-	 * existing one - the only thing stopping that was the Root-specific check.
+	 * This procedure now allows Manager+ (not just Admin/Root) to call it at all - the Manager/Admin cases
+	 * below guard the same "can't touch anyone ranked above you" rule the Root-only cases already enforce,
+	 * generalized to the whole hierarchy. Before this, a non-root Admin denying access (or downgrading via
+	 * allow) wasn't caught by check A at all, since it only ever looks at the role being newly _assigned_,
+	 * never the target's existing one - the only thing stopping that was the Root-specific check.
 	 */
-	it('blocks a Manager from stripping an Admin via an explicit deny', async () => {
-		mockPrisma('dataPortalAdmin')
+	const forbiddenCases: {
+		name: string
+		actorPermissions: string[]
+		targetCurrentRole: string | null
+		input: ActionInput
+	}[] = [
+		{
+			name: 'blocks a Manager granting Admin (cannot assign higher than your own rank)',
+			actorPermissions: ['dataPortalManager'],
+			targetCurrentRole: null,
+			input: { action: 'allow', permissionId: 'dataPortalAdmin' },
+		},
+		{
+			name: 'blocks a non-root internal Admin from granting root',
+			actorPermissions: ['dataPortalAdmin'],
+			targetCurrentRole: null,
+			input: { action: 'allow', permissionId: 'root' },
+		},
+		{
+			name: 'blocks a non-root Admin from stripping root via an explicit deny',
+			actorPermissions: ['dataPortalAdmin'],
+			targetCurrentRole: 'root',
+			input: { action: 'deny' },
+		},
+		{
+			name: 'blocks a non-root Admin from downgrading a root user to a lower tier via allow',
+			actorPermissions: ['dataPortalAdmin'],
+			targetCurrentRole: 'root',
+			input: { action: 'allow', permissionId: 'dataPortalManager' },
+		},
+		{
+			name: 'blocks a Manager from stripping an Admin via an explicit deny',
+			actorPermissions: ['dataPortalManager'],
+			targetCurrentRole: 'dataPortalAdmin',
+			input: { action: 'deny' },
+		},
+		{
+			name: 'blocks a Manager from downgrading an Admin to Manager via allow',
+			actorPermissions: ['dataPortalManager'],
+			targetCurrentRole: 'dataPortalAdmin',
+			input: { action: 'allow', permissionId: 'dataPortalManager' },
+		},
+	]
+
+	it.each(forbiddenCases)('$name', async ({ actorPermissions, targetCurrentRole, input }) => {
+		mockPrisma(targetCurrentRole)
 		await expect(
 			toggleDataPortalAccess({
-				ctx: ctx(['dataPortalManager']),
-				input: { ...baseInput, action: 'deny' },
+				ctx: ctx(actorPermissions),
+				input: { ...baseInput, ...input },
 			} as never)
 		).rejects.toMatchObject({ code: 'FORBIDDEN' })
 	})
 
-	it('blocks a Manager from downgrading an Admin to Manager via allow', async () => {
-		mockPrisma('dataPortalAdmin')
-		await expect(
-			toggleDataPortalAccess({
-				ctx: ctx(['dataPortalManager']),
-				input: { ...baseInput, action: 'allow', permissionId: 'dataPortalManager' },
-			} as never)
-		).rejects.toMatchObject({ code: 'FORBIDDEN' })
-	})
+	const allowedCases: {
+		name: string
+		actorPermissions: string[]
+		targetCurrentRole: string | null
+		input: ActionInput
+		expectedCall: 'upsert' | 'deleteMany'
+	}[] = [
+		{
+			name: 'allows a root, internal actor to grant root',
+			actorPermissions: ['root'],
+			targetCurrentRole: null,
+			input: { action: 'allow', permissionId: 'root' },
+			expectedCall: 'upsert',
+		},
+		{
+			name: 'allows a root, internal actor to demote another root user',
+			actorPermissions: ['root'],
+			targetCurrentRole: 'root',
+			input: { action: 'deny' },
+			expectedCall: 'deleteMany',
+		},
+		{
+			name: 'allows an Admin to grant Manager to a target with no current role',
+			actorPermissions: ['dataPortalAdmin'],
+			targetCurrentRole: null,
+			input: { action: 'allow', permissionId: 'dataPortalManager' },
+			expectedCall: 'upsert',
+		},
+		{
+			name: 'allows a Manager to grant Manager access to a target with no current role',
+			actorPermissions: ['dataPortalManager'],
+			targetCurrentRole: null,
+			input: { action: 'allow', permissionId: 'dataPortalManager' },
+			expectedCall: 'upsert',
+		},
+		{
+			name: 'allows a Manager to deny a peer Manager (equal rank is not "higher than your own")',
+			actorPermissions: ['dataPortalManager'],
+			targetCurrentRole: 'dataPortalManager',
+			input: { action: 'deny' },
+			expectedCall: 'deleteMany',
+		},
+	]
 
-	it('allows a Manager to grant Manager access to a target with no current role', async () => {
-		const tx = mockPrisma(null)
+	it.each(allowedCases)('$name', async ({ actorPermissions, targetCurrentRole, input, expectedCall }) => {
+		const tx = mockPrisma(targetCurrentRole)
 		await toggleDataPortalAccess({
-			ctx: ctx(['dataPortalManager']),
-			input: { ...baseInput, action: 'allow', permissionId: 'dataPortalManager' },
+			ctx: ctx(actorPermissions),
+			input: { ...baseInput, ...input },
 		} as never)
-		expect(tx.userPermission.upsert).toHaveBeenCalled()
-	})
-
-	it('allows a Manager to deny a peer Manager (equal rank is not "higher than your own")', async () => {
-		const tx = mockPrisma('dataPortalManager')
-		await toggleDataPortalAccess({
-			ctx: ctx(['dataPortalManager']),
-			input: { ...baseInput, action: 'deny' },
-		} as never)
-		expect(tx.userPermission.deleteMany).toHaveBeenCalled()
+		expect(tx.userPermission[expectedCall]).toHaveBeenCalled()
 	})
 })

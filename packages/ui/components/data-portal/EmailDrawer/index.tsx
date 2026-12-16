@@ -1,20 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-	Box,
-	createPolymorphicComponent,
-	Drawer,
-	Group,
-	LoadingOverlay,
-	Modal,
-	Stack,
-	Text,
-	Title,
-} from '@mantine/core'
+import { Box, createPolymorphicComponent, Drawer, Group, LoadingOverlay, Stack, Title } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { useRouter } from 'next/router'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { type Resolver, useForm } from 'react-hook-form'
-import { Checkbox, TextInput } from 'react-hook-form-mantine'
+import { TextInput } from 'react-hook-form-mantine'
 import { z } from 'zod'
 
 import { type ApiOutput } from '@weareinreach/api'
@@ -26,6 +16,8 @@ import {
 	LinkedItemSaveWarningModal,
 	useLinkedItemSaveWarning,
 } from '~ui/components/data-portal/LinkedItemSaveWarning'
+import { PublishedDeletedAndUnlink } from '~ui/components/data-portal/PublishedDeletedAndUnlink'
+import { UnsavedChangesModal } from '~ui/components/data-portal/UnsavedChangesModal'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
 import { Icon } from '~ui/icon'
@@ -332,48 +324,22 @@ export const _EmailDrawer = forwardRef<HTMLButtonElement, EmailDrawerProps>(
 										</Group>
 
 										<TextInput label='Description' name='description' control={control} />
-										<Group wrap='nowrap' justify='space-between' w='100%'>
-											<Stack>
-												<Checkbox label='Published' name='published' control={control} />
-												<Checkbox label='Deleted' name='deleted' control={control} />
-											</Stack>
-											{hasLocationId !== null && (
-												<Button
-													leftIcon={<Icon icon='carbon:unlink' />}
-													onClick={handleUnlink}
-													disabled={createNew}
-													// Button's root has `overflow: hidden` (for its loading-state
-													// pseudo-element), which zeroes its flexbox automatic minimum
-													// size - without this, the surrounding `justify='space-between'`
-													// Group was free to shrink it below its label's width, silently
-													// clipping the text instead of holding its size.
-													style={{ flexShrink: 0 }}
-												>
-													Unlink from this location
-												</Button>
-											)}
-										</Group>
+										<PublishedDeletedAndUnlink
+											control={control}
+											hasLocationId={hasLocationId}
+											onUnlink={handleUnlink}
+											createNew={createNew}
+										/>
 									</Stack>
 								</Stack>
 							</Drawer.Body>
-							<Modal opened={modalOpened} onClose={modalHandler.close} title='Unsaved Changes' zIndex={10002}>
-								<Stack align='center'>
-									<Text>You have unsaved changes</Text>
-									<Group wrap='nowrap'>
-										<Button
-											variant='primary-icon'
-											leftIcon={<Icon icon='carbon:save' />}
-											loading={emailUpdate.isPending}
-											onClick={handleSaveFromModal}
-										>
-											Save
-										</Button>
-										<Button variant='secondaryLg' onClick={handleCloseAndDiscard}>
-											Discard
-										</Button>
-									</Group>
-								</Stack>
-							</Modal>
+							<UnsavedChangesModal
+								opened={modalOpened}
+								onClose={modalHandler.close}
+								onSave={handleSaveFromModal}
+								onDiscard={handleCloseAndDiscard}
+								saving={emailUpdate.isPending}
+							/>
 							<LinkedItemSaveWarningModal
 								opened={linkedSaveWarning.opened}
 								locationNames={linkedSaveWarning.locationNames}

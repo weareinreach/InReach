@@ -1,7 +1,13 @@
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { fireEvent, render, screen, waitFor, within } from '~ui/test/test-utils'
+import {
+	describeCloseAndUnsavedChangesBehavior,
+	describeDeletedToggleBehavior,
+	describeSaveDisabledUntilDirtyBehavior,
+	describeSharedItemSaveWarningBehavior,
+} from '~ui/components/data-portal/sharedDrawerTests'
+import { fireEvent, render, screen, waitFor } from '~ui/test/test-utils'
 
 const routerState: { query: Record<string, string> } = { query: {} }
 
@@ -125,65 +131,33 @@ describe('EmailDrawer - editing and saving', () => {
 		const [payload] = updateMutate.mock.calls[0] as [{ email: string }]
 		expect(payload.email).toBe('changed@example.org')
 	})
-
-	it('toggles the deleted flag', async () => {
-		const { updateMutate } = setup()
-		await openDrawer()
-
-		await userEvent.click(screen.getByRole('checkbox', { name: 'Deleted' }))
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(updateMutate).toHaveBeenCalledTimes(1))
-		const [payload] = updateMutate.mock.calls[0] as [{ deleted: boolean }]
-		expect(payload.deleted).toBe(true)
-	})
-
-	it('Save is disabled until the form becomes dirty', async () => {
-		setup()
-		await openDrawer()
-		expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled()
-
-		fireEvent.change(screen.getByLabelText('Email', { exact: false }), {
-			target: { value: 'changed@example.org' },
-		})
-		expect(screen.getByRole('button', { name: /^Save$/ })).not.toBeDisabled()
-	})
 })
 
-describe('EmailDrawer - close / unsaved changes', () => {
-	it('closes immediately when there are no unsaved changes', async () => {
-		setup()
-		await openDrawer()
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
-	})
+describeDeletedToggleBehavior({
+	drawerName: 'EmailDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Email',
+	changedValue: 'changed@example.org',
+	mutateKey: 'updateMutate',
+})
 
-	it('shows an unsaved-changes prompt when closing a dirty form', async () => {
-		setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Email', { exact: false }), {
-			target: { value: 'changed@example.org' },
-		})
+describeSaveDisabledUntilDirtyBehavior({
+	drawerName: 'EmailDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Email',
+	changedValue: 'changed@example.org',
+	mutateKey: 'updateMutate',
+})
 
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-
-		expect(await screen.findByText('You have unsaved changes')).toBeInTheDocument()
-	})
-
-	it('Discard closes without saving', async () => {
-		const { updateMutate } = setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Email', { exact: false }), {
-			target: { value: 'changed@example.org' },
-		})
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-		await screen.findByText('You have unsaved changes')
-
-		await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
-
-		expect(updateMutate).not.toHaveBeenCalled()
-		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
-	})
+describeCloseAndUnsavedChangesBehavior({
+	drawerName: 'EmailDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Email',
+	changedValue: 'changed@example.org',
+	mutateKey: 'updateMutate',
 })
 
 describe('EmailDrawer - creating a new email', () => {
@@ -243,49 +217,16 @@ describe('EmailDrawer - unlink from location', () => {
 	})
 })
 
-describe('EmailDrawer - shared item save warning', () => {
-	const linkedEmail = {
+describeSharedItemSaveWarningBehavior({
+	drawerName: 'EmailDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Email',
+	changedValue: 'changed@example.org',
+	mutateKey: 'updateMutate',
+	entityLabel: 'email',
+	linkedInitialData: {
 		...existingEmail,
 		locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
-	}
-
-	it('warns before saving an email that is linked to a location', async () => {
-		const { updateMutate } = setup({ initialData: linkedEmail as never })
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Email', { exact: false }), {
-			target: { value: 'changed@example.org' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		expect(await screen.findByText(/Downtown Office/)).toBeInTheDocument()
-		expect(updateMutate).not.toHaveBeenCalled()
-	})
-
-	it('saves once the warning is confirmed', async () => {
-		const { updateMutate } = setup({ initialData: linkedEmail as never })
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Email', { exact: false }), {
-			target: { value: 'changed@example.org' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-		const dialog = await screen.findByRole('dialog', { name: /shared contact info/i })
-		await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(updateMutate).toHaveBeenCalledTimes(1))
-	})
-
-	it('does not warn when the email is not linked to any location', async () => {
-		const { updateMutate } = setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Email', { exact: false }), {
-			target: { value: 'changed@example.org' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(updateMutate).toHaveBeenCalledTimes(1))
-		expect(screen.queryByText(/shared contact info/i)).not.toBeInTheDocument()
-	})
+	},
 })

@@ -7,7 +7,6 @@ import {
 	Group,
 	LoadingOverlay,
 	TextInput as MantineTextInput,
-	Modal,
 	Stack,
 	Text,
 	Title,
@@ -34,6 +33,7 @@ import {
 	useLinkedItemSaveWarning,
 } from '~ui/components/data-portal/LinkedItemSaveWarning'
 import { PhoneNumberEntry } from '~ui/components/data-portal/PhoneNumberEntry/withHookForm'
+import { UnsavedChangesModal } from '~ui/components/data-portal/UnsavedChangesModal'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
 import { isCountryCode } from '~ui/hooks/usePhoneNumber'
@@ -865,24 +865,13 @@ const _PhoneDrawer = forwardRef<HTMLButtonElement, PhoneDrawerProps>(
 									</Stack>
 								</Stack>
 							</Drawer.Body>
-							<Modal opened={modalOpened} onClose={modalHandler.close} title='Unsaved Changes' zIndex={10002}>
-								<Stack align='center'>
-									<Text>You have unsaved changes</Text>
-									<Group wrap='nowrap'>
-										<Button
-											variant='primary-icon'
-											leftIcon={<Icon icon='carbon:save' />}
-											loading={siteUpdate.isPending}
-											onClick={handleModalSave}
-										>
-											Save
-										</Button>
-										<Button variant='secondaryLg' onClick={handleCloseNoSave}>
-											Discard
-										</Button>
-									</Group>
-								</Stack>
-							</Modal>
+							<UnsavedChangesModal
+								opened={modalOpened}
+								onClose={modalHandler.close}
+								onSave={handleModalSave}
+								onDiscard={handleCloseNoSave}
+								saving={siteUpdate.isPending}
+							/>
 							<LinkedItemSaveWarningModal
 								opened={linkedSaveWarning.opened}
 								locationNames={linkedSaveWarning.locationNames}

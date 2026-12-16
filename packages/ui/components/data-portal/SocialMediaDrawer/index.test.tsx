@@ -1,7 +1,13 @@
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { fireEvent, render, screen, waitFor, within } from '~ui/test/test-utils'
+import {
+	describeCloseAndUnsavedChangesBehavior,
+	describeDeletedToggleBehavior,
+	describeSaveDisabledUntilDirtyBehavior,
+	describeSharedItemSaveWarningBehavior,
+} from '~ui/components/data-portal/sharedDrawerTests'
+import { fireEvent, render, screen, waitFor } from '~ui/test/test-utils'
 
 const routerState: { query: Record<string, string> } = { query: {} }
 
@@ -137,65 +143,33 @@ describe('SocialMediaDrawer - editing and saving', () => {
 		expect(payload.username).toBe('changeduser')
 		expect(payload.operation).toBe('update')
 	})
-
-	it('toggles the deleted flag', async () => {
-		const { upsertMutate } = setup()
-		await openDrawer()
-
-		await userEvent.click(screen.getByRole('checkbox', { name: 'Deleted' }))
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
-		const [payload] = upsertMutate.mock.calls[0] as [{ deleted: boolean }]
-		expect(payload.deleted).toBe(true)
-	})
-
-	it('Save is disabled until the form becomes dirty', async () => {
-		setup()
-		await openDrawer()
-		expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled()
-
-		fireEvent.change(screen.getByLabelText('Username/handle', { exact: false }), {
-			target: { value: 'changeduser' },
-		})
-		expect(screen.getByRole('button', { name: /^Save$/ })).not.toBeDisabled()
-	})
 })
 
-describe('SocialMediaDrawer - close / unsaved changes', () => {
-	it('closes immediately when there are no unsaved changes', async () => {
-		setup()
-		await openDrawer()
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
-	})
+describeDeletedToggleBehavior({
+	drawerName: 'SocialMediaDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Username/handle',
+	changedValue: 'changeduser',
+	mutateKey: 'upsertMutate',
+})
 
-	it('shows an unsaved-changes prompt when closing a dirty form', async () => {
-		setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Username/handle', { exact: false }), {
-			target: { value: 'changeduser' },
-		})
+describeSaveDisabledUntilDirtyBehavior({
+	drawerName: 'SocialMediaDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Username/handle',
+	changedValue: 'changeduser',
+	mutateKey: 'upsertMutate',
+})
 
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-
-		expect(await screen.findByText('You have unsaved changes')).toBeInTheDocument()
-	})
-
-	it('Discard closes without saving', async () => {
-		const { upsertMutate } = setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Username/handle', { exact: false }), {
-			target: { value: 'changeduser' },
-		})
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-		await screen.findByText('You have unsaved changes')
-
-		await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
-
-		expect(upsertMutate).not.toHaveBeenCalled()
-		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
-	})
+describeCloseAndUnsavedChangesBehavior({
+	drawerName: 'SocialMediaDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Username/handle',
+	changedValue: 'changeduser',
+	mutateKey: 'upsertMutate',
 })
 
 describe('SocialMediaDrawer - unlink from location', () => {
@@ -225,49 +199,16 @@ describe('SocialMediaDrawer - unlink from location', () => {
 	})
 })
 
-describe('SocialMediaDrawer - shared item save warning', () => {
-	const linkedEntry = {
+describeSharedItemSaveWarningBehavior({
+	drawerName: 'SocialMediaDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Username/handle',
+	changedValue: 'changeduser',
+	mutateKey: 'upsertMutate',
+	entityLabel: 'entry',
+	linkedInitialData: {
 		...existingSocialMedia,
 		locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
-	}
-
-	it('warns before saving an entry that is linked to a location', async () => {
-		const { upsertMutate } = setup({ initialData: linkedEntry as never })
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Username/handle', { exact: false }), {
-			target: { value: 'changeduser' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		expect(await screen.findByText(/Downtown Office/)).toBeInTheDocument()
-		expect(upsertMutate).not.toHaveBeenCalled()
-	})
-
-	it('saves once the warning is confirmed', async () => {
-		const { upsertMutate } = setup({ initialData: linkedEntry as never })
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Username/handle', { exact: false }), {
-			target: { value: 'changeduser' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-		const dialog = await screen.findByRole('dialog', { name: /shared contact info/i })
-		await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
-	})
-
-	it('does not warn when the entry is not linked to any location', async () => {
-		const { upsertMutate } = setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Username/handle', { exact: false }), {
-			target: { value: 'changeduser' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
-		expect(screen.queryByText(/shared contact info/i)).not.toBeInTheDocument()
-	})
+	},
 })

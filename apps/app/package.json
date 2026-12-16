@@ -119,6 +119,7 @@
 		"commander": "12.1.0",
 		"dotenv": "16.6.1",
 		"dotenv-cli": "7.4.4",
+		"dotenv-expand": "10.0.0",
 		"eslint": "9.39.5",
 		"eslint-plugin-i18next": "6.1.5",
 		"i18next-hmr": "3.3.5",
