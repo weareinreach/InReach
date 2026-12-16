@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
-import dotenv from 'dotenv'
-import dotenvExpand from 'dotenv-expand'
 
-import path from 'node:path'
+import {
+	cleanupTestOrgAndLocation,
+	createTestOrgAndLocation,
+	loadDbModule,
+} from './fixtures/orgLocationFixture'
 
 /**
  * Real browser coverage for editing an organization's own name/description (ListingBasicInfo,
@@ -24,37 +26,17 @@ let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
 test.beforeAll(async () => {
-	dotenvExpand.expand(dotenv.config({ path: path.resolve(__dirname, '../../../../.env'), override: true }))
-	const dbModule = (await import('@weareinreach/db')) as unknown as {
-		default: typeof import('@weareinreach/db')
-	}
-	;({ prisma, generateId } = dbModule.default)
-
-	const source = await prisma.source.findFirstOrThrow({ select: { id: true } })
-	const country = await prisma.country.findFirstOrThrow({ select: { id: true } })
-
-	orgId = generateId('organization')
-	orgSlug = `e2e-basicinfo-org-${orgId.slice(-10).toLowerCase()}`
-	await prisma.organization.create({
-		data: { id: orgId, name: 'E2E Basic Info Test Org', slug: orgSlug, sourceId: source.id, published: true },
-	})
-
-	locationId = generateId('orgLocation')
-	await prisma.orgLocation.create({
-		data: {
-			id: locationId,
-			name: 'E2E Basic Info Test Location',
-			city: 'Testville',
-			country: { connect: { id: country.id } },
-			addressVisibility: 'FULL',
-			organization: { connect: { id: orgId } },
-		},
-	})
+	const db = await loadDbModule()
+	;({ prisma, generateId } = db)
+	;({ orgId, orgSlug, locationId } = await createTestOrgAndLocation(db, {
+		slugPrefix: 'e2e-basicinfo-org',
+		orgName: 'E2E Basic Info Test Org',
+		locationName: 'E2E Basic Info Test Location',
+	}))
 })
 
 test.afterAll(async () => {
-	await prisma.orgLocation.deleteMany({ where: { id: locationId } })
-	await prisma.organization.deleteMany({ where: { id: orgId } })
+	await cleanupTestOrgAndLocation({ prisma }, { orgId, locationId })
 })
 
 test.describe('Organization basic info edit (org edit page)', () => {

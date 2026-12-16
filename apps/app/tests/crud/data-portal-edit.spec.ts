@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
-import dotenv from 'dotenv'
-import dotenvExpand from 'dotenv-expand'
 
-import path from 'node:path'
+import {
+	cleanupTestOrgAndLocation,
+	createTestOrgAndLocation,
+	loadDbModule,
+} from './fixtures/orgLocationFixture'
 
 /**
  * Real browser, real authenticated session (the `crud` project's test account, which now has
@@ -22,46 +24,17 @@ let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
 test.beforeAll(async () => {
-	// `.env` isn't loaded by Playwright's own process the way it is inside `next dev` - needed here since
-	// this file imports `@weareinreach/db` directly to build/tear down its own fixtures. Deferred to this
-	// hook (rather than a top-level await) since this project's test files load as CJS. `override: true`
-	// is required - `apps/app/.env` has its own placeholder `DB_DIRECT_URL` that gets loaded first, and
-	// dotenv doesn't replace an already-set var by default. `dotenv-expand` is required too - the root
-	// `.env`'s `DB_DIRECT_URL=$DATABASE_URL` is shell-style interpolation dotenv alone doesn't resolve.
-	dotenvExpand.expand(dotenv.config({ path: path.resolve(__dirname, '../../../../.env'), override: true }))
-	// This loader exposes @weareinreach/db's named exports only under `.default`, unlike vitest's
-	// loader (where `const { prisma } = await import('@weareinreach/db')` works directly) - a CJS/ESM
-	// interop difference specific to how Playwright's test transform resolves this package.
-	const dbModule = (await import('@weareinreach/db')) as unknown as {
-		default: typeof import('@weareinreach/db')
-	}
-	;({ prisma, generateId } = dbModule.default)
-
-	const source = await prisma.source.findFirstOrThrow({ select: { id: true } })
-	const country = await prisma.country.findFirstOrThrow({ select: { id: true } })
-
-	orgId = generateId('organization')
-	orgSlug = `e2e-test-org-${orgId.slice(-10).toLowerCase()}`
-	await prisma.organization.create({
-		data: { id: orgId, name: 'E2E Test Org', slug: orgSlug, sourceId: source.id, published: true },
-	})
-
-	locationId = generateId('orgLocation')
-	await prisma.orgLocation.create({
-		data: {
-			id: locationId,
-			name: 'E2E Test Location',
-			city: 'Testville',
-			country: { connect: { id: country.id } },
-			addressVisibility: 'FULL',
-			organization: { connect: { id: orgId } },
-		},
-	})
+	const db = await loadDbModule()
+	;({ prisma, generateId } = db)
+	;({ orgId, orgSlug, locationId } = await createTestOrgAndLocation(db, {
+		slugPrefix: 'e2e-test-org',
+		orgName: 'E2E Test Org',
+		locationName: 'E2E Test Location',
+	}))
 })
 
 test.afterAll(async () => {
-	await prisma.orgLocation.deleteMany({ where: { id: locationId } })
-	await prisma.organization.deleteMany({ where: { id: orgId } })
+	await cleanupTestOrgAndLocation({ prisma }, { orgId, locationId })
 })
 
 test.describe('Contact Info - Website save (org edit page)', () => {

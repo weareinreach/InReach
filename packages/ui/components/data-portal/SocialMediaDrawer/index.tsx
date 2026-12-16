@@ -7,9 +7,7 @@ import {
 	Drawer,
 	Group,
 	LoadingOverlay,
-	Modal,
 	Stack,
-	Text,
 	Title,
 } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
@@ -30,6 +28,7 @@ import {
 	LinkedItemSaveWarningModal,
 	useLinkedItemSaveWarning,
 } from '~ui/components/data-portal/LinkedItemSaveWarning'
+import { UnsavedChangesModal } from '~ui/components/data-portal/UnsavedChangesModal'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
 import { Icon } from '~ui/icon'
@@ -429,24 +428,13 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 									</Stack>
 								</Stack>
 							</Drawer.Body>
-							<Modal opened={modalOpened} onClose={modalHandler.close} title='Unsaved Changes' zIndex={10002}>
-								<Stack align='center'>
-									<Text>You have unsaved changes</Text>
-									<Group wrap='nowrap'>
-										<Button
-											variant='primary-icon'
-											leftIcon={<Icon icon='carbon:save' />}
-											loading={databaseUpdate.isPending}
-											onClick={handleModalSubmit}
-										>
-											Save
-										</Button>
-										<Button variant='secondaryLg' onClick={handleModalDismiss}>
-											Discard
-										</Button>
-									</Group>
-								</Stack>
-							</Modal>
+							<UnsavedChangesModal
+								opened={modalOpened}
+								onClose={modalHandler.close}
+								onSave={handleModalSubmit}
+								onDiscard={handleModalDismiss}
+								saving={databaseUpdate.isPending}
+							/>
 							<LinkedItemSaveWarningModal
 								opened={linkedSaveWarning.opened}
 								locationNames={linkedSaveWarning.locationNames}

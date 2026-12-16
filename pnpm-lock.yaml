@@ -380,6 +380,9 @@ importers:
       dotenv-cli:
         specifier: 7.4.4
         version: 7.4.4
+      dotenv-expand:
+        specifier: 10.0.0
+        version: 10.0.0
       eslint:
         specifier: 9.39.5
         version: 9.39.5(jiti@1.21.7)

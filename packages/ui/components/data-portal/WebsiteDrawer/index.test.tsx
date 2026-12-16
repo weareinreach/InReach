@@ -1,7 +1,11 @@
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { fireEvent, render, screen, waitFor, within } from '~ui/test/test-utils'
+import {
+	describeCloseAndUnsavedChangesBehavior,
+	describeSharedItemSaveWarningBehavior,
+} from '~ui/components/data-portal/sharedDrawerTests'
+import { fireEvent, render, screen, waitFor } from '~ui/test/test-utils'
 
 const routerState: { query: Record<string, string> } = { query: {} }
 
@@ -146,40 +150,13 @@ describe('WebsiteDrawer - editing and saving', () => {
 	})
 })
 
-describe('WebsiteDrawer - close / unsaved changes', () => {
-	it('closes immediately when there are no unsaved changes', async () => {
-		setup()
-		await openDrawer()
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
-	})
-
-	it('shows an unsaved-changes prompt when closing a dirty form', async () => {
-		setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Website URL', { exact: false }), {
-			target: { value: 'https://changed.example.org' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-
-		expect(await screen.findByText('You have unsaved changes')).toBeInTheDocument()
-	})
-
-	it('Discard closes without saving', async () => {
-		const { upsertMutate } = setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Website URL', { exact: false }), {
-			target: { value: 'https://changed.example.org' },
-		})
-		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-		await screen.findByText('You have unsaved changes')
-
-		await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
-
-		expect(upsertMutate).not.toHaveBeenCalled()
-		await waitFor(() => expect(screen.queryByRole('heading', { name: /Edit/ })).not.toBeInTheDocument())
-	})
+describeCloseAndUnsavedChangesBehavior({
+	drawerName: 'WebsiteDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Website URL',
+	changedValue: 'https://changed.example.org',
+	mutateKey: 'upsertMutate',
 })
 
 describe('WebsiteDrawer - creating a new website', () => {
@@ -241,49 +218,16 @@ describe('WebsiteDrawer - unlink from location', () => {
 	})
 })
 
-describe('WebsiteDrawer - shared item save warning', () => {
-	const linkedWebsite = {
+describeSharedItemSaveWarningBehavior({
+	drawerName: 'WebsiteDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Website URL',
+	changedValue: 'https://changed.example.org',
+	mutateKey: 'upsertMutate',
+	entityLabel: 'website',
+	linkedInitialData: {
 		...existingWebsite,
 		locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
-	}
-
-	it('warns before saving a website that is linked to a location', async () => {
-		const { upsertMutate } = setup({ initialData: linkedWebsite as never })
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Website URL', { exact: false }), {
-			target: { value: 'https://changed.example.org' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		expect(await screen.findByText(/Downtown Office/)).toBeInTheDocument()
-		expect(upsertMutate).not.toHaveBeenCalled()
-	})
-
-	it('saves once the warning is confirmed', async () => {
-		const { upsertMutate } = setup({ initialData: linkedWebsite as never })
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Website URL', { exact: false }), {
-			target: { value: 'https://changed.example.org' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-		const dialog = await screen.findByRole('dialog', { name: /shared contact info/i })
-		await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
-	})
-
-	it('does not warn when the website is not linked to any location', async () => {
-		const { upsertMutate } = setup()
-		await openDrawer()
-		fireEvent.change(screen.getByLabelText('Website URL', { exact: false }), {
-			target: { value: 'https://changed.example.org' },
-		})
-
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
-		expect(screen.queryByText(/shared contact info/i)).not.toBeInTheDocument()
-	})
+	},
 })

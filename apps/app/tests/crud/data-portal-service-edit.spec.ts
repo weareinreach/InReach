@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
-import dotenv from 'dotenv'
-import dotenvExpand from 'dotenv-expand'
 
-import path from 'node:path'
+import {
+	cleanupTestOrgAndLocation,
+	createTestOrgAndLocation,
+	loadDbModule,
+} from './fixtures/orgLocationFixture'
 
 /**
  * Real browser, real authenticated session, real staff service-edit flows (ServiceEditDrawer). Three flows
@@ -24,32 +26,13 @@ let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
 test.beforeAll(async () => {
-	dotenvExpand.expand(dotenv.config({ path: path.resolve(__dirname, '../../../../.env'), override: true }))
-	const dbModule = (await import('@weareinreach/db')) as unknown as {
-		default: typeof import('@weareinreach/db')
-	}
-	;({ prisma, generateId } = dbModule.default)
-
-	const source = await prisma.source.findFirstOrThrow({ select: { id: true } })
-	const country = await prisma.country.findFirstOrThrow({ select: { id: true } })
-
-	orgId = generateId('organization')
-	orgSlug = `e2e-service-org-${orgId.slice(-10).toLowerCase()}`
-	await prisma.organization.create({
-		data: { id: orgId, name: 'E2E Service Test Org', slug: orgSlug, sourceId: source.id, published: true },
-	})
-
-	locationId = generateId('orgLocation')
-	await prisma.orgLocation.create({
-		data: {
-			id: locationId,
-			name: 'E2E Service Test Location',
-			city: 'Testville',
-			country: { connect: { id: country.id } },
-			addressVisibility: 'FULL',
-			organization: { connect: { id: orgId } },
-		},
-	})
+	const db = await loadDbModule()
+	;({ prisma, generateId } = db)
+	;({ orgId, orgSlug, locationId } = await createTestOrgAndLocation(db, {
+		slugPrefix: 'e2e-service-org',
+		orgName: 'E2E Service Test Org',
+		locationName: 'E2E Service Test Location',
+	}))
 
 	serviceId = generateId('orgService')
 	await prisma.orgService.create({
@@ -88,7 +71,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
 	await prisma.serviceArea.deleteMany({ where: { orgServiceId: serviceId } })
-	await prisma.organization.deleteMany({ where: { id: orgId } })
+	await cleanupTestOrgAndLocation({ prisma }, { orgId, locationId })
 })
 
 const openServiceDrawer = (page: import('@playwright/test').Page) =>

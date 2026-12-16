@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test'
-import dotenv from 'dotenv'
-import dotenvExpand from 'dotenv-expand'
 
-import path from 'node:path'
+import {
+	cleanupTestOrgAndLocation,
+	createTestOrgAndLocation,
+	loadDbModule,
+} from './fixtures/orgLocationFixture'
 
 /**
  * Real browser coverage for the "Shared contact info" warning (LinkedItemSaveWarning.tsx), shipped across
@@ -32,38 +34,15 @@ let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
 test.beforeAll(async () => {
-	dotenvExpand.expand(dotenv.config({ path: path.resolve(__dirname, '../../../../.env'), override: true }))
-	const dbModule = (await import('@weareinreach/db')) as unknown as {
-		default: typeof import('@weareinreach/db')
-	}
-	;({ prisma, generateId } = dbModule.default)
-
-	const source = await prisma.source.findFirstOrThrow({ select: { id: true } })
-	const country = await prisma.country.findFirstOrThrow({ select: { id: true } })
-
-	orgId = generateId('organization')
-	orgSlug = `e2e-linked-org-${orgId.slice(-10).toLowerCase()}`
-	await prisma.organization.create({
-		data: {
-			id: orgId,
-			name: 'E2E Linked-Item Test Org',
-			slug: orgSlug,
-			sourceId: source.id,
-			published: true,
-		},
+	const db = await loadDbModule()
+	;({ prisma, generateId } = db)
+	const created = await createTestOrgAndLocation(db, {
+		slugPrefix: 'e2e-linked-org',
+		orgName: 'E2E Linked-Item Test Org',
+		locationName: 'E2E Linked-Item Location',
 	})
-
-	locationId = generateId('orgLocation')
-	await prisma.orgLocation.create({
-		data: {
-			id: locationId,
-			name: 'E2E Linked-Item Location',
-			city: 'Testville',
-			country: { connect: { id: country.id } },
-			addressVisibility: 'FULL',
-			organization: { connect: { id: orgId } },
-		},
-	})
+	;({ orgId, orgSlug, locationId } = created)
+	const { countryId } = created
 
 	// An org-level (not location-only) website, additionally linked to the location via the join table -
 	// this is what makes it "shared": editing it from the org page would also change what the location shows.
@@ -103,7 +82,7 @@ test.beforeAll(async () => {
 			id: phoneId,
 			number: '+12025550143',
 			locationOnly: false,
-			country: { connect: { id: country.id } },
+			country: { connect: { id: countryId } },
 			phoneType: { connect: { id: phoneType.id } },
 			organization: { create: { organization: { connect: { id: orgId } } } },
 			locations: { create: [{ location: { connect: { id: locationId } } }] },
@@ -130,8 +109,7 @@ test.afterAll(async () => {
 	await prisma.orgEmail.deleteMany({ where: { id: emailId } })
 	await prisma.orgPhone.deleteMany({ where: { id: phoneId } })
 	await prisma.orgSocialMedia.deleteMany({ where: { id: socialMediaId } })
-	await prisma.orgLocation.deleteMany({ where: { id: locationId } })
-	await prisma.organization.deleteMany({ where: { id: orgId } })
+	await cleanupTestOrgAndLocation({ prisma }, { orgId, locationId })
 })
 
 const warningDialog = (page: import('@playwright/test').Page) =>
