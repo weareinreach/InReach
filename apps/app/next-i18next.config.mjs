@@ -47,48 +47,44 @@ const backendConfig = {
 			allowMultiLoading: true,
 		},
 	},
+	// Plain HttpBackend, not MultiBackend-wrapped. i18next-multiload-backend-adapter batches any
+	// namespace reads that land within its debounce window (default 50ms) into one readMulti() call,
+	// and i18next-http-backend joins them into one URL with '+'. The `request` override below treats
+	// any joined URL as an unservable combined namespace (correct for a genuinely fake one, like a
+	// per-organization namespace with no static file) and resolves it to an empty success - but that
+	// takes down any REAL namespace that happened to batch alongside it too (e.g. a per-org namespace
+	// and `gov-dist` both becoming due within the same 50ms on a cold page load). Because this is the
+	// last backend in the chain, ChainedBackend's `handleEmptyResourcesAsFailed` guard against
+	// accepting an empty response only applies to non-last backends, so that empty result is accepted
+	// as final, permanently "successfully loaded" data - no error, no retry, stuck until a full reload
+	// gets luckier batching. Not wrapping this backend in MultiBackend removes the batching (and so the
+	// '+'-join) entirely: every namespace always gets its own clean, unbatched request. (CrowdinOTA
+	// keeps its MultiBackend wrapper - batching there is a real win, since it's cutting round trips to
+	// an actual external network dependency rather than to same-origin static files.)
 	LocalHTTP: {
-		backend: HttpBackend,
-		backendOption: {
-			loadPath: getUrl('/locales/{{lng}}/{{ns}}.json'),
-			// NOTE: allowMultiLoading is not implemented by the installed i18next-http-backend/
-			// i18next-multiload-backend-adapter versions - it's inert. i18next-multiload-backend-adapter
-			// unconditionally batches every pending read() within its debounce window and calls
-			// readMulti(), and i18next-http-backend's readMulti() unconditionally joins all given
-			// namespaces with '+' into one URL. There is no supported way to stop this backend from
-			// being asked to load a combined namespace, so the `request` override below is the actual
-			// enforcement: this backend only ever serves single, real static-file namespaces, and any
-			// namespace that reaches it has already failed to resolve upstream (e.g. CrowdinOTA
-			// intentionally skips English) with no static-file equivalent (e.g. per-organization
-			// namespaces, which are named after the org's ID rather than a real namespace). Fetching a
-			// literal file named after several joined IDs, or after a single ID-shaped namespace, will
-			// always 404, so skip the request and resolve empty instead of hitting a dead URL.
-			allowMultiLoading: false,
-			/** @type {import('i18next-http-backend').HttpBackendOptions['request']} */
-			request: (_options, url, _payload, callback) => {
-				const requestedNs =
-					url
-						.split('/')
-						.pop()
-						?.replace(/\.json$/, '') ?? ''
-				const isSingleKnownNamespace =
-					!requestedNs.includes('+') && /** @type {readonly string[]} */ (namespaces).includes(requestedNs)
-				if (!isSingleKnownNamespace) {
-					callback(null, { status: 200, data: {} })
-					return
-				}
-				fetch(url)
-					.then((response) =>
-						response.text().then((data) => callback(null, { status: response.status, data }))
-					)
-					.catch((err) => callback(err, null))
-			},
+		loadPath: getUrl('/locales/{{lng}}/{{ns}}.json'),
+		/** @type {import('i18next-http-backend').HttpBackendOptions['request']} */
+		request: (_options, url, _payload, callback) => {
+			const requestedNs =
+				url
+					.split('/')
+					.pop()
+					?.replace(/\.json$/, '') ?? ''
+			const isSingleKnownNamespace =
+				!requestedNs.includes('+') && /** @type {readonly string[]} */ (namespaces).includes(requestedNs)
+			if (!isSingleKnownNamespace) {
+				callback(null, { status: 200, data: {} })
+				return
+			}
+			fetch(url)
+				.then((response) => response.text().then((data) => callback(null, { status: response.status, data })))
+				.catch((err) => callback(err, null))
 		},
 	},
 }
 
 const CrowdinOTA = new MultiBackend(null, backendConfig.CrowdinOTA)
-const LocalHTTP = new MultiBackend(null, backendConfig.LocalHTTP)
+const LocalHTTP = new HttpBackend(null, backendConfig.LocalHTTP)
 
 // i18next 26 removed the `interpolation.format` callback option - custom formats (like `{{value,
 // lowercase}}`) are now registered via `services.formatter.add()` on the live instance instead. A
@@ -104,11 +100,40 @@ const lowercaseFormatter = {
 	},
 }
 
+// Fires once i18next has settled (not "still loading" - see `hasLoadedNamespace`) on a key it still
+// can't resolve: a genuinely missing translation, or the failure signature of the `gov-dist` raw-slug
+// bug (an empty `{}` resource silently accepted as a successful load, with no thrown error anywhere to
+// catch). That bug sat undetected on staging until someone happened to look at the right page - this
+// turns every real user's render into a check, for any namespace, not just the one this incident
+// happened to hit. `console.error` is deliberate, not a placeholder: Sentry's `captureConsoleIntegration`
+// (instrumentation-client.ts) already forwards console.error in the browser, and stays silent locally/in
+// CI since `Sentry.init` there is `enabled: isVercel` only - so this needs no direct Sentry dependency in
+// a config file shared with the server/edge runtime.
+/** @type {import('i18next').ThirdPartyModule} */
+const missingKeyReporter = {
+	type: '3rdParty',
+	init: (i18nextInstance) => {
+		i18nextInstance.options.missingKeyHandler = (lngs, ns, key, _defaultValue, _isUpdate, opt) => {
+			const lng = Array.isArray(lngs) ? lngs[0] : lngs
+			if (!lng || !i18nextInstance.hasLoadedNamespace(ns, { lng })) return
+			// Confirmed via live testing: dev-mode's `reloadOnPrerender`/HMR reload cycle can transiently
+			// clear and refill an already-loaded namespace between `resolve()`'s lookup and this handler
+			// running - for a pluralized key (`t(key, {count})`), that race can land in the gap and report
+			// a key that was, and immediately still is, correctly present (confirmed clean across repeated
+			// production-build checks on the same page/key). A synchronous re-lookup with the original
+			// call's own options (so a pluralized lookup re-checks its plural form, not the bare key) is
+			// enough to tell a genuine miss from that reload race, without special-casing dev vs prod.
+			if (i18nextInstance.exists(key, /** @type {any} */ ({ ...opt, ns, lng }))) return
+			console.error('[i18n] key unresolved after namespace load settled', { lng, ns, key })
+		}
+	},
+}
+
 const plugins = () => {
 	/** @type {any[]} */
 	const pluginsToUse = [intervalPlural, LanguageDetector, lowercaseFormatter]
 	if (isBrowser) {
-		pluginsToUse.push(ChainedBackend)
+		pluginsToUse.push(ChainedBackend, missingKeyReporter)
 	}
 	if (process.env.NODE_ENV === 'development') {
 		if (isBrowser) {
@@ -139,6 +164,11 @@ const config = {
 	partialBundledLanguages: true,
 	nonExplicitSupportedLngs: true,
 	cleanCode: true,
+	// Browser-only: without a configured `backend`, SSR never calls out to load namespaces live (see
+	// `backend: isBrowser ? ... : undefined` below), so there's nothing for missingKeyReporter to catch
+	// server-side - and leaving it off there avoids `store.addResource`-ing fallback values into the SSR
+	// instance for keys that are just normally still in flight.
+	saveMissing: isBrowser,
 	react: {
 		useSuspense: false,
 		// 	bindI18nStore: 'added loaded',
@@ -161,3 +191,6 @@ const config = {
 	},
 }
 export default config
+// Exported for apps/app/tests/lib/missingKeyReporter.spec.ts - a permanent regression test for the
+// reporter's own logic (see that file for why: it has already had one real false-positive bug).
+export { missingKeyReporter }

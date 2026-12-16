@@ -8,8 +8,12 @@
 		"packages/*"
 	],
 	"scripts": {
+		"audit:mocked-away-props": "tsx scripts/audit-mocked-away-props.ts",
 		"build": "turbo run build",
 		"build:aws": "turbo run build:aws",
+		"check:locale-completeness": "tsx scripts/check-locale-completeness.ts",
+		"check:locale-removals": "tsx scripts/check-locale-key-removals.ts",
+		"check:trust-boundary-deps": "tsx scripts/check-trust-boundary-deps.ts",
 		"clean": "turbo run clean:node && pnpm clean:node",
 		"clean:install": "pnpm clean && pnpm install",
 		"clean:node": "rm -rf ./node_modules || true",

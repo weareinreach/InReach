@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { type ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { render, screen, waitFor } from '~ui/test/test-utils'
+import { testI18n } from '~ui/test/i18nTestInstance'
+import { expectNoLeakedIdentifiers, render, screen, waitFor } from '~ui/test/test-utils'
 
 /**
  * Covers the create-mode "processing gate" this drawer added after a real, live-confirmed incident
@@ -75,6 +76,9 @@ vi.mock('~ui/lib/trpcClient', () => ({
 		organization: {
 			attachAttribute: { useMutation: vi.fn() },
 		},
+		serviceArea: {
+			delFromArea: { useMutation: vi.fn() },
+		},
 		useUtils: vi.fn(),
 	},
 }))
@@ -89,6 +93,7 @@ const countryGovDistMapMock = vi.mocked(trpc.fieldOpt.countryGovDistMap.useQuery
 const ccaMapMock = vi.mocked(trpc.fieldOpt.ccaMap.useQuery)
 const attributesByCategoryMock = vi.mocked(trpc.fieldOpt.attributesByCategory.useQuery)
 const attachAttributeMutationMock = vi.mocked(trpc.organization.attachAttribute.useMutation)
+const delFromAreaMutationMock = vi.mocked(trpc.serviceArea.delFromArea.useMutation)
 const useUtilsMock = vi.mocked(trpc.useUtils)
 
 const placeholderData = {
@@ -231,5 +236,71 @@ describe('ServiceEditDrawer - create-mode processing gate', () => {
 		// blank field, and not re-fetched under a different id (the drawer's own query is never given a
 		// new id to fetch after a create succeeds).
 		expect(screen.getByRole('textbox', { name: 'Service Name' })).toHaveValue('Real Saved Service')
+	})
+})
+
+describe('ServiceEditDrawer - coverage area rendering', () => {
+	// Gap this closes: every other test in this file mocks `CoverageArea` out and renders with
+	// `serviceAreas: null` - the actual label-rendering logic below (real `gov-dist` translation lookups,
+	// country/district grouping) has never been exercised by any test, unit or e2e, until now. Real
+	// production bug this would have caught: `t(govDist.tsKey, { ns: govDist.tsNs })` silently falling
+	// back to the raw key ("us-new-york-putnam-county") instead of the translated label ("Putnam") - see
+	// apps/app/next-i18next.config.mjs's LocalHTTP backend fix.
+	const countryId = 'ctry_test_us'
+	const stateId = 'gdst_test_state'
+	const countyId = 'gdst_test_county'
+
+	testI18n.addResourceBundle(
+		'en',
+		'gov-dist',
+		{ 'gov-dist-test-state': 'Testland', 'gov-dist-test-county': 'Testville County' },
+		true,
+		true
+	)
+
+	it('renders a district-level service area as "state - district", translated - never the raw tsKey', async () => {
+		routerState.query = {}
+		getOptionsMock.mockReturnValue({ data: [] } as never)
+		attributesByCategoryMock.mockReturnValue({ data: [] } as never)
+		useUtilsMock.mockReturnValue(utilsStub as unknown as never)
+		upsertMutationMock.mockReturnValue({ mutate: vi.fn(), isPending: false } as never)
+		attachAttributeMutationMock.mockReturnValue({ mutate: vi.fn(), isPending: false } as never)
+		delFromAreaMutationMock.mockReturnValue({ mutate: vi.fn(), isPending: false } as never)
+
+		const stateEntry = {
+			id: stateId,
+			tsKey: 'gov-dist-test-state',
+			tsNs: 'gov-dist',
+			parent: { id: countryId },
+		}
+		const countyEntry = { id: countyId, tsKey: 'gov-dist-test-county', tsNs: 'gov-dist', parent: stateEntry }
+		countryGovDistMapMock.mockReturnValue({
+			data: new Map([
+				[stateId, stateEntry],
+				[countyId, countyEntry],
+			]),
+		} as never)
+		ccaMapMock.mockReturnValue({ data: { byId: new Map([[countryId, 'US']]) } } as never)
+		forServiceEditDrawerMock.mockReturnValue({
+			data: {
+				...realServiceData,
+				serviceAreas: { id: 'svar_test', countries: [], districts: [countyId] },
+			},
+			isPlaceholderData: false,
+			error: undefined,
+		} as never)
+
+		const { baseElement } = render(
+			<ServiceEditDrawer serviceId='osvc_test' autoOpen>
+				Edit service
+			</ServiceEditDrawer>
+		)
+
+		await waitFor(() => expect(screen.getByText('Testland - Testville County')).toBeInTheDocument())
+		// Generic check, not specific to gov-dist: none of the raw ids/keys fed into this test's mock
+		// data should ever appear as visible text - independent of knowing the correct display string.
+		// `baseElement` (not `container`): Mantine's Drawer portals its content to `document.body`,
+		// outside the render's own container div.
+		expectNoLeakedIdentifiers(baseElement, [stateId, countyId, stateEntry.tsKey, countyEntry.tsKey])
 	})
 })

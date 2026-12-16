@@ -109,6 +109,7 @@
 	"enter-email-placeholder": "Enter email address...",
 	"enter-password-placeholder": "Enter password...",
 	"enter-review": "Enter your review...",
+	"error-generic": "Something went wrong, please try again.",
 	"errors": {
 		"401-title": "You must be logged in to do that.",
 		"403-body": "You do not have permission to access this page. If you feel that you have reached this page in error, please contact your supervisor.",
@@ -491,6 +492,7 @@
 		"email": "Email",
 		"home": "Home",
 		"hours": "Hours",
+		"language": "Language",
 		"location": "Location",
 		"more": "more",
 		"more-info": "More information",

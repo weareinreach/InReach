@@ -206,6 +206,71 @@ test.describe.serial('Service edit flows (shared service fixture)', () => {
 		})
 	})
 
+	test.describe('Service area translation', () => {
+		// Regression coverage for a real bug: `gov-dist` district labels ("New York - Putnam") rendered as
+		// their raw untranslated slugs ("us-new-york-putnam-county"), with no error anywhere and no
+		// self-recovery short of a manual refresh. Root cause: i18next-multiload-backend-adapter batches any
+		// namespace reads landing within its 50ms debounce window into one request, joining the namespaces
+		// with '+'; the LocalHTTP backend's `request` override (apps/app/next-i18next.config.mjs) treats any
+		// joined URL as an unservable combined namespace and resolves it to an empty, but successful,
+		// response - taking down a real namespace (`gov-dist`) that happened to batch alongside another one
+		// becoming due at the same moment. Fixed by no longer wrapping that backend in
+		// `i18next-multiload-backend-adapter`'s `MultiBackend`, so it never batches/joins namespaces at all.
+		//
+		// This page can't reproduce the batching trigger itself on a hard navigation: its
+		// `getServerSideProps` already preloads `gov-dist` (see `getServerSideTranslations` in
+		// `edit.tsx`), so the client-side backend chain this bug lives in is never exercised here under
+		// normal navigation - confirmed by running this test against the unfixed config, which passed
+		// regardless. What this test does verify, independent of that mechanism, is the actual user-facing
+		// acceptance criterion (district labels must render translated, never as raw slugs) against a real
+		// page and real seeded geography data - a gap `ServiceEditDrawer/index.test.tsx` also has (it mocks
+		// out `CoverageArea` and never renders with populated `serviceAreas`).
+		let countyId: string
+		let secondCountyId: string
+
+		test.beforeAll(async () => {
+			;({ id: countyId } = await prisma.govDist.findFirstOrThrow({
+				where: { slug: 'us-new-york-putnam-county' },
+				select: { id: true },
+			}))
+			;({ id: secondCountyId } = await prisma.govDist.findFirstOrThrow({
+				where: { slug: 'us-new-york-westchester-county' },
+				select: { id: true },
+			}))
+			// `upsert`, not `create`: the "Service area creation" test above may already have created this
+			// service's one-per-service `ServiceArea` row (its `orgServiceId` is unique) by the time this
+			// runs. Either way, this only needs the two district links added to it.
+			await prisma.serviceArea.upsert({
+				where: { orgServiceId: serviceId },
+				update: { districts: { create: [{ govDistId: countyId }, { govDistId: secondCountyId }] } },
+				create: {
+					id: generateId('serviceArea'),
+					orgServiceId: serviceId,
+					districts: { create: [{ govDistId: countyId }, { govDistId: secondCountyId }] },
+				},
+			})
+		})
+
+		test.afterAll(async () => {
+			// Only the two district links this block added - the parent `ServiceArea` row (and any
+			// country-level entry "Service area creation" added) is left for the file's own top-level
+			// `afterAll` to remove. Scoping by `govDistId` alone is enough: Putnam/Westchester county are
+			// generic, shared reference-geography rows, and nothing else in this file links to them.
+			await prisma.serviceAreaDist.deleteMany({ where: { govDistId: { in: [countyId, secondCountyId] } } })
+		})
+
+		test('district-level service area renders real translated labels, not raw slugs', async ({ page }) => {
+			await page.goto(`/org/${orgSlug}/${locationId}/edit`)
+			await openServiceDrawer(page)
+
+			await expect(page.getByText('New York - Putnam', { exact: true })).toBeVisible({ timeout: 15000 })
+			await expect(page.getByText('New York - Westchester', { exact: true })).toBeVisible()
+			// The raw slugs must never appear - this is exactly the symptom this test is guarding against.
+			await expect(page.getByText('us-new-york-putnam-county')).toHaveCount(0)
+			await expect(page.getByText('us-new-york-westchester-county')).toHaveCount(0)
+		})
+	})
+
 	test.describe('Service visibility status', () => {
 		test('toggling Published and Deleted saves and persists', async ({ page }) => {
 			await page.goto(`/org/${orgSlug}/${locationId}/edit`)
