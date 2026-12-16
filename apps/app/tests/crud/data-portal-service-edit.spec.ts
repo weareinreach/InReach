@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import {
-	cleanupTestOrgAndLocation,
-	createTestOrgAndLocation,
-	loadDbModule,
-} from './fixtures/orgLocationFixture'
+import { cleanupTestOrgAndLocation, setupTestOrgAndLocation } from './fixtures/orgLocationFixture'
 
 /**
  * Real browser, real authenticated session, real staff service-edit flows (ServiceEditDrawer). Three flows
@@ -26,9 +22,7 @@ let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
 test.beforeAll(async () => {
-	const db = await loadDbModule()
-	;({ prisma, generateId } = db)
-	;({ orgId, orgSlug, locationId } = await createTestOrgAndLocation(db, {
+	;({ prisma, generateId, orgId, orgSlug, locationId } = await setupTestOrgAndLocation({
 		slugPrefix: 'e2e-service-org',
 		orgName: 'E2E Service Test Org',
 		locationName: 'E2E Service Test Location',

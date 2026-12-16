@@ -70,6 +70,53 @@ export const describeCloseAndUnsavedChangesBehavior = ({
 	})
 }
 
+/**
+ * Neither of these two needs `changedValue`/`mutateKey` for the deleted-flag case, but keeping one config
+ * shape across every shared factory in this file is simpler than a second, narrower interface.
+ */
+export const describeDeletedToggleBehavior = ({
+	drawerName,
+	openDrawer,
+	setup,
+	mutateKey,
+}: SharedDrawerBehaviorConfig) => {
+	describe(`${drawerName} - toggles the deleted flag`, () => {
+		it('toggles the deleted flag', async () => {
+			const result = setup()
+			await openDrawer()
+
+			await userEvent.click(screen.getByRole('checkbox', { name: 'Deleted' }))
+			await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+			await waitFor(() => expect(result[mutateKey]).toHaveBeenCalledTimes(1))
+			const mutate = result[mutateKey] as { mock: { calls: unknown[][] } }
+			const [payload] = mutate.mock.calls[0] as [{ deleted: boolean }]
+			expect(payload.deleted).toBe(true)
+		})
+	})
+}
+
+export const describeSaveDisabledUntilDirtyBehavior = ({
+	drawerName,
+	openDrawer,
+	setup,
+	fieldLabel,
+	changedValue,
+}: SharedDrawerBehaviorConfig) => {
+	describe(`${drawerName} - save disabled until dirty`, () => {
+		it('Save is disabled until the form becomes dirty', async () => {
+			setup()
+			await openDrawer()
+			expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled()
+
+			fireEvent.change(screen.getByLabelText(fieldLabel, { exact: false }), {
+				target: { value: changedValue },
+			})
+			expect(screen.getByRole('button', { name: /^Save$/ })).not.toBeDisabled()
+		})
+	})
+}
+
 interface SharedItemSaveWarningConfig extends SharedDrawerBehaviorConfig {
 	/** E.g. `'website'`, `'email'` - used only in generated test names. */
 	entityLabel: string

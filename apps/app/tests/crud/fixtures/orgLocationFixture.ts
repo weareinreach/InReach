@@ -68,6 +68,18 @@ export const createTestOrgAndLocation = async (
 }
 
 /**
+ * Combines `loadDbModule` + `createTestOrgAndLocation` into the single call every spec's `beforeAll` - each
+ * needs `prisma`/`generateId` on its own file-level bindings too (for everything the rest of the file does
+ * beyond this baseline fixture), so this still returns the full `DbModule` merged with the created ids,
+ * rather than hiding `prisma`/`generateId` away.
+ */
+export const setupTestOrgAndLocation = async (options: CreateOrgAndLocationOptions) => {
+	const db = await loadDbModule()
+	const created = await createTestOrgAndLocation(db, options)
+	return { ...db, ...created }
+}
+
+/**
  * Tears down what `createTestOrgAndLocation` created. Call this last in a file's own `afterAll` - after
  * deleting anything else the file created that references the location/org (phones, emails, services, ...).
  */

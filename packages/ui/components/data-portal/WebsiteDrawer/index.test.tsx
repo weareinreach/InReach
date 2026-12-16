@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
 	describeCloseAndUnsavedChangesBehavior,
+	describeDeletedToggleBehavior,
+	describeSaveDisabledUntilDirtyBehavior,
 	describeSharedItemSaveWarningBehavior,
 } from '~ui/components/data-portal/sharedDrawerTests'
 import { fireEvent, render, screen, waitFor } from '~ui/test/test-utils'
@@ -125,29 +127,24 @@ describe('WebsiteDrawer - editing and saving', () => {
 		const [payload] = upsertMutate.mock.calls[0] as [{ url: string }]
 		expect(payload.url).toBe('https://changed.example.org')
 	})
+})
 
-	it('toggles the deleted flag', async () => {
-		const { upsertMutate } = setup()
-		await openDrawer()
+describeDeletedToggleBehavior({
+	drawerName: 'WebsiteDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Website URL',
+	changedValue: 'https://changed.example.org',
+	mutateKey: 'upsertMutate',
+})
 
-		await userEvent.click(screen.getByRole('checkbox', { name: 'Deleted' }))
-		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
-
-		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
-		const [payload] = upsertMutate.mock.calls[0] as [{ deleted: boolean }]
-		expect(payload.deleted).toBe(true)
-	})
-
-	it('Save is disabled until the form becomes dirty', async () => {
-		setup()
-		await openDrawer()
-		expect(screen.getByRole('button', { name: /^Save$/ })).toBeDisabled()
-
-		fireEvent.change(screen.getByLabelText('Website URL', { exact: false }), {
-			target: { value: 'https://changed.example.org' },
-		})
-		expect(screen.getByRole('button', { name: /^Save$/ })).not.toBeDisabled()
-	})
+describeSaveDisabledUntilDirtyBehavior({
+	drawerName: 'WebsiteDrawer',
+	openDrawer,
+	setup,
+	fieldLabel: 'Website URL',
+	changedValue: 'https://changed.example.org',
+	mutateKey: 'upsertMutate',
 })
 
 describeCloseAndUnsavedChangesBehavior({

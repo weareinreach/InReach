@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import {
-	cleanupTestOrgAndLocation,
-	createTestOrgAndLocation,
-	loadDbModule,
-} from './fixtures/orgLocationFixture'
+import { cleanupTestOrgAndLocation, setupTestOrgAndLocation } from './fixtures/orgLocationFixture'
 
 /**
  * Real browser coverage for the "Shared contact info" warning (LinkedItemSaveWarning.tsx), shipped across
@@ -34,14 +30,12 @@ let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
 test.beforeAll(async () => {
-	const db = await loadDbModule()
-	;({ prisma, generateId } = db)
-	const created = await createTestOrgAndLocation(db, {
+	const created = await setupTestOrgAndLocation({
 		slugPrefix: 'e2e-linked-org',
 		orgName: 'E2E Linked-Item Test Org',
 		locationName: 'E2E Linked-Item Location',
 	})
-	;({ orgId, orgSlug, locationId } = created)
+	;({ prisma, generateId, orgId, orgSlug, locationId } = created)
 	const { countryId } = created
 
 	// An org-level (not location-only) website, additionally linked to the location via the join table -

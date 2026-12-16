@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import {
-	cleanupTestOrgAndLocation,
-	createTestOrgAndLocation,
-	loadDbModule,
-} from './fixtures/orgLocationFixture'
+import { cleanupTestOrgAndLocation, setupTestOrgAndLocation } from './fixtures/orgLocationFixture'
 
 /**
  * Real browser, real authenticated session (the `crud` project's test account, which now has
@@ -24,9 +20,7 @@ let prisma: typeof import('@weareinreach/db').prisma
 let generateId: typeof import('@weareinreach/db').generateId
 
 test.beforeAll(async () => {
-	const db = await loadDbModule()
-	;({ prisma, generateId } = db)
-	;({ orgId, orgSlug, locationId } = await createTestOrgAndLocation(db, {
+	;({ prisma, generateId, orgId, orgSlug, locationId } = await setupTestOrgAndLocation({
 		slugPrefix: 'e2e-test-org',
 		orgName: 'E2E Test Org',
 		locationName: 'E2E Test Location',
