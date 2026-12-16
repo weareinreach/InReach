@@ -7,16 +7,14 @@ import {
 	Drawer,
 	Group,
 	LoadingOverlay,
-	Modal,
 	Stack,
-	Text,
 	Title,
 } from '@mantine/core'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import { useRouter } from 'next/router'
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { type Resolver, useForm } from 'react-hook-form'
-import { Checkbox, Select, TextInput } from 'react-hook-form-mantine'
+import { Select, TextInput } from 'react-hook-form-mantine'
 import SocialLinks from 'social-links'
 import { z } from 'zod'
 
@@ -26,6 +24,12 @@ import { generateId } from '@weareinreach/db/lib/idGen'
 import { Breadcrumb } from '~ui/components/core/Breadcrumb'
 import { Button } from '~ui/components/core/Button'
 import { contactEditListPlacement } from '~ui/components/data-portal/contactEditListPlacement'
+import {
+	LinkedItemSaveWarningModal,
+	useLinkedItemSaveWarning,
+} from '~ui/components/data-portal/LinkedItemSaveWarning'
+import { PublishedDeletedAndUnlink } from '~ui/components/data-portal/PublishedDeletedAndUnlink'
+import { UnsavedChangesModal } from '~ui/components/data-portal/UnsavedChangesModal'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { useOrgInfo } from '~ui/hooks/useOrgInfo'
 import { Icon } from '~ui/icon'
@@ -113,6 +117,7 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 
 		const { isDirty: formIsDirty } = formState
 		const [isSaved, setIsSaved] = useState(formIsDirty)
+		const linkedSaveWarning = useLinkedItemSaveWarning(data?.locations)
 		const notifySave = useNewNotification({ displayText: 'Saved', icon: 'success' })
 		const notifySaveError = useNewNotification({
 			displayText: 'Something went wrong saving this social media link. Please try again.',
@@ -318,8 +323,10 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 		)
 
 		const handleModalSubmit = useCallback(() => {
-			databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...getValues() })
-		}, [createNew, databaseUpdate, getValues])
+			linkedSaveWarning.guardedSave(() =>
+				databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...getValues() })
+			)
+		}, [createNew, databaseUpdate, getValues, linkedSaveWarning])
 
 		const handleModalDismiss = useCallback(() => {
 			reset()
@@ -347,7 +354,9 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 						<form
 							onSubmit={handleSubmit(
 								(formData) => {
-									databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...formData })
+									linkedSaveWarning.guardedSave(() =>
+										databaseUpdate.mutate({ operation: createNew ? 'create' : 'update', ...formData })
+									)
 								},
 								(error) => console.error(error)
 							)}
@@ -396,48 +405,29 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 										/>
 										<TextInput label='Website URL' required name='url' control={control} />
 										<TextInput label='Username/handle' required name='username' control={control} />
-										<Group wrap='nowrap' justify='space-between' w='100%'>
-											<Stack>
-												<Checkbox label='Published' name='published' control={control} />
-												<Checkbox label='Deleted' name='deleted' control={control} />
-											</Stack>
-											{hasLocationId !== null && (
-												<Button
-													leftIcon={<Icon icon='carbon:unlink' />}
-													onClick={handleUnlink}
-													disabled={createNew}
-													// Button's root has `overflow: hidden` (for its loading-state
-													// pseudo-element), which zeroes its flexbox automatic minimum
-													// size - without this, the surrounding `justify='space-between'`
-													// Group was free to shrink it below its label's width, silently
-													// clipping the text instead of holding its size.
-													style={{ flexShrink: 0 }}
-												>
-													Unlink from this location
-												</Button>
-											)}
-										</Group>
+										<PublishedDeletedAndUnlink
+											control={control}
+											hasLocationId={hasLocationId}
+											onUnlink={handleUnlink}
+											createNew={createNew}
+										/>
 									</Stack>
 								</Stack>
 							</Drawer.Body>
-							<Modal opened={modalOpened} onClose={modalHandler.close} title='Unsaved Changes' zIndex={10002}>
-								<Stack align='center'>
-									<Text>You have unsaved changes</Text>
-									<Group wrap='nowrap'>
-										<Button
-											variant='primary-icon'
-											leftIcon={<Icon icon='carbon:save' />}
-											loading={databaseUpdate.isPending}
-											onClick={handleModalSubmit}
-										>
-											Save
-										</Button>
-										<Button variant='secondaryLg' onClick={handleModalDismiss}>
-											Discard
-										</Button>
-									</Group>
-								</Stack>
-							</Modal>
+							<UnsavedChangesModal
+								opened={modalOpened}
+								onClose={modalHandler.close}
+								onSave={handleModalSubmit}
+								onDiscard={handleModalDismiss}
+								saving={databaseUpdate.isPending}
+							/>
+							<LinkedItemSaveWarningModal
+								opened={linkedSaveWarning.opened}
+								locationNames={linkedSaveWarning.locationNames}
+								onConfirm={linkedSaveWarning.confirm}
+								onCancel={linkedSaveWarning.cancel}
+								saving={databaseUpdate.isPending}
+							/>
 						</form>
 					</Drawer.Content>
 				</Drawer.Root>
@@ -448,7 +438,7 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 		)
 	}
 )
-_SocialMediaDrawer.displayName = 'WebsiteDrawer'
+_SocialMediaDrawer.displayName = 'SocialMediaDrawer'
 
 export const SocialMediaDrawer = createPolymorphicComponent<'button', SocialMediaDrawerProps>(
 	_SocialMediaDrawer

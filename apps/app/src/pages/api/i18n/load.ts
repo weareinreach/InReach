@@ -42,13 +42,18 @@ export default async function handler(req: NextRequest) {
 		if (!parsedQuery.success) {
 			return new Response(JSON.stringify({ error: parsedQuery.error.message }), {
 				status: 400,
+				headers: { 'Cache-Control': 'no-store' },
 			})
 		}
 		const query = parsedQuery.data
 		const { ns: namespaces, lng: langs } = query
 		const cacheWriteQueue: WriteCacheArgs[] = []
-		const otaManifestTimestamps = await crowdinDistTimestamp()
 		const results = new Map<string, object>()
+		// Deferred, not called unconditionally: English is skipped below and never needs Crowdin, so a
+		// pure-English request must not depend on the OTA manifest-timestamp endpoint being reachable -
+		// a slow/erroring Crowdin call here previously 500'd the whole request, English namespaces
+		// included, even though they're served from static files regardless of Crowdin's state.
+		let otaManifestTimestamps: Awaited<ReturnType<typeof crowdinDistTimestamp>> | undefined
 
 		for (const lang of langs) {
 			try {
@@ -56,6 +61,7 @@ export default async function handler(req: NextRequest) {
 				if (lang === 'en') {
 					continue
 				}
+				otaManifestTimestamps ??= await crowdinDistTimestamp()
 				const cached = await redisReadCache(namespaces, lang, otaManifestTimestamps)
 				const langResult = new Map<string, object | string>(cached)
 
@@ -101,6 +107,7 @@ export default async function handler(req: NextRequest) {
 				log.error(error)
 				return new Response(JSON.stringify({ error: 'Internal server error' }), {
 					status: 500,
+					headers: { 'Cache-Control': 'no-store' },
 				})
 			}
 		}
@@ -116,6 +123,7 @@ export default async function handler(req: NextRequest) {
 		log.error(error)
 		return new Response(JSON.stringify({ error: 'Internal server error' }), {
 			status: 500,
+			headers: { 'Cache-Control': 'no-store' },
 		})
 	}
 }

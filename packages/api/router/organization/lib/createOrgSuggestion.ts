@@ -4,11 +4,14 @@ import { addSingleKeyFromNestedFreetextCreate, buildContextUrl } from '@weareinr
 import { generateId, generateNestedFreeText, generateUniqueSlug, getAuditedClient } from '@weareinreach/db'
 import { OrgUnpublishedReason, type SourceType } from '@weareinreach/db/enums'
 import { ROOT_TIER_PERMISSIONS } from '@weareinreach/db/lib/rootTierPermissions'
+import { createLoggerInstance } from '@weareinreach/util/logger'
 import { normalizeFullUrl, normalizeToDomain } from '@weareinreach/util/url'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
 import { findMatchingException } from '../../orgUrlDuplicateException/lib/findMatchingException'
 import { type TCreateNewSuggestionSchema } from '../mutation.createNewSuggestion.schema'
+
+const logger = createLoggerInstance('organization.createOrgSuggestion')
 
 export const DATA_PORTAL_PERMISSIONS = [
 	'dataPortalBasic',
@@ -148,11 +151,19 @@ export const createOrgSuggestion = async ({
 	let descriptionCreate: ReturnType<typeof generateNestedFreeText> | undefined
 	if (!existingOrgId && description && finalOrgSlug) {
 		descriptionCreate = generateNestedFreeText({ orgId: organizationId, type: 'orgDesc', text: description })
-		const { id: crowdinId } = await addSingleKeyFromNestedFreetextCreate(
-			descriptionCreate,
-			buildContextUrl(finalOrgSlug)
-		)
-		descriptionCreate.create.tsKey.create.crowdinId = crowdinId
+		// Crowdin being unreachable or misconfigured must never block creating the organization itself (see
+		// organization.updateBasic for the same convention) - this used to be unguarded, so a Crowdin hiccup
+		// threw uncaught and aborted the whole Data Portal "Add an organization" submission before any DB
+		// write happened.
+		try {
+			const { id: crowdinId } = await addSingleKeyFromNestedFreetextCreate(
+				descriptionCreate,
+				buildContextUrl(finalOrgSlug)
+			)
+			descriptionCreate.create.tsKey.create.crowdinId = crowdinId
+		} catch (crowdinError) {
+			logger.error(crowdinError)
+		}
 	}
 
 	// Use a transaction to ensure all database operations are atomic.

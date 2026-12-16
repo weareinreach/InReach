@@ -53,6 +53,8 @@ describe('Pagination', () => {
 		expect(screen.getByText('1')).toBeVisible()
 		expect(screen.getByText('Prev')).toBeVisible()
 		expect(screen.getByText('Next')).toBeVisible()
+		expect(screen.getByText('Prev')).toHaveAttribute('data-disabled', 'true')
+		expect(screen.getByText('Next')).toHaveAttribute('data-disabled', 'true')
 	})
 
 	// #2059: a stale or hand-edited ?page= value must land on page 1, same as no ?page= at all. "Prev" is

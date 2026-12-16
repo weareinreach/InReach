@@ -62,7 +62,7 @@ const utilsStub = {
 		forContactInfo: { invalidate: vi.fn() },
 		forEditDrawer: { invalidate: vi.fn(), setData: vi.fn() },
 	},
-} as unknown as never
+}
 
 /** Existing, valid phone used across the "editing" tests. */
 const existingPhone = {
@@ -96,7 +96,7 @@ const applyCommonMocks = () => {
 	})) as never)
 	phoneTypesMock.mockReturnValue({ data: phoneTypesFixture, isLoading: false } as never)
 	phoneDescriptionSuggestionsMock.mockReturnValue({ data: [], isLoading: false } as never)
-	useUtilsMock.mockReturnValue(utilsStub)
+	useUtilsMock.mockReturnValue(utilsStub as unknown as never)
 }
 
 const setup = ({
@@ -1095,7 +1095,7 @@ describe('PhoneDrawer - two independent phone instances (cross-contamination)', 
 
 		const setDataCall = utilsStub.orgPhone.forContactInfoEdit.setData.mock.calls.at(-1) as [
 			unknown,
-			(old: Array<{ id: string; published: boolean }>) => unknown,
+			(old: Array<{ id: string; published: boolean; deleted: boolean }>) => unknown,
 		]
 		const patched = setDataCall[1]([
 			{ id: phoneA.id, published: true, deleted: false },
@@ -1130,5 +1130,52 @@ describe('PhoneDrawer - unlink from location', () => {
 			orgLocationId: 'orgLocation_test',
 			action: 'unlink',
 		})
+	})
+})
+
+describe('PhoneDrawer - shared item save warning', () => {
+	const linkedPhone = {
+		...existingPhone,
+		locations: [{ orgLocationId: 'oloc_test', location: { name: 'Downtown Office' } }],
+	}
+
+	it('warns before saving a phone that is linked to a location', async () => {
+		const { upsertMutate } = setup({ initialData: linkedPhone as never })
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550100' },
+		})
+
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		expect(await screen.findByText(/Downtown Office/)).toBeInTheDocument()
+		expect(upsertMutate).not.toHaveBeenCalled()
+	})
+
+	it('saves once the warning is confirmed', async () => {
+		const { upsertMutate } = setup({ initialData: linkedPhone as never })
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550100' },
+		})
+
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+		const dialog = await screen.findByRole('dialog', { name: /shared contact info/i })
+		await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
+	})
+
+	it('does not warn when the phone is not linked to any location', async () => {
+		const { upsertMutate } = setup()
+		await openDrawer()
+		fireEvent.change(screen.getByRole('textbox', { name: /phone number/i }), {
+			target: { value: '+12025550100' },
+		})
+
+		await userEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+		await waitFor(() => expect(upsertMutate).toHaveBeenCalledTimes(1))
+		expect(screen.queryByText(/shared contact info/i)).not.toBeInTheDocument()
 	})
 })

@@ -13,6 +13,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { type TFunction, useTranslation } from 'next-i18next/pages'
 import { type ElementType, forwardRef, useCallback, useEffect } from 'react'
 
+import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { trpc as api } from '~ui/lib/trpcClient'
 
 import { useServiceAreaSelections } from './hooks'
@@ -98,6 +99,10 @@ const CoverageAreaModal = forwardRef<HTMLButtonElement, Props>(
 			}),
 		}
 
+		const notifyError = useNewNotification({
+			displayText: 'Something went wrong adding this service area. Please try again.',
+			icon: 'warning',
+		})
 		const addServiceArea = api.serviceArea.addToArea.useMutation({
 			onSuccess: (data) => {
 				if (onSuccessAction instanceof Function) {
@@ -107,6 +112,7 @@ const CoverageAreaModal = forwardRef<HTMLButtonElement, Props>(
 					modalHandler.close()
 				}
 			},
+			onError: () => notifyError(),
 		})
 
 		const canAdd = !!selected.country
@@ -193,7 +199,15 @@ const CoverageAreaModal = forwardRef<HTMLButtonElement, Props>(
 								)}
 							</Stack>
 						</Stack>
-						<Button size='lg' radius='md' type='submit' fullWidth onClick={handleAdd} disabled={!canAdd}>
+						<Button
+							size='lg'
+							radius='md'
+							type='submit'
+							fullWidth
+							onClick={handleAdd}
+							disabled={!canAdd}
+							loading={addServiceArea.isPending}
+						>
 							{t('words.add')}
 						</Button>
 					</Stack>

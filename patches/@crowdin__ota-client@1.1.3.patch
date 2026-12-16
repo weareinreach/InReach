@@ -1,0 +1,21 @@
+diff --git a/out/index.js b/out/index.js
+index 1875e1aff31dc48cb5540612ec943c92774ae080..c1464da115043c5655451bafa2201bc98051f64e 100644
+--- a/out/index.js
++++ b/out/index.js
+@@ -2,6 +2,7 @@
+ Object.defineProperty(exports, "__esModule", { value: true });
+ const axiosClient_1 = require("./internal/http/axiosClient");
+ const strings_1 = require("./internal/util/strings");
++const merge = require("deepmerge");
+ /**
+  * @category OtaClient
+  */
+@@ -201,7 +202,7 @@ class OtaClient {
+                 strings = { ...strings, ...content };
+             }
+             else {
+-                (0, strings_1.mergeDeep)(strings, content);
++                merge(strings, content);
+             }
+         }
+         return strings;

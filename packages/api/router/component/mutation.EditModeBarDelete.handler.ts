@@ -13,10 +13,20 @@ const EditModeBarDelete = async ({
 		const { deleted, orgLocationId, orgServiceId, slug } = input
 		switch (true) {
 			case !!slug: {
-				const result = await prisma.organization.update({
-					where: { slug },
-					data: { deleted },
-					select: { deleted: true },
+				const result = await prisma.$transaction(async (tx) => {
+					const org = await tx.organization.update({
+						where: { slug },
+						data: { deleted },
+						select: { id: true, deleted: true },
+					})
+					// Deleting an org previously left its locations/services independently "live" - cascades
+					// forward on delete only, not on restore, since a location/service may have been deleted
+					// separately for its own reason before the org was.
+					if (deleted) {
+						await tx.orgLocation.updateMany({ where: { orgId: org.id }, data: { deleted: true } })
+						await tx.orgService.updateMany({ where: { organizationId: org.id }, data: { deleted: true } })
+					}
+					return { deleted: org.deleted }
 				})
 				return result
 			}

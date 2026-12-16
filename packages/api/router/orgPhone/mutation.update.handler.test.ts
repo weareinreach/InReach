@@ -14,9 +14,10 @@ const { default: update } = await import('./mutation.update.handler')
 
 const getAuditedClientMock = vi.mocked(getAuditedClient)
 
-const makeTx = () => {
+const makeTx = (currentLocationOnly = false) => {
 	const orgPhoneUpdate = vi.fn().mockResolvedValue({ id: 'orgPhone_test' })
 	getAuditedClientMock.mockReturnValue({
+		orgPhone: { findUniqueOrThrow: vi.fn().mockResolvedValue({ locationOnly: currentLocationOnly }) },
 		$transaction: (cb: (tx: unknown) => unknown) => cb({ orgPhone: { update: orgPhoneUpdate } }),
 	} as never)
 	return orgPhoneUpdate
@@ -66,5 +67,29 @@ describe('orgPhone.update - phoneTypeId handling', () => {
 
 		const [{ data }] = orgPhoneUpdate.mock.calls[0] as [{ data: Record<string, unknown> }]
 		expect(data.phoneType).toBeUndefined()
+	})
+})
+
+describe('orgPhone.update - location-context enforcement', () => {
+	it('rejects a location-context edit on an item that is not location-only', async () => {
+		makeTx(false)
+
+		await expect(
+			update({
+				ctx: { actorId: 'user_test000000000000000000' },
+				input: { ...baseInput, ext: 'x123', editContext: 'location' },
+			} as never)
+		).rejects.toMatchObject({ code: 'FORBIDDEN' })
+	})
+
+	it('allows a location-context edit on an item that is location-only', async () => {
+		const orgPhoneUpdate = makeTx(true)
+
+		await update({
+			ctx: { actorId: 'user_test000000000000000000' },
+			input: { ...baseInput, ext: 'x123', editContext: 'location' },
+		} as never)
+
+		expect(orgPhoneUpdate).toHaveBeenCalledTimes(1)
 	})
 })

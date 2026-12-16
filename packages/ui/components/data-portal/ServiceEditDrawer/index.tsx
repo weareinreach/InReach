@@ -41,11 +41,11 @@ import { DuplicateServiceModal } from '~ui/modals/dataPortal/DuplicateService'
 import { ModalText } from '~ui/modals/Service/ModalText'
 import { processAccessInstructions, processAttributes } from '~ui/modals/Service/processor'
 
+import { InlineTextInput } from '../InlineTextInput'
 import { AttributeEditWrapper } from './AttributeEditWrapper'
 import { FormSchema, type TFormSchema } from './schemas'
 import { ServiceAreaItem } from './ServiceAreaItem'
 import classes from './styles.module.css'
-import { InlineTextInput } from '../InlineTextInput'
 
 const isObject = (x: unknown): x is object => typeof x === 'object'
 
@@ -58,6 +58,22 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 		const [modalOpened, modalHandler] = useDisclosure(false)
 		const [hasAttributeChanges, setHasAttributeChanges] = useState(false)
 		const [pendingAutoAttach, setPendingAutoAttach] = useState(false)
+		// Set once a brand-new service's first save succeeds; cleared once this instance's own query
+		// actually resolves with real data (see the `isNew`-watching effect below). The real data for a
+		// just-created service doesn't come back in the save's own response - it lands a little later via
+		// a background refetch - so this tracks that gap explicitly instead of letting the drawer look
+		// "done" (toast shown, Close/Save usable) before it actually is.
+		const [awaitingCreatedServiceData, setAwaitingCreatedServiceData] = useState(false)
+		// Also set alongside `awaitingCreatedServiceData`, but never cleared - used only to flip the
+		// query below from disabled to enabled. Before this existed, a just-created service's own data
+		// only ever arrived as an incidental side effect of some *other*, already-enabled component
+		// elsewhere on the same page querying the same id (e.g. a service list rendering a real, enabled
+		// drawer instance per row) - confirmed live (2026-12-13) that pages with no such list (the org
+		// edit page's "Add Remote Service", which shows no per-service list at all) never received that
+		// data at all, leaving `awaitingCreatedServiceData` stuck until its safety timeout on every use.
+		// Enabling this instance's own query directly once it has something real to fetch removes that
+		// dependency on an unrelated component happening to exist elsewhere on the page.
+		const [hasCreatedThisSession, setHasCreatedThisSession] = useState(false)
 		const [duplicatedServiceId, setDuplicatedServiceId] = useState<string | null>(null)
 		const hasAutoAttachedRef = useRef(false)
 		const autoOpenDuplicateRef = useRef<HTMLButtonElement>(null)
@@ -72,7 +88,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 
 		const { data, error, isPlaceholderData } = api.service.forServiceEditDrawer.useQuery(serviceId, {
 			refetchOnWindowFocus: false,
-			enabled: !createNew,
+			enabled: !createNew || hasCreatedThisSession,
 			placeholderData: {
 				accessDetails: [],
 				attributes: [],
@@ -152,7 +168,6 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 		})
 		const serviceUpsert = api.service.upsert.useMutation({
 			onSuccess: () => {
-				notifySave()
 				apiUtils.location.invalidate()
 				apiUtils.service.invalidate()
 				if (isNew) {
@@ -160,8 +175,21 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 					if (autoAttachAttributeTag) {
 						setPendingAutoAttach(true)
 					}
-				}
-				if (!isNew) {
+					if (!passedServiceId) {
+						// A brand-new service's real data (Published/Deleted, hours, attributes, coverage
+						// area) isn't in this response - it needs its own fetch. `hasCreatedThisSession`
+						// enables this instance's own query (below) directly, rather than depending on
+						// some other, already-enabled component elsewhere on the page to incidentally
+						// populate the shared cache for this id. Hold the "Saved" toast and keep Close/Save
+						// blocked until that fetch actually lands (see the effect below), instead of
+						// signaling "done" while the drawer still shows the create-mode placeholder.
+						setHasCreatedThisSession(true)
+						setAwaitingCreatedServiceData(true)
+					} else {
+						notifySave()
+					}
+				} else {
+					notifySave()
 					setTimeout(() => {
 						drawerHandler.close()
 						modalHandler.close()
@@ -190,6 +218,27 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 				setPendingAutoAttach(false)
 			}
 		}, [pendingAutoAttach, autoAttachAttributeId, attachAttribute, serviceId])
+
+		// Ends the wait once this instance's own query actually resolves with real data (`isNew` flips
+		// false) - this is what makes the drawer transition from the create placeholder to the full edit
+		// view. Only fire the deferred "Saved" toast here, not sooner.
+		useEffect(() => {
+			if (awaitingCreatedServiceData && !isNew) {
+				setAwaitingCreatedServiceData(false)
+				notifySave()
+			}
+		}, [awaitingCreatedServiceData, isNew, notifySave])
+
+		// Safety valve: if the background refetch never lands (a network hiccup, an unrelated query
+		// error), don't trap the person in a drawer they can't close or save from forever - the service
+		// itself was already saved successfully, only these extra details are still pending.
+		useEffect(() => {
+			if (!awaitingCreatedServiceData) {
+				return
+			}
+			const timeout = setTimeout(() => setAwaitingCreatedServiceData(false), 20000)
+			return () => clearTimeout(timeout)
+		}, [awaitingCreatedServiceData])
 
 		// Once a duplicate is created, open its own edit drawer automatically via a hidden trigger -
 		// this renders a second ServiceEditDrawer instance (referencing the exported, self-contained
@@ -241,12 +290,15 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 			modalHandler.close()
 		}, [drawerHandler, form, modalHandler])
 		const handleClose = useCallback(() => {
+			if (awaitingCreatedServiceData) {
+				return
+			}
 			if (hasFormChanges) {
 				return modalHandler.open()
 			} else {
 				return drawerHandler.close()
 			}
-		}, [hasFormChanges, drawerHandler, modalHandler])
+		}, [awaitingCreatedServiceData, hasFormChanges, drawerHandler, modalHandler])
 
 		const serviceAreas = useMemo(() => {
 			const countryTranslation = new Intl.DisplayNames(i18n.language, { type: 'region' })
@@ -507,8 +559,8 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									<Breadcrumb option='close' onClick={handleClose} />
 									<Tooltip
 										label={
-											hasFormChanges || (!data && isNew)
-												? 'Must save other changes first'
+											hasFormChanges || isNew
+												? 'Create Service or Save other changes before duplicating this service'
 												: 'Duplicate this service'
 										}
 										withArrow
@@ -518,7 +570,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 												sourceServiceId={serviceId}
 												onSuccess={setDuplicatedServiceId}
 												component={UnstyledButton}
-												disabled={hasFormChanges || (!data && isNew)}
+												disabled={hasFormChanges || isNew}
 											>
 												<Icon icon='carbon:copy' height={20} color='black' />
 											</DuplicateServiceModal>
@@ -526,7 +578,11 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									</Tooltip>
 								</Group>
 								<Group justify='flex-end' w='100%'>
-									<Tooltip label='Must save other changes first' disabled={!hasFormChanges} withArrow>
+									<Tooltip
+										label='Create Service or Save other changes before adding an Attribute'
+										disabled={!(hasFormChanges || isNew)}
+										withArrow
+									>
 										<Box style={{ display: 'inline-block' }}>
 											<AttributeModal
 												component={Button}
@@ -534,7 +590,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 												leftIcon={<Icon icon='carbon:add-filled' />}
 												parentRecord={{ serviceId }}
 												attachesTo={['SERVICE']}
-												disabled={hasFormChanges || (!data && isNew)}
+												disabled={hasFormChanges || isNew}
 											>
 												Add Attribute
 											</AttributeModal>
@@ -543,7 +599,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									<Button
 										variant={variants.Button.primaryLg}
 										leftIcon={<Icon icon='carbon:save' />}
-										loading={serviceUpsert.isPending}
+										loading={serviceUpsert.isPending || awaitingCreatedServiceData}
 										onClick={handleSave}
 										disabled={!hasFormChanges || nameIsBlank}
 									>
@@ -604,7 +660,7 @@ const _ServiceEditDrawer = forwardRef<HTMLButtonElement, ServiceDrawerProps>(
 									<Button
 										variant='primary-icon'
 										leftIcon={<Icon icon='carbon:save' />}
-										loading={serviceUpsert.isPending}
+										loading={serviceUpsert.isPending || awaitingCreatedServiceData}
 										onClick={handleSave}
 										disabled={!hasFormChanges}
 									>

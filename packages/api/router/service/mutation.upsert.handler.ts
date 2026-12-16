@@ -56,6 +56,7 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 		})
 		if (crowdinId) {
 			serviceName.upsert.create.tsKey.create.crowdinId = crowdinId
+			serviceName.upsert.update.tsKey.update.crowdinId = crowdinId
 		}
 	}
 	if (description) {
@@ -68,6 +69,7 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 		})
 		if (crowdinId) {
 			description.upsert.create.tsKey.create.crowdinId = crowdinId
+			description.upsert.update.tsKey.update.crowdinId = crowdinId
 		}
 	}
 

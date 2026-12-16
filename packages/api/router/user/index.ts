@@ -177,7 +177,7 @@ export const userRouter = defineRouter({
 		)
 		return handler(opts)
 	}),
-	toggleDataPortalAccess: adminProcedure
+	toggleDataPortalAccess: permissionedProcedure('toggleDataPortalAccess')
 		.input(schema.ZToggleDataPortalAccessSchema)
 		.mutation(async (opts) => {
 			const handler = await importHandler(

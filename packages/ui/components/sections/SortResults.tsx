@@ -11,7 +11,7 @@ export const SortResults = ({ resultCount, loadingManager, children, disabled }:
 
 	return (
 		<>
-			<Button onClick={open} variant='outline' fullWidth my={16} disabled={disabled}>
+			<Button onClick={open} variant='outline' fullWidth my={16} disabled={disabled || resultCount === 0}>
 				{children}
 			</Button>
 			<Drawer

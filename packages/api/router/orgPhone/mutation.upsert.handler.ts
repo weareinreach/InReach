@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server'
 
 import { buildContextUrl, removeSingleKey, syncDatabaseStringIfChanged } from '@weareinreach/crowdin/api'
 import { generateFreeText, generateId, getAuditedClient, type Prisma } from '@weareinreach/db'
+import { assertEditableFromContext } from '~api/lib/assertEditableFromContext'
 import { handleError } from '~api/lib/errorHandler'
 import {
 	connectOne,
@@ -189,6 +190,7 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 			orgId,
 			phoneTypeId,
 			orgLocationId,
+			editContext,
 			...data
 		} = input
 
@@ -201,7 +203,13 @@ const upsert = async ({ ctx, input }: TRPCHandlerParams<TUpsertSchema, 'protecte
 
 		const current = isCreate
 			? null
-			: await prisma.orgPhone.findUnique({ where: { id }, select: { descriptionId: true, deleted: true } })
+			: await prisma.orgPhone.findUnique({
+					where: { id },
+					select: { descriptionId: true, deleted: true, locationOnly: true },
+				})
+		if (current) {
+			assertEditableFromContext(editContext, current.locationOnly)
+		}
 		const currentDescriptionId = current?.descriptionId ?? null
 		const deletedTransitionTo = resolveDeletedTransition(isCreate, current, data.deleted)
 

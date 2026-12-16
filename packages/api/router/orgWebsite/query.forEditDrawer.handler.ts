@@ -8,6 +8,7 @@ const forEditDrawer = async ({ input }: TRPCHandlerParams<TForEditDrawerSchema>)
 		where: input,
 		include: {
 			description: { include: { tsKey: true } },
+			locations: { select: { orgLocationId: true, location: { select: { name: true } } } },
 		},
 	})
 	if (!result) {

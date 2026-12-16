@@ -30,7 +30,7 @@ export const orgPhone = {
 		type: 'query',
 		response: async () => {
 			const { default: data } = await import('./json/orgPhone.forEditDrawer.json')
-			return data
+			return { ...data, locations: [] }
 		},
 	}),
 	forContactInfoEdit: getTRPCMock({
