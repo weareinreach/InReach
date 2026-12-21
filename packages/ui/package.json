@@ -51,6 +51,7 @@
 		"ahooks": "3.11.0",
 		"ajv": "8.20.0",
 		"ajv-errors": "3.0.0",
+		"alex": "11.0.1",
 		"cookies-next": "4.3.0",
 		"crud-object-diff": "2.3.6",
 		"escape-string-regexp": "5.0.0",
