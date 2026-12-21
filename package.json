@@ -118,6 +118,7 @@
 			"fast-uri": "3.1.9",
 			"follow-redirects": "1.16.3",
 			"glob": "14.0.6",
+			"http-cache-semantics": "4.3.0",
 			"i18next-fs-backend": "2.7.4",
 			"image-size": "2.4.0",
 			"ip-address": "10.7.4",
