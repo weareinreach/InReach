@@ -11,14 +11,22 @@ import {
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { type TFunction, useTranslation } from 'next-i18next/pages'
-import { type ElementType, forwardRef, useCallback, useEffect } from 'react'
+import { type ElementType, forwardRef, useCallback, useEffect, useMemo } from 'react'
 
+import { type ApiOutput } from '@weareinreach/api'
 import { useNewNotification } from '~ui/hooks/useNewNotification'
 import { trpc as api } from '~ui/lib/trpcClient'
 
+import { ModalTitle } from '../ModalTitle'
 import { useServiceAreaSelections } from './hooks'
 import classes from './styles.module.css'
-import { ModalTitle } from '../ModalTitle'
+
+type CountriesData = ApiOutput['fieldOpt']['countries']
+type GovDistsData = ApiOutput['fieldOpt']['govDists']
+type SubDistsData = ApiOutput['fieldOpt']['getSubDistricts']
+
+const EMPTY_GOV_DISTS: GovDistsData = []
+const EMPTY_SUB_DISTS: SubDistsData = []
 
 const reduceDistType = (data: { tsNs: string; tsKey: string }[] | undefined, t: TFunction) => {
 	if (!data) {
@@ -35,7 +43,14 @@ const reduceDistType = (data: { tsNs: string; tsKey: string }[] | undefined, t: 
 const CoverageAreaModal = forwardRef<HTMLButtonElement, Props>(
 	({ serviceArea, onSuccessAction, component: Component, ...props }, ref) => {
 		const { t, i18n } = useTranslation(['common', 'gov-dist'])
-		const countryTranslation = new Intl.DisplayNames(i18n.language, { type: 'region' })
+		// Memoized (not recreated inline every render) so the `select` below that depends on it stays
+		// referentially stable too - an unstable `select`/`placeholderData` pair can hit
+		// https://github.com/TanStack/query/issues/12639 (react-query render loop), which a bisection
+		// against @tanstack/react-query 5.106-5.108 reproduced in this exact shape in SocialMediaDrawer.
+		const countryTranslation = useMemo(
+			() => new Intl.DisplayNames(i18n.language, { type: 'region' }),
+			[i18n.language]
+		)
 		const [modalOpened, modalHandler] = useDisclosure(false)
 
 		const [selected, setVal] = useServiceAreaSelections()
@@ -47,32 +62,38 @@ const CoverageAreaModal = forwardRef<HTMLButtonElement, Props>(
 			// eslint-disable-next-line react-hooks/exhaustive-deps
 		}, [modalOpened])
 
+		const selectCountries = useCallback(
+			(data: CountriesData) =>
+				data.map(({ id, cca2 }) => ({ value: id, label: countryTranslation.of(cca2) ?? cca2, cca2 })),
+			[countryTranslation]
+		)
 		const { data: dataCountry } = api.fieldOpt.countries.useQuery(
 			{ activeForOrgs: true },
-			{
-				select: (data) =>
-					data.map(({ id, cca2 }) => ({ value: id, label: countryTranslation.of(cca2) ?? cca2, cca2 })) ?? [],
-			}
+			{ select: selectCountries }
+		)
+
+		const selectGovDists = useCallback(
+			(data: GovDistsData) =>
+				data?.map(({ id, tsKey, tsNs, ...rest }) => ({
+					value: id,
+					label: t(tsKey, { ns: tsNs }),
+					tsKey,
+					tsNs,
+					parent: null,
+					...rest,
+				})) ?? [],
+			[t]
 		)
 		const { data: dataDistrict } = api.fieldOpt.govDists.useQuery(
 			{ countryId: selected.country ?? '', parentsOnly: true },
 			{
 				enabled: selected.country !== null,
-				select: (data) =>
-					data?.map(({ id, tsKey, tsNs, ...rest }) => ({
-						value: id,
-						label: t(tsKey, { ns: tsNs }),
-						tsKey,
-						tsNs,
-						parent: null,
-						...rest,
-					})) ?? [],
-				placeholderData: [],
+				select: selectGovDists,
+				placeholderData: EMPTY_GOV_DISTS,
 			}
 		)
-		const { data: dataSubDist } = api.fieldOpt.getSubDistricts.useQuery(selected.govDist ?? '', {
-			enabled: selected.govDist !== null,
-			select: (data) =>
+		const selectSubDists = useCallback(
+			(data: SubDistsData) =>
 				data?.map(({ id, tsKey, tsNs, ...rest }) => ({
 					value: id,
 					label: t(tsKey, { ns: tsNs }),
@@ -80,7 +101,12 @@ const CoverageAreaModal = forwardRef<HTMLButtonElement, Props>(
 					tsNs,
 					...rest,
 				})) ?? [],
-			placeholderData: [],
+			[t]
+		)
+		const { data: dataSubDist } = api.fieldOpt.getSubDistricts.useQuery(selected.govDist ?? '', {
+			enabled: selected.govDist !== null,
+			select: selectSubDists,
+			placeholderData: EMPTY_SUB_DISTS,
 		})
 
 		const placeHolders = {
