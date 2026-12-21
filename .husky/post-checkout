@@ -1,0 +1,35 @@
+# Lightweight nudge only - the real check (bump + reinstall + run the regression test) is too slow to run
+# on every checkout, so this just flags when it's worth doing: checking out a dependency-bot branch that
+# touches a package this repo has a tracked, still-open pin on. See docs/pinned-dependencies.md.
+
+prev_head="$1"
+new_head="$2"
+is_branch_checkout="$3"
+
+[ "$is_branch_checkout" = "1" ] || exit 0
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null) || exit 0
+case "$branch" in
+renovate/* | dependabot/*) ;;
+*) exit 0 ;;
+esac
+
+tracked_names=$(pnpm run --silent check:pinned-deps -- --list-names 2>/dev/null)
+[ -n "$tracked_names" ] || exit 0
+
+hit=""
+while IFS= read -r name; do
+	[ -n "$name" ] || continue
+	if git diff "$prev_head" "$new_head" -- '**/package.json' 2>/dev/null | grep -qF "\"$name\""; then
+		hit="$hit $name"
+	fi
+done <<EOF
+$tracked_names
+EOF
+
+if [ -n "$hit" ]; then
+	echo ""
+	echo "📌 This branch touches a tracked pinned dependency:$hit"
+	echo "   Run 'pnpm check:pinned-deps' to see if the upstream regression is now fixed."
+	echo "   See docs/pinned-dependencies.md for history."
+fi

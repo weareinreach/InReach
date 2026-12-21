@@ -22,6 +22,15 @@ Translations are managed via Crowdin and synced automatically.
 4. **Translate**: Translators update strings in Crowdin.
 5. **Download**: GitHub Action opens a PR with updated translations.
 
+## Dependency Updates
+
+Renovate opens PRs for dependency bumps. A few are deliberately skipped (pinned below the version Renovate
+proposes) because the newer version reproducibly broke something - see `docs/pinned-dependencies.md` for
+the current list and history.
+
+- Checking out a `renovate/*`/`dependabot/*` branch locally prints a reminder if it touches a tracked pin.
+- `pnpm check:pinned-deps` re-checks every tracked pin against its upstream regression test, any time.
+
 ## Database Migrations
 
 When changing the Prisma schema (`packages/db/prisma/schema.prisma`):

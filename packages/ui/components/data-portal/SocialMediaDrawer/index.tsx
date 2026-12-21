@@ -38,8 +38,30 @@ import { trpc as api } from '~ui/lib/trpcClient'
 import classes from './index.module.css'
 
 type SocialMediaRow = NonNullable<ApiOutput['orgSocialMedia']['upsert']>
+type ServiceTypeData = ApiOutput['orgSocialMedia']['getServiceTypes']
 
 const socialLinkValidator = new SocialLinks()
+
+const EMPTY_SERVICE_TYPES: ServiceTypeData = []
+
+// Defined at module scope (not inline in the `useQuery` call) so this is a referentially stable
+// function across renders - react-query's `placeholderData` + `select` combination can otherwise
+// hit https://github.com/TanStack/query/issues/12639 (render loop when either is recreated every
+// render), which a bisection against @tanstack/react-query 5.106-5.108 reproduced here directly.
+const selectServiceTypes = (serviceTypeData: ServiceTypeData | undefined) =>
+	serviceTypeData
+		? serviceTypeData.map(({ id: value, name, logoIcon }) => ({
+				value,
+				label: name,
+				icon: <Icon icon={logoIcon} />,
+				// Raw `name`/`logoIcon` kept alongside the already-rendered `icon`/translated
+				// `label` above - needed to patch `forContactInfoEdits`'s `service`/`serviceIcon`
+				// string fields and `forEditDrawer`'s `service: {id, name, logoIcon}` object below,
+				// neither of which wants a React element.
+				name,
+				logoIcon,
+			}))
+		: []
 
 const FormSchema = z.object({
 	id: prefixedId('orgSocialMedia'),
@@ -98,21 +120,8 @@ const _SocialMediaDrawer = forwardRef<HTMLButtonElement, SocialMediaDrawerProps>
 		})
 		const apiUtils = api.useUtils()
 		const { data: socialMediaServices } = api.orgSocialMedia.getServiceTypes.useQuery(undefined, {
-			select: (serviceTypeData) =>
-				serviceTypeData
-					? serviceTypeData.map(({ id: value, name, logoIcon }) => ({
-							value,
-							label: name,
-							icon: <Icon icon={logoIcon} />,
-							// Raw `name`/`logoIcon` kept alongside the already-rendered `icon`/translated
-							// `label` above - needed to patch `forContactInfoEdits`'s `service`/`serviceIcon`
-							// string fields and `forEditDrawer`'s `service: {id, name, logoIcon}` object below,
-							// neither of which wants a React element.
-							name,
-							logoIcon,
-						}))
-					: [],
-			placeholderData: [],
+			select: selectServiceTypes,
+			placeholderData: EMPTY_SERVICE_TYPES,
 		})
 
 		const { isDirty: formIsDirty } = formState

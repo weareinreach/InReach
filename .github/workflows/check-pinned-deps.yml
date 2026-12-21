@@ -1,0 +1,78 @@
+name: Check Pinned Dependencies
+
+# Deliberately `workflow_dispatch` only for now, not `schedule` - this repo's GitHub Actions are currently
+# non-functional (an org-level billing/spending-limit issue, unrelated to this workflow - every custom
+# workflow fails in a few seconds with zero steps executed). Adding a `schedule:` trigger before that's
+# fixed would mean this silently never runs, which is worse than not having it at all - a cron job that
+# never fires gives no signal that anything is wrong. Manually dispatching this workflow once in a while
+# doubles as a free check for whether that billing issue has been resolved yet: if it still fails
+# instantly, nothing's changed; if it actually runs, it's safe to add a `schedule:` trigger for real.
+#
+# See docs/pinned-dependencies.md for what this checks and why.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check-pinned-deps:
+    name: 'Check pinned dependencies for upstream fixes'
+    runs-on: ubuntu-latest
+    env:
+      FORCE_COLOR: true
+      HUSKY: 0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        name: Install pnpm
+        with:
+          run_install: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Check every currently-pinned dependency for an upstream fix
+        run: pnpm run check:pinned-deps -- --ci
+
+      - name: Open a PR for anything that's now resolved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f .pinned-deps-result.json ]; then
+            echo "No result file produced - nothing to do."
+            exit 0
+          fi
+
+          any_resolved=$(node -p "require('./.pinned-deps-result.json').anyResolved")
+          if [ "$any_resolved" != "true" ]; then
+            echo "Nothing newly resolved this run."
+            exit 0
+          fi
+
+          resolved_names=$(node -p "require('./.pinned-deps-result.json').results.filter(r => r.resolved).map(r => r.name).join(', ')")
+          rm -f .pinned-deps-result.json
+
+          branch="chore/pinned-deps-recheck-$(date +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -- '**/package.json' pnpm-lock.yaml
+          git commit -m "chore: un-pin ${resolved_names} now that upstream fixed the regression"
+          git push origin "$branch"
+
+          gh pr create --base dev \
+            --title "chore: un-pin ${resolved_names} now that upstream fixed the regression" \
+            --body "Opened automatically by the Check Pinned Dependencies workflow. See \`docs/pinned-dependencies.md\` for the history on each package, and this run's job log for the exact check that passed. Move the resolved entries from \`scripts/check-pinned-deps.ts\`'s \`PINNED_DEPENDENCIES\` array (and this doc's \"Currently pinned\" section) to \"Resolved\" before merging."
