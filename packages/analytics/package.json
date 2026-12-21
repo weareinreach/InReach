@@ -22,13 +22,13 @@
 		"@weareinreach/config": "workspace:*",
 		"@weareinreach/eslint-config": "workspace:*",
 		"eslint": "9.39.5",
-		"next": "16.5.1",
+		"next": "16.5.3",
 		"nextjs-google-analytics": "2.3.7",
 		"type-fest": "4.41.0",
 		"typescript": "5.9.3"
 	},
 	"peerDependencies": {
-		"next": "16.5.1",
+		"next": "16.5.3",
 		"nextjs-google-analytics": "2.3.7"
 	}
 }

@@ -23,7 +23,7 @@
 		"@aws-lambda-powertools/logger": "2.37.0"
 	},
 	"devDependencies": {
-		"@types/aws-lambda": "8.10.165",
+		"@types/aws-lambda": "8.10.166",
 		"@types/eslint": "9.6.1",
 		"@types/node": "20.19.43",
 		"@vercel/ncc": "0.45.1",
