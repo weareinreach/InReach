@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Transpò piblik/direksyon spesifik",
 		"has-confidentiality-policy": "Gen yon règleman konfidansyalite",
 		"offers-remote-services": "Tele travay",
+		"private-practice": "Pratik Prive",
+		"religiously-affiliated": "Relijyezman afilye",
 		"time-walk-in": "Gen mache-nan èdtan",
 		"wheelchair-accessible_true": "Aksesib",
 		"wheelchair-accessible_false": "Pa aksesib",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Pri",
+		"cost-accepts-insurance": "Sevis sa a aksepte asirans",
+		"cost-accepts-insurance_default": "Sevis sa a aksepte asirans. Kontakte òganizasyon an dirèkteman pou plis enfòmasyon sou pri, opsyon asistans finansye ak detay sou kouvèti asirans.",
+		"cost-accepts-insurance_withUrl": "Sevis sa a aksepte asirans. <Link href=\"{{url}}\">Klike la pou vizite paj òganizasyon an</Link> pou plis enfòmasyon sou pri, opsyon asistans finansye ak detay sou kouvèti asirans.",
 		"cost-fees": "Bay yon pri",
 		"cost-financial-assistance-available": "Financial assistance available",
-		"cost-free": "Gratis nan pri"
+		"cost-free": "Gratis nan pri",
+		"cost-from": "From {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "Pri yo detèmine sou yon echèl glisman",
+		"cost-sliding-scale_default": "Sevis sa a gen frè selon yon echèl glisman. Kantite lajan ou peye pou sèvis yo ajiste selon nivo revni ou. Kontakte òganizasyon an dirèkteman pou plis enfòmasyon.",
+		"cost-sliding-scale_withUrl": "Sevis sa a gen frè selon yon echèl glisman. Kantite lajan ou peye pou sèvis yo ajiste selon nivo revni ou. <Link href=\"{{url}}\">Klike la pou vizite paj òganizasyon an pou plis enfòmasyon.</Link>",
+		"cost-upTo": "Up to {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "Granmoun yo",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} ak plis",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Kondisyon laj",
+		"elig-age_error": "Please specify min, max, or an age range",
 		"other-describe": "Lòt (deskripsyon tèks gratis)",
 		"req-medical-insurance": "Asirans medikal rekòmande",
 		"req-photo-id": "Mande pou yon ID foto",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Lidèchip Òganizasyon",
 		"immigrant-led": "Imigran dirije",
 		"lgbtq-led": "Dirije pa LGBTQ+",
-		"trans-led": "Dirije pa transèksyèl"
+		"trans-led": "Dirije pa transèksyèl",
+		"women-led": "Dirije pa Fanm"
 	},
 	"serviceaccess": {
 		"accessemail": "Aksè Enstriksyon - Imèl",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Moun k ap Chèche Azil",
 		"bipoc-comm": "BIPOC Kominote",
+		"caregivers": "Kominote moun kap bay swen",
 		"CATEGORYNAME": "Sèvis Konsantre",
+		"disabled": "Kominote andikape",
+		"elder": "Konsantre sou Granmoun Aje",
 		"gender-nc": "Sèks ki pa konfòme",
 		"hiv-comm": "Kominote VIH",
 		"immigrant-comm": "Kominote Imigran",
+		"incarcerated": "Kominote nan prizon",
 		"lgbtq-youth-focus": "LGBTQ+Jèn",
 		"resettled-refugees": "Refijye reyentegrasyon",
 		"spanish-speakers": "Oratè Panyòl",
 		"trans-comm": "Kominote Trans",
 		"trans-fem": "Trans fanm/Trans Feminine",
 		"trans-masc": "Trans Gason/Trans maskilen",
-		"trans-youth-focus": "Trans jèn"
+		"trans-youth-focus": "Trans jèn",
+		"women": "Konsantre sou Fanm"
 	},
 	"sys": {
-		"CATEGORYNAME": "Sistèm"
+		"CATEGORYNAME": "Sistèm",
+		"incompatible-info": "Enfòmasyon enkonpatib"
 	},
 	"tpop": {
 		"other": "Popilasyon Sib - Lòt"
@@ -147,6 +166,9 @@
 		"case-mananger": "Manadjè dosye",
 		"CATEGORYNAME": "Opsyon Founisè Sèvis",
 		"community-org": "Volontè/anplwaye nan yon òganizasyon kominotè",
+		"friend-family": "N/A (veye sou non zanmi/fanmi)",
+		"govt-agency": "Ajans gouvènman",
+		"grassroots-direct": "Grassroots dirèk sèvis òganizasyon",
 		"healthcare": "Founisè swen sante",
 		"lawyer": "Avoka",
 		"other": "Lòt (tanpri presize)",

@@ -63,7 +63,10 @@
 		"subject": "Potwierdź swoje konto"
 	},
 	"confirm-modal": {
-		"delete-list": "Czy chcesz usunąć tę listę?"
+		"delete-list": "Czy chcesz usunąć tę listę?",
+		"delete-organization": "Czy chcesz usunąć tę organizację? Jego lokalizacje i usługi również zostaną ukryte.",
+		"delete-location": "Czy chcesz usunąć tę lokalizację?",
+		"delete-service": "Czy chcesz usunąć tę usługę?"
 	},
 	"connect": "Połącz",
 	"contact": "Kontakt",
@@ -119,6 +122,7 @@
 	"enter-email-placeholder": "Wpisz adres e-mail...",
 	"enter-password-placeholder": "Wprowadź hasło...",
 	"enter-review": "Wpisz swoją recenzję...",
+	"error-generic": "Coś poszło nie tak. Spróbuj ponownie.",
 	"errors": {
 		"401-title": "Musisz być zalogowany, aby to zrobić.",
 		"403-body": "Nie masz uprawnień do dostępu do tej strony. Jeśli uważasz, że osiągnęłeś tę stronę w błędzie, skontaktuj się z przełożonym.",
@@ -511,6 +515,7 @@
 		"email": "E-mail",
 		"home": "Strona główna",
 		"hours": "Godziny",
+		"language": "Język",
 		"location": "Lokalizacja",
 		"more": "więcej",
 		"more-info": "Więcej informacji",

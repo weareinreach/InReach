@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Громадський транспорт/конкретні напрямки",
 		"has-confidentiality-policy": "Має політику конфіденційності",
 		"offers-remote-services": "Дистанційний",
+		"private-practice": "Приватна практика",
+		"religiously-affiliated": "Релігійно афілійований",
 		"time-walk-in": "Має прогулянку годин",
 		"wheelchair-accessible_true": "Доступний",
 		"wheelchair-accessible_false": "Недоступний",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Собівартість",
+		"cost-accepts-insurance": "Ця служба приймає страхування",
+		"cost-accepts-insurance_default": "Ця послуга приймає страховку. безпосередньо зв’яжіться з організацією для отримання додаткової інформації про вартість, варіанти фінансової допомоги та деталі страхового покриття.",
+		"cost-accepts-insurance_withUrl": "This service accepts insurance. <Link href=\"{{url}}\">Click here to visit the organization's page</Link> for more information on cost, financial assistance options and insurance coverage details.",
 		"cost-fees": "Стягне за собою витрати",
 		"cost-financial-assistance-available": "Фінансова допомога доступна",
-		"cost-free": "Безкоштовно"
+		"cost-free": "Безкоштовно",
+		"cost-from": "З {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "Витрати, визначені на розтягненні залишку",
+		"cost-sliding-scale_default": "У цьому сервісі є розсувні збори. Сума, яку ви платите за послуги, регулюється відповідно до рівня доходу. Зв'яжіться з організацією безпосередньо для отримання додаткової інформації.",
+		"cost-sliding-scale_withUrl": "У цьому сервісі є розсувні збори. Сума, яку ви платите за послуги, регулюється відповідно до рівня доходу. <Link href=\"{{url}}\">Натисніть тут, щоб відвідати сторінку організації для отримання додаткової інформації.</Link>",
+		"cost-upTo": "Up to {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "Елдерс",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} і старші",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Вікова придатність",
+		"elig-age_error": "Будь ласка, вкажіть мін, макс. або діапазон років",
 		"other-describe": "Інше (безкоштовний текстовий опис)",
 		"req-medical-insurance": "ВИМАГАЄ МЕДИЧНОГО СТРАХУВАННЯ",
 		"req-photo-id": "ПОТРІБНО посвідчення особи з фотографією",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Керівництво організації",
 		"immigrant-led": "Іммігрант-світлодіод",
 		"lgbtq-led": "LGBTQ+ Led",
-		"trans-led": "Трансгендерний світлодіодний"
+		"trans-led": "Трансгендерний світлодіодний",
+		"women-led": "Жінки-світлодіодні"
 	},
 	"serviceaccess": {
 		"accessemail": "Інструкції щодо доступу - Електронна пошта",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Шукачі притулку",
 		"bipoc-comm": "Спільнота BIPOC",
+		"caregivers": "Спільнота опікунів",
 		"CATEGORYNAME": "Сервісний фокус",
+		"disabled": "Спільнота інвалідів",
+		"elder": "Орієнтований на старійшин",
 		"gender-nc": "Гендерна невідповідність",
 		"hiv-comm": "ВІЛ-спільнота",
 		"immigrant-comm": "Іммігрант спільноти",
+		"incarcerated": "Спільнота уволених",
 		"lgbtq-youth-focus": "ЛГБТК+ Молодь",
 		"resettled-refugees": "Переселені біженці",
 		"spanish-speakers": "Іспанська Спікери",
 		"trans-comm": "Транс Спільнота",
 		"trans-fem": "Транс жінки/Транс жіночий",
 		"trans-masc": "Транс чоловіки/Транс Чоловічий",
-		"trans-youth-focus": "Транс Юність"
+		"trans-youth-focus": "Транс Юність",
+		"women": "Орієнтований на жінок"
 	},
 	"sys": {
-		"CATEGORYNAME": "Система"
+		"CATEGORYNAME": "Система",
+		"incompatible-info": "Несумісна інформація"
 	},
 	"tpop": {
 		"other": "Цільове населення - інше"
@@ -147,6 +166,9 @@
 		"case-mananger": "Кейс-менеджер",
 		"CATEGORYNAME": "Параметри постачальника послуг",
 		"community-org": "Волонтер/персонал громадської організації",
+		"friend-family": "N/A (Дивлячись від імені друзів/сім'ї)",
+		"govt-agency": "Державна установа",
+		"grassroots-direct": "Організація прямого обслуговування низових",
 		"healthcare": "Постачальник медичних послуг",
 		"lawyer": "Адвокат",
 		"other": "Інше (будь ласка, вкажіть)",

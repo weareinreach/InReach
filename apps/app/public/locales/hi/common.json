@@ -63,7 +63,10 @@
 		"subject": "अपने अकाउंट की पुष्टि करें"
 	},
 	"confirm-modal": {
-		"delete-list": "Do you want to delete this list?"
+		"delete-list": "Do you want to delete this list?",
+		"delete-organization": "Do you want to delete this organization? Its locations and services will also be hidden.",
+		"delete-location": "Do you want to delete this location?",
+		"delete-service": "Do you want to delete this service?"
 	},
 	"connect": "कनेक्ट करें",
 	"contact": "संपर्क",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "ईमेल पता दर्ज करें...",
 	"enter-password-placeholder": "पासवर्ड दर्ज करें...",
 	"enter-review": "अपनी समीक्षा दर्ज करें...",
+	"error-generic": "कुछ गलत हुआ है, कृपया फिर से कोशिश करें।",
 	"errors": {
 		"401-title": "ऐसा करने के लिए आपको लॉग इन करना होगा।",
 		"403-body": "आपको इस पृष्ठ तक पहुँचने की अनुमति नहीं है। यदि आपको लगता है कि आप गलती से इस पृष्ठ पर पहुँच गए हैं, तो कृपया अपने पर्यवेक्षक से संपर्क करें।",
@@ -509,6 +513,7 @@
 		"email": "ईमेल",
 		"home": "होम",
 		"hours": "घंटे",
+		"language": "भाषा",
 		"location": "जगह",
 		"more": "ज़्यादा",
 		"more-info": "अधिक जानकारी",

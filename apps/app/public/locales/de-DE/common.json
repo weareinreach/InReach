@@ -63,7 +63,10 @@
 		"subject": "Bestätigen Sie Ihr Konto"
 	},
 	"confirm-modal": {
-		"delete-list": "Möchten Sie diese Liste löschen?"
+		"delete-list": "Möchten Sie diese Liste löschen?",
+		"delete-organization": "Möchten Sie diese Organisation löschen? Ihre Standorte und Dienste werden ebenfalls ausgeblendet.",
+		"delete-location": "Möchten Sie diesen Standort löschen?",
+		"delete-service": "Möchten Sie diesen Dienst löschen?"
 	},
 	"connect": "Verbinden",
 	"contact": "Kontakt",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "E-Mail-Adresse eingeben...",
 	"enter-password-placeholder": "Passwort eingeben...",
 	"enter-review": "Gib deine Bewertung ein...",
+	"error-generic": "Etwas ist schief gelaufen, bitte versuche es erneut.",
 	"errors": {
 		"401-title": "Du musst eingeloggt sein, um dies zu tun.",
 		"403-body": "Sie haben keine Berechtigung auf diese Seite zuzugreifen. Wenn Sie das Gefühl haben, dass Sie diese Seite irrtümlich erreicht haben, wenden Sie sich bitte an Ihren Supervisor.",
@@ -509,6 +513,7 @@
 		"email": "E-Mail",
 		"home": "Zuhause",
 		"hours": "Stunden",
+		"language": "Sprache",
 		"location": "Standort",
 		"more": "mehr",
 		"more-info": "Weitere Informationen",
