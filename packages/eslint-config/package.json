@@ -18,7 +18,7 @@
 	"devDependencies": {
 		"@eslint/js": "9.39.5",
 		"@next/eslint-plugin-next": "16.5.3",
-		"@tanstack/eslint-plugin-query": "5.108.9",
+		"@tanstack/eslint-plugin-query": "5.108.10",
 		"@types/eslint": "9.6.1",
 		"@types/eslint-config-prettier": "6.11.3",
 		"@types/node": "20.19.43",
