@@ -41,9 +41,9 @@ import { cx } from '~ui/lib/cx'
 import { createWktFromLatLng } from '~ui/lib/geotools'
 import { trpc as api } from '~ui/lib/trpcClient'
 
+import { MultiSelectPopover } from '../MultiSelectPopover'
 import { AddressVisibilitySchema, FormSchema, schemaTransform } from './schema'
 import classes from './styles.module.css'
-import { MultiSelectPopover } from '../MultiSelectPopover'
 
 type AutocompleteResult = ApiOutput['geo']['autocomplete']['results'][number]
 

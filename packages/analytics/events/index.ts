@@ -1,8 +1,8 @@
 import compact from 'just-compact'
 import { type NextWebVitalsMetric } from 'next/app'
 
-import { type ServiceCategoryToggleAction, type ServiceModalOpenedAction } from './types'
 import { event } from '../lib/event'
+import { type ServiceCategoryToggleAction, type ServiceModalOpenedAction } from './types'
 
 export const serviceFilterEvent = {
 	select: (serviceId: string, service?: string, category?: string) =>

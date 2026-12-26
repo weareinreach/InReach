@@ -1,7 +1,7 @@
 import { type Meta } from '@storybook/nextjs'
 
-import { CredentialResetModal } from './ResetPassword'
 import { getTRPCMock } from '../lib/getTrpcMock'
+import { CredentialResetModal } from './ResetPassword'
 
 export default {
 	title: 'Modals/Reset Password',

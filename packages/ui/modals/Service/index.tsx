@@ -22,9 +22,9 @@ import { useScreenSize } from '~ui/hooks/useScreenSize'
 import { useSlug } from '~ui/hooks/useSlug'
 import { trpc as api } from '~ui/lib/trpcClient'
 
+import { ModalTitle, type ModalTitleProps } from '../ModalTitle'
 import { ModalText } from './ModalText'
 import { processAccessInstructions, processAttributes } from './processor'
-import { ModalTitle, type ModalTitleProps } from '../ModalTitle'
 
 const ServiceModalTitle = ({
 	handler,
