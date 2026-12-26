@@ -63,7 +63,10 @@
 		"subject": "Confirme sua conta"
 	},
 	"confirm-modal": {
-		"delete-list": "Você deseja excluir esta lista?"
+		"delete-list": "Você deseja excluir esta lista?",
+		"delete-organization": "Você deseja excluir esta organização? Seus locais e serviços também serão ocultados.",
+		"delete-location": "Você deseja apagar esta localização?",
+		"delete-service": "Você deseja excluir este serviço?"
 	},
 	"connect": "Conectar",
 	"contact": "Contato",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "Digite o endereço de e-mail...",
 	"enter-password-placeholder": "Digite a senha...",
 	"enter-review": "Insira seu comentário...",
+	"error-generic": "Algo deu errado, tente novamente.",
 	"errors": {
 		"401-title": "Você precisa estar logado para fazer isso.",
 		"403-body": "Você não tem permissão para acessar esta página. Se você acha que chegou a esta página por engano, entre em contato com seu supervisor.",
@@ -509,6 +513,7 @@
 		"email": "E-mail",
 		"home": "Início",
 		"hours": "Horas",
+		"language": "Idioma",
 		"location": "Local",
 		"more": "mais",
 		"more-info": "Mais informações",

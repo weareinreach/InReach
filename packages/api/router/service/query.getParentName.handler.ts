@@ -4,8 +4,8 @@ import { prisma } from '@weareinreach/db'
 import { globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
-import { type TGetParentNameSchema } from './query.getParentName.schema'
 import { DATA_PORTAL_PERMISSIONS } from '../organization/lib/createOrgSuggestion'
+import { type TGetParentNameSchema } from './query.getParentName.schema'
 
 const getParentName = ({ input, ctx }: TRPCHandlerParams<TGetParentNameSchema>) => {
 	const { slug, orgLocationId } = input

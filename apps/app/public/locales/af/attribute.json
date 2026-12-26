@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Openbare vervoer/spesifieke aanwysings",
 		"has-confidentiality-policy": "Het 'n vertroulikheidsbeleid",
 		"offers-remote-services": "Afgeleë",
+		"private-practice": "Privaat praktyk",
+		"religiously-affiliated": "Is godsdienstig geaffilieer",
 		"time-walk-in": "Het inloop-ure",
 		"wheelchair-accessible_true": "Toeganklik",
 		"wheelchair-accessible_false": "Nie toeganklik nie",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Koste",
+		"cost-accepts-insurance": "Hierdie diens aanvaar versekering",
+		"cost-accepts-insurance_default": "Hierdie diens aanvaar versekering. Kontak die organisasie direk vir meer inligting oor koste, finansiële bystandopsies en versekeringsdekkingbesonderhede.",
+		"cost-accepts-insurance_withUrl": "Hierdie diens aanvaar versekering. <Link href=\"{{url}}\">Klik hier om die organisasie se bladsy</Link> te besoek vir meer inligting oor koste, finansiële bystandopsies en versekeringsdekkingbesonderhede.",
 		"cost-fees": "Gaan 'n koste aan",
 		"cost-financial-assistance-available": "Financial assistance available",
-		"cost-free": "Vry van koste"
+		"cost-free": "Vry van koste",
+		"cost-from": "From {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "Koste word op 'n glyskaal bepaal",
+		"cost-sliding-scale_default": "Hierdie diens het glyskaalfooie. Die bedrag wat jy vir dienste betaal, word aangepas volgens jou inkomstevlak. Kontak die organisasie direk vir meer inligting.",
+		"cost-sliding-scale_withUrl": "Hierdie diens het glyskaalfooie. Die bedrag wat jy vir dienste betaal, word aangepas volgens jou inkomstevlak. <Link href=\"{{url}}\">Klik hier om die organisasie se bladsy vir meer inligting te besoek.</Link>",
+		"cost-upTo": "Up to {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "Ouderlinge",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} en ouer",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Ouderdom geskiktheid",
+		"elig-age_error": "Please specify min, max, or an age range",
 		"other-describe": "Ander (vrye teks beskrywing)",
 		"req-medical-insurance": "VEREIS mediese versekering",
 		"req-photo-id": "VEREIS 'n foto-ID",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Organisasie Leierskap",
 		"immigrant-led": "Immigrant-gelei",
 		"lgbtq-led": "LGBTQ+ gelei",
-		"trans-led": "Transgender-gelei"
+		"trans-led": "Transgender-gelei",
+		"women-led": "Vroue-gelei"
 	},
 	"serviceaccess": {
 		"accessemail": "Toegangsinstruksies - e-pos",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Asielsoekers",
 		"bipoc-comm": "BIPOC Gemeenskap",
+		"caregivers": "Versorgers Gemeenskap",
 		"CATEGORYNAME": "Diens Fokus",
+		"disabled": "Gestremde gemeenskap",
+		"elder": "Fokus op ouderlinge",
 		"gender-nc": "Geslag nie-ooreenstemmend",
 		"hiv-comm": "MIV-gemeenskap",
 		"immigrant-comm": "Immigrant Gemeenskap",
+		"incarcerated": "Gevange gemeenskap",
 		"lgbtq-youth-focus": "LGBTQ+Jeug",
 		"resettled-refugees": "Hervestigde vlugtelinge",
 		"spanish-speakers": "Spaanssprekendes",
 		"trans-comm": "Trans Gemeenskap",
 		"trans-fem": "Trans Vroue/Trans Vroulik",
 		"trans-masc": "Trans Mans/Trans Manlik",
-		"trans-youth-focus": "Trans Jeug"
+		"trans-youth-focus": "Trans Jeug",
+		"women": "Fokus op vroue"
 	},
 	"sys": {
-		"CATEGORYNAME": "Stelsel"
+		"CATEGORYNAME": "Stelsel",
+		"incompatible-info": "Onverenigbare inligting"
 	},
 	"tpop": {
 		"other": "Teikenbevolking - Ander"
@@ -147,6 +166,9 @@
 		"case-mananger": "Saak bestuurder",
 		"CATEGORYNAME": "Diensverskaffer opsies",
 		"community-org": "Vrywilliger/personeel by 'n gemeenskapsorganisasie",
+		"friend-family": "N/A (Kyk namens vriende/familie)",
+		"govt-agency": "Regeringsagentskap",
+		"grassroots-direct": "Grassroots Direkte Diens Organisasie",
 		"healthcare": "Gesondheidsorgverskaffer",
 		"lawyer": "prokureur",
 		"other": "Ander (spesifiseer asseblief)",

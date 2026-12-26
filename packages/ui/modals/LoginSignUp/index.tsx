@@ -29,6 +29,9 @@ import { Link } from '~ui/components/core/Link'
 import { useCustomVariant, useScreenSize, useShake } from '~ui/hooks'
 import { trpc as api } from '~ui/lib/trpcClient'
 
+import { ModalTitle } from '../ModalTitle'
+import { PrivacyStatementModal } from '../PrivacyStatement'
+import { TroubleLoggingInModal } from '../TroubleLoggingIn'
 import { SignUpFormProvider, SignUpSchema, useSignUpForm } from './context'
 import {
 	FormEmail,
@@ -38,9 +41,6 @@ import {
 	FormServiceProvider,
 	LanguageSelect,
 } from './fields'
-import { ModalTitle } from '../ModalTitle'
-import { PrivacyStatementModal } from '../PrivacyStatement'
-import { TroubleLoggingInModal } from '../TroubleLoggingIn'
 
 // #region Signup
 type RichTranslateProps = {

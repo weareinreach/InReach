@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "सार्वजनिक परिवहन/विशिष्ट दिशा-निर्देश",
 		"has-confidentiality-policy": "एक गोपनीयता नीति है",
 		"offers-remote-services": "रिमोट",
+		"private-practice": "निजी प्रैक्टिस",
+		"religiously-affiliated": "धार्मिक रूप से संबद्ध है",
 		"time-walk-in": "इसमें वॉक-इन ऑवर्स हैं",
 		"wheelchair-accessible_true": "एक्सेस करने योग्य",
 		"wheelchair-accessible_false": "ऐक्सेसिबल नहीं",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "लागत",
+		"cost-accepts-insurance": "यह सेवा बीमा स्वीकार करती है",
+		"cost-accepts-insurance_default": "यह सेवा बीमा स्वीकार करती है। लागत, वित्तीय सहायता विकल्पों और बीमा कवरेज विवरण के बारे में अधिक जानकारी के लिए सीधे संगठन से संपर्क करें।",
+		"cost-accepts-insurance_withUrl": "यह सेवा बीमा स्वीकार करती है। <Link href=\"{{url}}\">लागत, वित्तीय सहायता विकल्पों और बीमा कवरेज विवरण के बारे में अधिक जानकारी के लिए संगठन के पृष्ठ</Link> पर जाने के लिए यहां क्लिक करें।",
 		"cost-fees": "लागत लगाती है",
 		"cost-financial-assistance-available": "Financial assistance available",
-		"cost-free": "मुफ़्त"
+		"cost-free": "मुफ़्त",
+		"cost-from": "From {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "लागत स्लाइडिंग स्केल पर निर्धारित की जाती है",
+		"cost-sliding-scale_default": "इस सेवा में स्लाइडिंग स्केल शुल्क है। सेवाओं के लिए आप जो राशि चुकाते हैं, वह आपकी आय के स्तर के अनुसार समायोजित की जाती है। अधिक जानकारी के लिए सीधे संगठन से संपर्क करें।",
+		"cost-sliding-scale_withUrl": "इस सेवा में स्लाइडिंग स्केल शुल्क है। सेवाओं के लिए आपके द्वारा भुगतान की जाने वाली राशि आपके आय स्तर के अनुसार समायोजित की जाती है। <Link href=\"{{url}}\">अधिक जानकारी के लिए संगठन के पेज पर जाने के लिए यहाँ क्लिक करें।</Link>",
+		"cost-upTo": "Up to {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "बड़ों",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} और पुराने",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "आयु पात्रता",
+		"elig-age_error": "Please specify min, max, or an age range",
 		"other-describe": "अन्य (मुफ्त टेक्स्ट विवरण)",
 		"req-medical-insurance": "चिकित्सा बीमा की आवश्यकता है",
 		"req-photo-id": "फ़ोटो आईडी की आवश्यकता है",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "संगठन का नेतृत्व",
 		"immigrant-led": "आप्रवासी के नेतृत्व वाली",
 		"lgbtq-led": "LGBTQ+ नेतृत्व",
-		"trans-led": "ट्रांसजेंडर-एलईडी"
+		"trans-led": "ट्रांसजेंडर-एलईडी",
+		"women-led": "महिलाओं के नेतृत्व में"
 	},
 	"serviceaccess": {
 		"accessemail": "एक्सेस निर्देश - ईमेल",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "शरण चाहने वाले",
 		"bipoc-comm": "बीआईपीओसी समुदाय",
+		"caregivers": "देखभाल करने वालों का समुदाय",
 		"CATEGORYNAME": "सर्विस फोकस",
+		"disabled": "विकलांग समुदाय",
+		"elder": "बड़ों पर ध्यान केंद्रित किया",
 		"gender-nc": "लिंग गैर-अनुरूपता",
 		"hiv-comm": "एचआईवी समुदाय",
 		"immigrant-comm": "आप्रवासी समुदाय",
+		"incarcerated": "क़ैद किया गया समुदाय",
 		"lgbtq-youth-focus": "एलजीबीटीक्यू+ यूथ",
 		"resettled-refugees": "पुनर्वासित शरणार्थी",
 		"spanish-speakers": "स्पैनिश स्पीकर्स",
 		"trans-comm": "ट्रांस कम्यूनिटी",
 		"trans-fem": "ट्रांस वुमेन/ट्रांस फेमिनिन",
 		"trans-masc": "ट्रांस मेन/ट्रांस मैस्कुलिन",
-		"trans-youth-focus": "ट्रांस यूथ"
+		"trans-youth-focus": "ट्रांस यूथ",
+		"women": "महिलाओं पर ध्यान केंद्रित"
 	},
 	"sys": {
-		"CATEGORYNAME": "सिस्टम"
+		"CATEGORYNAME": "सिस्टम",
+		"incompatible-info": "असंगत जानकारी"
 	},
 	"tpop": {
 		"other": "लक्ष्यित जनसंख्या - अन्य"
@@ -147,6 +166,9 @@
 		"case-mananger": "केस मैनेजर",
 		"CATEGORYNAME": "सेवा प्रदाता के विकल्प",
 		"community-org": "एक सामुदायिक संगठन में स्वयंसेवक/कर्मचारी",
+		"friend-family": "एन/ए (दोस्तों/परिवार की ओर से देख रहे हैं)",
+		"govt-agency": "सरकारी एजेंसी",
+		"grassroots-direct": "ग्रासरूट डायरेक्ट सर्विस ऑर्गनाइजेशन",
 		"healthcare": "हेल्थकेयर प्रदाता",
 		"lawyer": "वकील",
 		"other": "अन्य (कृपया निर्दिष्ट करें)",

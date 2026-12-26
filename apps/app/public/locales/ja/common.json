@@ -63,7 +63,10 @@
 		"subject": "アカウントの確認"
 	},
 	"confirm-modal": {
-		"delete-list": "このリストを消しますか？"
+		"delete-list": "このリストを消しますか？",
+		"delete-organization": "この組織を削除しますか？その場所とサービスも非表示になります。",
+		"delete-location": "この場所を削除しますか？",
+		"delete-service": "このサービスを削除しますか？"
 	},
 	"connect": "繋がる",
 	"contact": "連絡先",
@@ -116,6 +119,7 @@
 	"enter-email-placeholder": "Eメールアドレスを入力...",
 	"enter-password-placeholder": "パスワードを入力...",
 	"enter-review": "レビューを入力...",
+	"error-generic": "問題が発生しました。もう一度やり直してください。",
 	"errors": {
 		"401-title": "ログインする必要があります。",
 		"403-body": "このページにアクセスする権限がありません。誤ってこのページにアクセスした場合は，管理者に連絡してください。",
@@ -508,6 +512,7 @@
 		"email": "E メール",
 		"home": "ホーム",
 		"hours": "時間",
+		"language": "言語",
 		"location": "所在地",
 		"more": "もっと",
 		"more-info": "詳細情報",

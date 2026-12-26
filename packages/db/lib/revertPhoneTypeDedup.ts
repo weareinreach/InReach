@@ -19,8 +19,8 @@ import path from 'node:path'
 import { addSingleKey } from '@weareinreach/crowdin/api'
 
 import { prisma } from '..'
-import { generateId } from './idGen'
 import { type PhoneTypeDedupBackup } from '../prisma/data-migrations/2026-11-27_phonetype-dedup-complete'
+import { generateId } from './idGen'
 
 const BACKUP_DIR = path.resolve(__dirname, '../crowdin-backups/phonetype-dedup')
 

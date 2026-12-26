@@ -2,9 +2,9 @@ import { prisma } from '@weareinreach/db'
 import { globalSelect, globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
+import { redactReviewFieldVisibility, visibleReviewSelect } from '../review/lib/reviewSelect'
 import { type TByIdSchema } from './query.byId.schema'
 import { select } from './selects'
-import { redactReviewFieldVisibility, visibleReviewSelect } from '../review/lib/reviewSelect'
 
 const byId = async ({ input }: TRPCHandlerParams<TByIdSchema>) => {
 	const result = await prisma.orgService.findUniqueOrThrow({

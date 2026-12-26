@@ -63,7 +63,10 @@
 		"subject": "خپل حساب تایید کړئ"
 	},
 	"confirm-modal": {
-		"delete-list": "Do you want to delete this list?"
+		"delete-list": "Do you want to delete this list?",
+		"delete-organization": "Do you want to delete this organization? Its locations and services will also be hidden.",
+		"delete-location": "Do you want to delete this location?",
+		"delete-service": "Do you want to delete this service?"
 	},
 	"connect": "نښلول",
 	"contact": "اړیکه",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "بریښنالیک پته دننه کړئ...",
 	"enter-password-placeholder": "پټنوم دننه کړئ...",
 	"enter-review": "خپله بیاکتنه دننه کړئ...",
+	"error-generic": "Something went wrong, please try again.",
 	"errors": {
 		"401-title": "تاسو باید د دې کولو لپاره لاګ ان شئ.",
 		"403-body": "تاسو دې پاڼې ته د لاسرسي اجازه نلرئ. که تاسو احساس کوئ چې تاسو په غلطۍ سره دې پاڼې ته رسیدلی یاست، مهرباني وکړئ خپل څارونکي سره اړیکه ونیسئ.",
@@ -509,6 +513,7 @@
 		"email": "برېښنالیک",
 		"home": "کور",
 		"hours": "ساعتونه",
+		"language": "Language",
 		"location": "ځای",
 		"more": "نور",
 		"more-info": "نور مالومات",

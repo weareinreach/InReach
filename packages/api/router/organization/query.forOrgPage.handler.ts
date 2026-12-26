@@ -3,9 +3,9 @@ import { handleError } from '~api/lib/errorHandler'
 import { attributes, freeText, isPublic } from '~api/schemas/selects/common'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
+import { formatAddressVisiblity } from '../location/lib.formatAddressVisibility'
 import { DATA_PORTAL_PERMISSIONS } from './lib/createOrgSuggestion'
 import { type TForOrgPageSchema } from './query.forOrgPage.schema'
-import { formatAddressVisiblity } from '../location/lib.formatAddressVisibility'
 
 const forOrgPage = async ({ input, ctx }: TRPCHandlerParams<TForOrgPageSchema>) => {
 	try {

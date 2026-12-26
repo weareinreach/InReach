@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Transports en commun / Itinéraire précis",
 		"has-confidentiality-policy": "Dispose d'une politique de confidentialité",
 		"offers-remote-services": "À distance",
+		"private-practice": "Cabinet privé",
+		"religiously-affiliated": "Est affilié à une religion",
 		"time-walk-in": "A des heures d'ouverture sans rendez-vous",
 		"wheelchair-accessible_true": "Accessible",
 		"wheelchair-accessible_false": "Non Accessible",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Coûts",
+		"cost-accepts-insurance": "Ce service accepte les assurances",
+		"cost-accepts-insurance_default": "Ce service accepte les assurances. Contactez directement l'organisation pour plus d'informations sur les coûts, les options d'assistance financière et les détails de la couverture d'assurance.",
+		"cost-accepts-insurance_withUrl": "Ce service accepte les assurances. <Link href=\"{{url}}\">Cliquez ici pour visiter la page</Link> de l'organisation pour plus d'informations sur les coûts, les options d'assistance financière et les détails de la couverture d'assurance.",
 		"cost-fees": "Entraîne des frais",
 		"cost-financial-assistance-available": "Assistance financière disponible",
-		"cost-free": "Gratuit"
+		"cost-free": "Gratuit",
+		"cost-from": "De {{prix}}",
+		"cost-range": "{{prix}}",
+		"cost-sliding-scale": "Coûts soumis à des tarifs dégressifs",
+		"cost-sliding-scale_default": "Ce service est soumis à des tarifs dégressifs. Le montant que vous payez pour les services est ajusté en fonction de votre revenu. Contactez directement l'organisation pour en savoir plus.",
+		"cost-sliding-scale_withUrl": "Ce service est soumis à des tarifs dégressifs. Le montant que vous payez pour les services est ajusté en fonction de votre revenu. <Link ici >=\"{{url}}\">Cliquez ici pour visiter la page de l'organisation pour plus d'informations.</Link>",
+		"cost-upTo": "Jusqu'à {{prix}}"
 	},
 	"crisis-support-community": {
 		"elders": "Personnes âgées",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} et plus",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Éligibilité à l'âge",
+		"elig-age_error": "Veuillez spécifier min, max, ou une tranche d'âge",
 		"other-describe": "Autre (description du texte libre)",
 		"req-medical-insurance": "Exige une assurance maladie",
 		"req-photo-id": "Exige une pièce d'identité avec photo",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Direction de l'organisation",
 		"immigrant-led": "Dirigé par des immigrés",
 		"lgbtq-led": "Dirigé par des personnes LGBTQ+",
-		"trans-led": "Dirigé par des trans"
+		"trans-led": "Dirigé par des trans",
+		"women-led": "Femmes dirigées"
 	},
 	"serviceaccess": {
 		"accessemail": "Instructions d'accès - Email",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Demandeurs d’asile",
 		"bipoc-comm": "Communauté PANDC",
+		"caregivers": "Communauté de soignants",
 		"CATEGORYNAME": "L'objectif du service",
+		"disabled": "Communauté de personnes handicapées",
+		"elder": "Axé sur les personnes âgées",
 		"gender-nc": "Gender Non-Conforming",
 		"hiv-comm": "Communauté des personnes vivant avec le VIH",
 		"immigrant-comm": "Communauté des immigrants",
+		"incarcerated": "Communauté de personnes incarcérées",
 		"lgbtq-youth-focus": "La jeunesse LGBTQ+",
 		"resettled-refugees": "Réfugiés réétabli.e.s",
 		"spanish-speakers": "Hispanophones",
 		"trans-comm": "Communauté Trans",
 		"trans-fem": "Femme trans / Femme trans",
 		"trans-masc": "Masculine trans-homme/trans",
-		"trans-youth-focus": "La Jeunesse Trans"
+		"trans-youth-focus": "La Jeunesse Trans",
+		"women": "Axé sur les femmes"
 	},
 	"sys": {
-		"CATEGORYNAME": "Système"
+		"CATEGORYNAME": "Système",
+		"incompatible-info": "Informations incompatibles"
 	},
 	"tpop": {
 		"other": "Population cible - Autres"
@@ -147,6 +166,9 @@
 		"case-mananger": "Gestionnaire de cas",
 		"CATEGORYNAME": "Options de fournisseurs de services",
 		"community-org": "Bénévole/personnel d'un organisme communautaire",
+		"friend-family": "N/A (Recherche au nom des amis/de la famille)",
+		"govt-agency": "Organisme gouvernemental",
+		"grassroots-direct": "Organisation communautaire de services directs",
 		"healthcare": "Prestataire de santé",
 		"lawyer": "Avocat.e",
 		"other": "Autre (veuillez préciser)",

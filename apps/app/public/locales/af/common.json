@@ -63,7 +63,10 @@
 		"subject": "Bevestig u rekening"
 	},
 	"confirm-modal": {
-		"delete-list": "Do you want to delete this list?"
+		"delete-list": "Do you want to delete this list?",
+		"delete-organization": "Do you want to delete this organization? Its locations and services will also be hidden.",
+		"delete-location": "Do you want to delete this location?",
+		"delete-service": "Do you want to delete this service?"
 	},
 	"connect": "Verbind",
 	"contact": "Kontak",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "Voer e-posadres in...",
 	"enter-password-placeholder": "Voer wagwoord in...",
 	"enter-review": "Voer jou resensie in...",
+	"error-generic": "Something went wrong, please try again.",
 	"errors": {
 		"401-title": "Jy moet aangemeld wees om dit te doen.",
 		"403-body": "Jy het nie toestemming om toegang tot hierdie bladsy te kry nie. As jy voel dat jy hierdie bladsy per abuis bereik het, kontak asseblief jou toesighouer.",
@@ -509,6 +513,7 @@
 		"email": "E-pos",
 		"home": "Huis",
 		"hours": "Ure",
+		"language": "Language",
 		"location": "Ligging",
 		"more": "baie",
 		"more-info": "Meer inligting",

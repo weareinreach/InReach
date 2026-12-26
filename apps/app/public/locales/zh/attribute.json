@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "公共交通/特定路线",
 		"has-confidentiality-policy": "有保密政策",
 		"offers-remote-services": "远程",
+		"private-practice": "私人执业",
+		"religiously-affiliated": "是有宗教附属的",
 		"time-walk-in": "有无需预约的时间",
 		"wheelchair-accessible_true": "可访问",
 		"wheelchair-accessible_false": "无法访问",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "费用",
+		"cost-accepts-insurance": "此服务接受保险",
+		"cost-accepts-insurance_default": "此服务接受保险。直接联系组织获取更多有关费用、财政援助选项和保险覆盖面的详细信息。",
+		"cost-accepts-insurance_withUrl": "此服务接受保险。 <Link href=\"{{url}}\">点击此处访问该组织的页面</Link> 以获取有关费用、经济援助选项和保险范围详细信息的更多信息。",
 		"cost-fees": "产生成本",
 		"cost-financial-assistance-available": "有经济援助",
-		"cost-free": "免费的"
+		"cost-free": "免费的",
+		"cost-from": "从\n",
+		"cost-range": "价格，价格范围",
+		"cost-sliding-scale": "在滑动规模上确定的成本",
+		"cost-sliding-scale_default": "此服务有滑动比额表费用。您支付的服务金额将根据您的收入水平进行调整。 直接联系组织获取更多信息。",
+		"cost-sliding-scale_withUrl": "这项服务的费用是浮动的。您支付的服务费用将根据您的收入水平进行调整。 <Link href=\"{{url}}\">单击此处访问该组织的页面以获取更多信息。</Link>",
+		"cost-upTo": "到"
 	},
 	"crisis-support-community": {
 		"elders": "年长者",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} 岁及以上",
 		"elig-age_range": "{{min}} 至{{max}} 之间",
 		"elig-age": "年龄资格",
+		"elig-age_error": "请指定最小、最大或年龄范围",
 		"other-describe": "其他（自由文字描述）",
 		"req-medical-insurance": "需要医疗保险",
 		"req-photo-id": "需要带照片的身份证件",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "组织领导",
 		"immigrant-led": "移民者领导的",
 		"lgbtq-led": "LGBTQ+Led",
-		"trans-led": "跨性别者领导的"
+		"trans-led": "跨性别者领导的",
+		"women-led": "女性领导的"
 	},
 	"serviceaccess": {
 		"accessemail": "访问说明-电子邮件",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "寻求庇护者",
 		"bipoc-comm": "黑人，原住民和有色人种群体",
+		"caregivers": "护工群体",
 		"CATEGORYNAME": "服务重点",
+		"disabled": "残疾人群体",
+		"elder": "专注于老人",
 		"gender-nc": "性别表现不一致",
 		"hiv-comm": "艾滋患者群体",
 		"immigrant-comm": "移民群体",
+		"incarcerated": "被监禁的群体",
 		"lgbtq-youth-focus": "LGBTQ+ 青年",
 		"resettled-refugees": "重新安置的难民",
 		"spanish-speakers": "西班牙语使用者",
 		"trans-comm": "跨性别群体",
 		"trans-fem": "跨性别女性/跨性别女性",
 		"trans-masc": "跨性别男人/跨性别男性",
-		"trans-youth-focus": "跨性别青年"
+		"trans-youth-focus": "跨性别青年",
+		"women": "专注于女性"
 	},
 	"sys": {
-		"CATEGORYNAME": "系统"
+		"CATEGORYNAME": "系统",
+		"incompatible-info": "不兼容的信息"
 	},
 	"tpop": {
 		"other": "目标人群 - 其他"
@@ -147,6 +166,9 @@
 		"case-mananger": "个案负责人",
 		"CATEGORYNAME": "服务提供商选项",
 		"community-org": "社区组织的志愿者/工作人员",
+		"friend-family": "N/A（代表朋友/家人看看）",
+		"govt-agency": "政府机构",
+		"grassroots-direct": "基层直接服务组织",
 		"healthcare": "医疗服务提供方",
 		"lawyer": "律师",
 		"other": "其他（请具体说明）",

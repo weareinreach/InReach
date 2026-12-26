@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Öffentlicher Transit / bestimmte Wegbeschreibungen",
 		"has-confidentiality-policy": "Hat eine Vertraulichkeitspolitik",
 		"offers-remote-services": "Entfernt",
+		"private-practice": "Private Praxis",
+		"religiously-affiliated": "Ist religiös verbunden",
 		"time-walk-in": "Hat eingehende Stunden",
 		"wheelchair-accessible_true": "Barrierefrei",
 		"wheelchair-accessible_false": "Nicht zugänglich",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Kosten",
+		"cost-accepts-insurance": "Dieser Service akzeptiert eine Versicherung",
+		"cost-accepts-insurance_default": "Dieser Service akzeptiert Versicherungen. Kontaktieren Sie die Organisation direkt für weitere Informationen zu Kosten, Finanzhilfeoptionen und Versicherungsschutz.",
+		"cost-accepts-insurance_withUrl": "Dieser Service akzeptiert Versicherungen. <Link href=\"{{url}}\">Klicken Sie hier, um die Seite</Link> der Organisation zu besuchen, um weitere Informationen zu Kosten, Finanzhilfeoptionen und Versicherungsschutz zu erhalten.",
 		"cost-fees": "Incurs einen Preis",
 		"cost-financial-assistance-available": "Finanzhilfe verfügbar",
-		"cost-free": "Kostenlos"
+		"cost-free": "Kostenlos",
+		"cost-from": "Von {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "Kosten auf Schiebemaßstab ermittelt",
+		"cost-sliding-scale_default": "Dieser Service hat gleitende Skalengebühren. Der Betrag, den Sie für Dienstleistungen bezahlen, wird entsprechend Ihrem Einkommensniveau angepasst. Kontaktieren Sie die Organisation direkt für weitere Informationen.",
+		"cost-sliding-scale_withUrl": "Dieser Service hat gleitende Skalengebühren. Der Betrag, den Sie für Dienstleistungen bezahlen, wird entsprechend Ihrem Einkommensniveau angepasst. <Link href=\"{{url}}\">Klicken Sie hier, um die Seite der Organisation für weitere Informationen zu besuchen.</Link>",
+		"cost-upTo": "Bis zu {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "Ältere",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} und älter",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Altersberechtigung",
+		"elig-age_error": "Bitte geben Sie min, max oder einen Altersbereich an",
 		"other-describe": "Andere (kostenlose Textbeschreibung)",
 		"req-medical-insurance": "ANFRAGEN Krankenversicherung",
 		"req-photo-id": "Foto-ID ANFRAGEN",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Organisationsführung",
 		"immigrant-led": "Migrantengeführt",
 		"lgbtq-led": "LGBTQ+ Led",
-		"trans-led": "Transgender-geführt"
+		"trans-led": "Transgender-geführt",
+		"women-led": "Frauen geführt"
 	},
 	"serviceaccess": {
 		"accessemail": "Anleitungen für den Zugriff - E-Mail",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Asylsuchende",
 		"bipoc-comm": "BIPOC Community",
+		"caregivers": "Pflegedienst-Community",
 		"CATEGORYNAME": "Service Fokus",
+		"disabled": "Deaktivierte Community",
+		"elder": "Fokussiert auf Ältere",
 		"gender-nc": "Geschlecht nicht konform",
 		"hiv-comm": "HIV Community",
 		"immigrant-comm": "Migrantengemeinschaft",
+		"incarcerated": "Inhaftierte Community",
 		"lgbtq-youth-focus": "LGBTQ+ Jugend",
 		"resettled-refugees": "Neuangelegte Flüchtlinge",
 		"spanish-speakers": "Spanische Sprecher",
 		"trans-comm": "Trans Community",
 		"trans-fem": "Trans Women/Trans Feminin",
 		"trans-masc": "Trans Männer/Trans Maskulin",
-		"trans-youth-focus": "Trans Jugend"
+		"trans-youth-focus": "Trans Jugend",
+		"women": "Fokussiert auf Frauen"
 	},
 	"sys": {
-		"CATEGORYNAME": "System"
+		"CATEGORYNAME": "System",
+		"incompatible-info": "Inkompatible Informationen"
 	},
 	"tpop": {
 		"other": "Zielbevölkerung - Andere"
@@ -147,6 +166,9 @@
 		"case-mananger": "Fall Manager",
 		"CATEGORYNAME": "Diensteanbieter-Optionen",
 		"community-org": "Freiwillige/Mitarbeiter einer Gemeinschaftsorganisation",
+		"friend-family": "N/A (Buchung im Namen von Freunden/Familie)",
+		"govt-agency": "Regierungsagentur",
+		"grassroots-direct": "Basiswurzel-Direkt-Service-Organisation",
 		"healthcare": "Gesundheitsdienstleister",
 		"lawyer": "Rechtsanwalt",
 		"other": "Andere (bitte angeben)",

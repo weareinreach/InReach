@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "عامه ترانزیت/ځانګړي لارښوونې",
 		"has-confidentiality-policy": "د محرمیت تګلاره لري",
 		"offers-remote-services": "لرې",
+		"private-practice": "شخصي تمرین",
+		"religiously-affiliated": "په مذهبي ډول تړاو لري",
 		"time-walk-in": "په ساعتونو کې واک لري",
 		"wheelchair-accessible_true": "د لاسرسي وړ",
 		"wheelchair-accessible_false": "د لاسرسي وړ ندی",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "لګښت",
+		"cost-accepts-insurance": "دا خدمت بیمه مني",
+		"cost-accepts-insurance_default": "دا خدمت بیمه مني. د لګښت، مالي مرستې اختیارونو او د بیمې پوښښ توضیحاتو په اړه د نورو معلوماتو لپاره مستقیم سازمان سره اړیکه ونیسئ.",
+		"cost-accepts-insurance_withUrl": "دا خدمت بیمه مني. <Link href=\"{{url}}\">د لګښت، مالي مرستې انتخابونو او د بیمې پوښښ د جزیاتو په اړه د نورو معلوماتو لپاره د سازمان پاڼې ته د لیدو لپاره دلته کلیک وکړئ</Link> .",
 		"cost-fees": "یو لګښت لري",
 		"cost-financial-assistance-available": "Financial assistance available",
-		"cost-free": "د وړیا لګښت"
+		"cost-free": "د وړیا لګښت",
+		"cost-from": "From {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "لګښتونه په سلیډینګ پیمانه ټاکل کیږي",
+		"cost-sliding-scale_default": "دا خدمت د سلیډینګ پیمانه فیس لري. هغه مقدار چې تاسو د خدماتو لپاره تادیه کوئ ستاسو د عاید کچې سره سم تنظیم کیږي. د نورو معلوماتو لپاره مستقیم سازمان سره اړیکه ونیسئ.",
+		"cost-sliding-scale_withUrl": "دا خدمت د سلیډینګ پیمانه فیس لري. هغه مقدار چې تاسو د خدماتو لپاره تادیه کوئ ستاسو د عاید کچې سره سم تنظیم کیږي. د ‏‎ <Link href=\"{{url}}\">‎‏ پاڼې اړوند نور معلومات په فسبوک کې اوګورئ</Link>",
+		"cost-upTo": "Up to {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "مشرانو",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} او زاړه",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "د عمر وړتیا",
+		"elig-age_error": "Please specify min, max, or an age range",
 		"other-describe": "نور (د وړیا متن توضیحات)",
 		"req-medical-insurance": "طبي بیمې ته اړتیا لري",
 		"req-photo-id": "د عکس ID ته اړتیا لري",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "د سازمان رهبري",
 		"immigrant-led": "د کډوالۍ په مشرۍ",
 		"lgbtq-led": "LGBTQ+ Led",
-		"trans-led": "د ټرانسجنډر په مشرۍ"
+		"trans-led": "د ټرانسجنډر په مشرۍ",
+		"women-led": "د ښځو په مشرۍ"
 	},
 	"serviceaccess": {
 		"accessemail": "د لاسرسي لارښوونې - بریښنالیک",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "پناه غوښتونکي",
 		"bipoc-comm": "د BIPOC ټولنه",
+		"caregivers": "د ټولنې پاملرنې کونکي",
 		"CATEGORYNAME": "د خدمت تمرکز",
+		"disabled": "معیوبین ټولنه",
+		"elder": "په مشرانو تمرکز",
 		"gender-nc": "د جندر غیر مطابقت",
 		"hiv-comm": "د اچ آی وي ټولنه",
 		"immigrant-comm": "د مهاجرینو ټولنه",
+		"incarcerated": "بندیان ټولنه",
 		"lgbtq-youth-focus": "LGBTQ+ځوانان",
 		"resettled-refugees": "بې ځایه شوي کډوال",
 		"spanish-speakers": "هسپانوي ویناوالو",
 		"trans-comm": "ټرانس ټولنه",
 		"trans-fem": "ټرانس ښځې/ټرانس ښځینه",
 		"trans-masc": "ترانس نارینه/ټرانس مذکر",
-		"trans-youth-focus": "ټرانس ځوانان"
+		"trans-youth-focus": "ټرانس ځوانان",
+		"women": "په ښځو تمرکز"
 	},
 	"sys": {
-		"CATEGORYNAME": "سیستم"
+		"CATEGORYNAME": "سیستم",
+		"incompatible-info": "نامناسبه معلومات"
 	},
 	"tpop": {
 		"other": "د هدف نفوس - نور"
@@ -147,6 +166,9 @@
 		"case-mananger": "د قضیې مدیر",
 		"CATEGORYNAME": "د خدمت چمتو کونکي اختیارونه",
 		"community-org": "د ټولنې په سازمان کې رضاکاران/کارمندان",
+		"friend-family": "N/A (د ملګرو/کورنۍ په استازیتوب په لټه کې)",
+		"govt-agency": "دولتي اداره",
+		"grassroots-direct": "د ګراس روټس مستقیم خدمت سازمان",
 		"healthcare": "د روغتیا پاملرنې چمتو کونکی",
 		"lawyer": "وکیل",
 		"other": "نور (مهرباني وکړئ مشخص کړئ)",

@@ -63,7 +63,10 @@
 		"subject": "确认您的帐户"
 	},
 	"confirm-modal": {
-		"delete-list": "您想要删除此列表吗？"
+		"delete-list": "您想要删除此列表吗？",
+		"delete-organization": "你想要删除这个组织吗？它的位置和服务也将被隐藏。",
+		"delete-location": "您想要删除此位置吗？",
+		"delete-service": "您想要删除此服务吗？"
 	},
 	"connect": "连接",
 	"contact": "联系我们",
@@ -116,6 +119,7 @@
 	"enter-email-placeholder": "输入电子邮件地址...",
 	"enter-password-placeholder": "输入密码...",
 	"enter-review": "输入您的评论...",
+	"error-generic": "出了点问题，请再试一次。",
 	"errors": {
 		"401-title": "您必须登录才能做到这一点。",
 		"403-body": "您没有权限访问此页面。如果您觉得您到达此页面有误，请联系您的主管。",
@@ -508,6 +512,7 @@
 		"email": "电子邮件",
 		"home": "主页",
 		"hours": "小时",
+		"language": "语言",
 		"location": "地点",
 		"more": "更多",
 		"more-info": "更多信息",
