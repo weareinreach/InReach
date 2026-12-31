@@ -117,7 +117,7 @@
 			"engine.io": "6.6.13",
 			"fast-uri": "3.1.9",
 			"follow-redirects": "1.16.3",
-			"glob": "14.0.9",
+			"glob": "15.0.14",
 			"http-cache-semantics": "4.3.0",
 			"i18next-fs-backend": "2.7.4",
 			"image-size": "2.4.0",
