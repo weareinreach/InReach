@@ -63,7 +63,10 @@
 		"subject": "Thibitisha akaunti yako"
 	},
 	"confirm-modal": {
-		"delete-list": "Do you want to delete this list?"
+		"delete-list": "Do you want to delete this list?",
+		"delete-organization": "Do you want to delete this organization? Its locations and services will also be hidden.",
+		"delete-location": "Do you want to delete this location?",
+		"delete-service": "Do you want to delete this service?"
 	},
 	"connect": "Unganisha",
 	"contact": "Kuwasiliana",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "Ingiza anwani ya barua pepe...",
 	"enter-password-placeholder": "Ingiza nenosiri...",
 	"enter-review": "Ingiza hakiki yako...",
+	"error-generic": "Something went wrong, please try again.",
 	"errors": {
 		"401-title": "Lazima uwe umeingia ili kufanya hivyo.",
 		"403-body": "Huna ruhusa ya kufikia ukurasa huu. Iwapo unaona kuwa umefika kwenye ukurasa huu kimakosa, tafadhali wasiliana na msimamizi wako.",
@@ -509,6 +513,7 @@
 		"email": "Barua pepe",
 		"home": "Nyumbani",
 		"hours": "Masaa",
+		"language": "Language",
 		"location": "Mahali",
 		"more": "zaidi",
 		"more-info": "Taarifa zaidi",

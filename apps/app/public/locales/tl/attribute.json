@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Pampublikong pagbibiyahe /tiyak na direksyon",
 		"has-confidentiality-policy": "May Patakaran sa Kumpidensyal",
 		"offers-remote-services": "Remote",
+		"private-practice": "Pribadong Pagsasanay",
+		"religiously-affiliated": "Ay relihiyosong kaakibat",
 		"time-walk-in": "May Walk-In Oras",
 		"wheelchair-accessible_true": "Naa-access",
 		"wheelchair-accessible_false": "Hindi maa-access",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Gastos",
+		"cost-accepts-insurance": "Tumatanggap ang serbisyong ito ng insurance",
+		"cost-accepts-insurance_default": "Tumatanggap ang serbisyong ito ng insurance. Direktang makipag-ugnayan sa organisasyon para sa higit pang impormasyon sa gastos, mga opsyon sa tulong pinansyal at mga detalye ng saklaw ng insurance.",
+		"cost-accepts-insurance_withUrl": "Tumatanggap ang serbisyong ito ng insurance. <Link href=\"{{url}}\">Mag-click dito upang bisitahin ang pahina ng organisasyon</Link> para sa higit pang impormasyon sa gastos, mga opsyon sa tulong pinansyal at mga detalye ng saklaw ng insurance.",
 		"cost-fees": "Nagkakasakit ng gastos",
 		"cost-financial-assistance-available": "Financial assistance available",
-		"cost-free": "Walang gastos"
+		"cost-free": "Walang gastos",
+		"cost-from": "From {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "Natukoy ang mga gastos sa isang sliding scale",
+		"cost-sliding-scale_default": "Ang serbisyong ito ay may mga bayarin sa sliding scale. Ang halagang binabayaran mo para sa mga serbisyo ay naaayon sa antas ng iyong kita. Direktang makipag-ugnayan sa organisasyon para sa higit pang impormasyon.",
+		"cost-sliding-scale_withUrl": "Ang serbisyong ito ay may mga bayarin sa sliding scale. Ang halagang binabayaran mo para sa mga serbisyo ay naaayon sa antas ng iyong kita. <Link href=\"{{url}}\">Mag-click dito upang bisitahin ang pahina ng organisasyon para sa karagdagang impormasyon.</Link>",
+		"cost-upTo": "Up to {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "Mga matatanda",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} at mas matanda",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Pagiging karapat-dapat sa edad",
+		"elig-age_error": "Please specify min, max, or an age range",
 		"other-describe": "Iba pa (libreng paglalarawan ng teksto)",
 		"req-medical-insurance": "NANGANGAILANGAN ng medikal na seguro",
 		"req-photo-id": "NANGANGAILANGAN ng ID ng larawan",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Pamumuno ng Organisasyon",
 		"immigrant-led": "Pinangunahan ng imigrante",
 		"lgbtq-led": "Pinamunuan ng LGBTQ+",
-		"trans-led": "Pinangunahan ng Transgender"
+		"trans-led": "Pinangunahan ng Transgender",
+		"women-led": "Pinangunahan ng kababaihan"
 	},
 	"serviceaccess": {
 		"accessemail": "Mga Tagubilin sa Pag-access - Email",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Mga Naghahanap ng Asylum",
 		"bipoc-comm": "Komunidad ng BIPOC",
+		"caregivers": "Komunidad ng Mga Tagapag-alaga",
 		"CATEGORYNAME": "Pokus sa Serbisyo",
+		"disabled": "Komunidad na may kapansanan",
+		"elder": "Nakatuon sa Mga Matatanda",
 		"gender-nc": "Hindi Sumasunod ang Kasarian",
 		"hiv-comm": "Komunidad ng HIV",
 		"immigrant-comm": "Komunidad ng Immigrant",
+		"incarcerated": "Nakulong na Komunidad",
 		"lgbtq-youth-focus": "LGBTQ+Kabataan",
 		"resettled-refugees": "Resettled Refugee",
 		"spanish-speakers": "Espanyol Speaker",
 		"trans-comm": "Komunidad ng Trans",
 		"trans-fem": "Trans Kababaihan/Trans Pambabae",
 		"trans-masc": "Trans Lalaki/Trans Panlalaki",
-		"trans-youth-focus": "Kabataan Ng Trans"
+		"trans-youth-focus": "Kabataan Ng Trans",
+		"women": "Nakatuon sa Kababaihan"
 	},
 	"sys": {
-		"CATEGORYNAME": "Sistema"
+		"CATEGORYNAME": "Sistema",
+		"incompatible-info": "Hindi katugmang Impormasyon"
 	},
 	"tpop": {
 		"other": "Target na Populasyon - Iba pa"
@@ -147,6 +166,9 @@
 		"case-mananger": "Tagapamahala ng kaso",
 		"CATEGORYNAME": "Mga Pagpipilian sa Service Provider",
 		"community-org": "Magboluntaryo/kawani sa isang samahan ng komunidad",
+		"friend-family": "N/A (Naghahanap sa ngalan ng mga kaibigan/pamilya)",
+		"govt-agency": "Ahensya ng pamahalaan",
+		"grassroots-direct": "Grassroots Direktang Organisasyon ng Serbisyo",
 		"healthcare": "Tagabigay ng pangangalaga sa kalusugan",
 		"lawyer": "abogado",
 		"other": "Iba pa (mangyaring tukuyin)",

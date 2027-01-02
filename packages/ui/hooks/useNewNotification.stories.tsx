@@ -2,6 +2,8 @@ import { Notification } from '@mantine/core'
 import { type Meta, type StoryObj } from '@storybook/nextjs'
 import React from 'react'
 
+import { Button } from '../components/core'
+import { Icon } from '../icon'
 import {
 	iconList,
 	InstantFeedback,
@@ -9,8 +11,6 @@ import {
 	type UseNotificationProps,
 } from './useNewNotification'
 import classes from './useNewNotification.module.css'
-import { Button } from '../components/core'
-import { Icon } from '../icon'
 
 /** It takes in a props object, and returns a function that shows a notification with the props */
 const StoryDemo = ({ icon = 'heartFilled', displayText, link }: UseNotificationProps) => {

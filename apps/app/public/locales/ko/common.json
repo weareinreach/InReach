@@ -63,7 +63,10 @@
 		"subject": "계정 확인하기"
 	},
 	"confirm-modal": {
-		"delete-list": "목록을 삭제하시겠습니까?"
+		"delete-list": "목록을 삭제하시겠습니까?",
+		"delete-organization": "이 조직을 삭제하시겠습니까?위치 및 서비스도 숨겨집니다.",
+		"delete-location": "이 위치를 삭제하시겠습니까?",
+		"delete-service": "이 서비스를 삭제하시겠습니까?"
 	},
 	"connect": "연결하기",
 	"contact": "연락처",
@@ -116,6 +119,7 @@
 	"enter-email-placeholder": "이메일 주소 입력하세요...",
 	"enter-password-placeholder": "비밀번호 입력하세요...",
 	"enter-review": "후기를 입력하세요...",
+	"error-generic": "오류가 발생됐습니다. 다시 시도해 주세요.",
 	"errors": {
 		"401-title": "작업을 접속하되 로그인 해야 합니다.",
 		"403-body": "이 페이지를 접근할 승인 없습니다. 실수로 접속한 경우 관리자에게 직접 문의하세요.",
@@ -508,6 +512,7 @@
 		"email": "이메일",
 		"home": "홈페이지",
 		"hours": "영업시간",
+		"language": "언어",
 		"location": "위치",
 		"more": "더 보기",
 		"more-info": "자세한 정보",

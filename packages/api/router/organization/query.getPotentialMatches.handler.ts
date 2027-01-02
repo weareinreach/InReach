@@ -4,9 +4,9 @@ import { Prisma, prisma } from '@weareinreach/db'
 import { normalizeFullUrl, normalizeToDomain } from '@weareinreach/util/url'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
+import { findMatchingException } from '../orgUrlDuplicateException/lib/findMatchingException'
 import { DATA_PORTAL_PERMISSIONS } from './lib/createOrgSuggestion'
 import { type TGetPotentialMatchesSchema } from './query.getPotentialMatches.schema'
-import { findMatchingException } from '../orgUrlDuplicateException/lib/findMatchingException'
 
 const levenshteinDistance = (a: string, b: string) => {
 	const rows = Array.from({ length: a.length + 1 }, (_, i) =>

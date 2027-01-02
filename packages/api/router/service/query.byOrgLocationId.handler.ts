@@ -2,9 +2,9 @@ import { prisma } from '@weareinreach/db'
 import { globalSelect, globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
+import { redactReviewFieldVisibility, visibleReviewSelect } from '../review/lib/reviewSelect'
 import { type TByOrgLocationIdSchema } from './query.byOrgLocationId.schema'
 import { select } from './selects'
-import { redactReviewFieldVisibility, visibleReviewSelect } from '../review/lib/reviewSelect'
 
 const byOrgLocationId = async ({ input }: TRPCHandlerParams<TByOrgLocationIdSchema>) => {
 	const results = await prisma.orgService.findMany({

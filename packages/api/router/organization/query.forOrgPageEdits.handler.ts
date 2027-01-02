@@ -3,9 +3,9 @@ import { freeText, isPublic } from '~api/schemas/selects/common'
 import { attributesForOrgEdit } from '~api/schemas/selects/org'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
+import { formatAddressVisiblity } from '../location/lib.formatAddressVisibility'
 import { DATA_PORTAL_PERMISSIONS } from './lib/createOrgSuggestion'
 import { type TForOrgPageEditsSchema } from './query.forOrgPageEdits.schema'
-import { formatAddressVisiblity } from '../location/lib.formatAddressVisibility'
 
 const forOrgPageEdits = async ({ input, ctx }: TRPCHandlerParams<TForOrgPageEditsSchema>) => {
 	const { slug } = input
