@@ -20,7 +20,7 @@
 		"luxon": "3.7.2",
 		"social-links": "1.16.0",
 		"superjson": "2.2.7",
-		"tslog": "4.11.0"
+		"tslog": "4.11.1"
 	},
 	"devDependencies": {
 		"@types/eslint": "9.6.1",

@@ -23,8 +23,8 @@
 		"@googlemaps/google-maps-services-js": "3.4.2",
 		"@opentelemetry/api": "1.10.0",
 		"@prisma/client": "7.10.1",
-		"@sentry/nextjs": "10.78.2",
-		"@tanstack/react-query": "5.108.9",
+		"@sentry/nextjs": "10.78.3",
+		"@tanstack/react-query": "5.109.0",
 		"@terraformer/wkt": "2.2.2",
 		"@trpc/client": "11.37.2",
 		"@trpc/next": "11.37.2",
@@ -37,7 +37,7 @@
 		"@weareinreach/db": "workspace:*",
 		"@weareinreach/env": "workspace:*",
 		"@weareinreach/util": "workspace:*",
-		"ajv": "8.20.0",
+		"ajv": "8.21.0",
 		"alex": "11.0.1",
 		"crud-object-diff": "2.3.6",
 		"geo-tz": "8.1.11",
@@ -59,7 +59,7 @@
 		"zod": "4.6.7"
 	},
 	"devDependencies": {
-		"@turbo/gen": "2.11.17",
+		"@turbo/gen": "2.11.19",
 		"@types/eslint": "9.6.1",
 		"@types/google.maps": "3.67.1",
 		"@types/luxon": "3.7.6",
