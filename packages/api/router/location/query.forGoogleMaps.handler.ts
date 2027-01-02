@@ -6,8 +6,8 @@ import { handleError } from '~api/lib'
 import { globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
-import { type TForGoogleMapsSchema } from './query.forGoogleMaps.schema'
 import { DATA_PORTAL_PERMISSIONS } from '../organization/lib/createOrgSuggestion'
+import { type TForGoogleMapsSchema } from './query.forGoogleMaps.schema'
 
 const getBoundary = (coords: { latitude: number; longitude: number }[]): google.maps.LatLngBoundsLiteral => {
 	const bounds = getBounds(coords)

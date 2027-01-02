@@ -3,9 +3,9 @@ import { handleError } from '~api/lib/errorHandler'
 import { globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
+import { DATA_PORTAL_PERMISSIONS } from '../organization/lib/createOrgSuggestion'
 import { formatAddressVisiblity } from './lib.formatAddressVisibility'
 import { type TForLocationCardSchema } from './query.forLocationCard.schema'
-import { DATA_PORTAL_PERMISSIONS } from '../organization/lib/createOrgSuggestion'
 
 const forLocationCard = async ({ input, ctx }: TRPCHandlerParams<TForLocationCardSchema>) => {
 	try {

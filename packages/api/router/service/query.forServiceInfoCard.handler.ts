@@ -2,8 +2,8 @@ import { isIdFor, prisma } from '@weareinreach/db'
 import { globalWhere } from '~api/selects/global'
 import { type TRPCHandlerParams } from '~api/types/handler'
 
-import { type TForServiceInfoCardSchema } from './query.forServiceInfoCard.schema'
 import { DATA_PORTAL_PERMISSIONS } from '../organization/lib/createOrgSuggestion'
+import { type TForServiceInfoCardSchema } from './query.forServiceInfoCard.schema'
 
 const forServiceInfoCard = async ({ input, ctx }: TRPCHandlerParams<TForServiceInfoCardSchema>) => {
 	const { parentId, isEditMode, remoteOnly } = input

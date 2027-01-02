@@ -2,8 +2,8 @@ import { type Meta } from '@storybook/nextjs'
 
 import { Button } from '~ui/components/core/Button'
 
-import { DeleteModal } from './DeleteModal'
 import { getTRPCMock } from '../lib/getTrpcMock'
+import { DeleteModal } from './DeleteModal'
 
 export default {
 	title: 'Modals/Delete Account',

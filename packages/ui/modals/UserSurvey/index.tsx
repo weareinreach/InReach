@@ -20,10 +20,10 @@ import { Button } from '~ui/components/core/Button'
 import { useCustomVariant, useScreenSize, useShake } from '~ui/hooks'
 import { trpc as api } from '~ui/lib/trpcClient'
 
+import { ModalTitle } from '../ModalTitle'
 import { UserSurveyFormProvider, useUserSurveyForm } from './context'
 import { FormBirthyear, FormCountry, FormEthnicity, FormIdentity, FormImmigration } from './fields'
 import classes from './index.module.css'
-import { ModalTitle } from '../ModalTitle'
 
 const SurveyModalBody = forwardRef<HTMLButtonElement, SurveyModalBodyProps>((props, ref) => {
 	const { t } = useTranslation(['common', 'country', 'user'])

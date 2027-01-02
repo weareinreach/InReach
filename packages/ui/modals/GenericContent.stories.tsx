@@ -1,8 +1,8 @@
 import { List, Stack, Title } from '@mantine/core'
 import { type Meta, type StoryObj } from '@storybook/nextjs'
 
-import { GenericContentModal } from './GenericContent'
 import { Button, Link } from '../components/core'
+import { GenericContentModal } from './GenericContent'
 
 export default {
 	title: 'Modals/Generic Content',

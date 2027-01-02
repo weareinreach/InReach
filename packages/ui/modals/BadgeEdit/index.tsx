@@ -14,8 +14,8 @@ import { Button } from '~ui/components/core/Button'
 import { Icon } from '~ui/icon'
 import { trpc as api } from '~ui/lib/trpcClient'
 
-import classes from './styles.module.css'
 import { ModalTitle } from '../ModalTitle'
+import classes from './styles.module.css'
 
 const FormSchema = z.object({
 	id: z.string(),
