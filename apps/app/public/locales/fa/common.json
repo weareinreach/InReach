@@ -63,7 +63,10 @@
 		"subject": "حساب کاربری خود را تأیید کنید"
 	},
 	"confirm-modal": {
-		"delete-list": "Do you want to delete this list?"
+		"delete-list": "Do you want to delete this list?",
+		"delete-organization": "Do you want to delete this organization? Its locations and services will also be hidden.",
+		"delete-location": "Do you want to delete this location?",
+		"delete-service": "Do you want to delete this service?"
 	},
 	"connect": "اتصال",
 	"contact": "تماس",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "آدرس ایمیل را وارد کنید...",
 	"enter-password-placeholder": "رمز عبور را وارد کنید...",
 	"enter-review": "نظر خود را وارد کنید...",
+	"error-generic": "Something went wrong, please try again.",
 	"errors": {
 		"401-title": "برای انجام این کار باید وارد سیستم شوید.",
 		"403-body": "شما اجازه دسترسی به این صفحه را ندارید. اگر فکر می کنید به اشتباه به این صفحه رسیده اید، لطفاً با سرپرست خود تماس بگیرید.",
@@ -509,6 +513,7 @@
 		"email": "پست الکترونیک",
 		"home": "صفحه اصلی",
 		"hours": "ساعت",
+		"language": "Language",
 		"location": "موقعیت مکانی",
 		"more": "بيشتر",
 		"more-info": "اطلاعات بیشتر",

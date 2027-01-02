@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "대중교통/자세한 방향",
 		"has-confidentiality-policy": "보안 정책이 있습니다",
 		"offers-remote-services": "원격의",
+		"private-practice": "사기업 병원",
+		"religiously-affiliated": "종교와 소속되어 있습니다",
 		"time-walk-in": "무예약 영업시간 있습니다",
 		"wheelchair-accessible_true": "장애인 접근성 있습니다",
 		"wheelchair-accessible_false": "장애인 접근성 없습니다",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "비용",
+		"cost-accepts-insurance": "이 서비스는 보험에 가입할 수 있습니다",
+		"cost-accepts-insurance_default": "이 서비스는 보험에 가입할 수 있습니다. 비용, 재정 지원 옵션 및 보험 적용 범위에 대한 자세한 내용은 해당 단체에 직접 문의하십시오.",
+		"cost-accepts-insurance_withUrl": "이 서비스는 보험에 가입할 수 있습니다. <Link href=\"{{url}}\"> 비용, 재정 지원 옵션 및 보험 보장 세부 정보에 대한 자세한 내용은 링크를 선택하여 단체의 </Link> 페이지를 방문하세요.",
 		"cost-fees": "비용이 들어갑니다",
 		"cost-financial-assistance-available": "재정 지원 이용 가능",
-		"cost-free": "무료입니다"
+		"cost-free": "무료입니다",
+		"cost-from": "{{price}}부터",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "차등제로 결정되는 비용",
+		"cost-sliding-scale_default": "이 서비스의 요금은 차등제로 계산됩니다. 서비스에 대한 요금은 소득 수준에 따라 조정됩니다. 자세한 내용은 해당 단체에 직접 문의하십시오.",
+		"cost-sliding-scale_withUrl": "이 서비스의 요금은 차등제로 계산됩니다. 서비스에 대한 요금은 소득 수준에 따라 조정됩니다. <Link href=\"{{url}}\">자세한 내용은 해당 단체의 웹사이트를 직접 방문하세요.</Link>",
+		"cost-upTo": "최대 {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "노인",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}}과 이상",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "연령 자격",
+		"elig-age_error": "최소 연령, 최대 또는 연령 범위를 지정해 주세요",
 		"other-describe": "기타 (글로 설명하기)",
 		"req-medical-insurance": "의료 보험은 필수입니다",
 		"req-photo-id": "신분증은 필수입니다",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "단체 지도자",
 		"immigrant-led": "이민자 주도자",
 		"lgbtq-led": "성소수자의 주도",
-		"trans-led": "트랜스젠더 주도자"
+		"trans-led": "트랜스젠더 주도자",
+		"women-led": "여성 주도자"
 	},
 	"serviceaccess": {
 		"accessemail": "교육접속 - 이메일",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "망명 신청자",
 		"bipoc-comm": "유색인 공동체",
+		"caregivers": "간병인 공동체",
 		"CATEGORYNAME": "서비스 초점",
+		"disabled": "장애인 공동체",
+		"elder": "노인의 초점",
 		"gender-nc": "젠더비관행",
 		"hiv-comm": "HIV 공동체",
 		"immigrant-comm": "이민자 공동체",
+		"incarcerated": "수감인 공동체",
 		"lgbtq-youth-focus": "LGBTQ+ 청소년",
 		"resettled-refugees": "재정착 난민",
 		"spanish-speakers": "스페인어 사용자",
 		"trans-comm": "트랜스 공동체",
 		"trans-fem": "트랜스 여성/트랜스페미닌 사람",
 		"trans-masc": "트랜스 남성/트랜스매스큘린 사람",
-		"trans-youth-focus": "트랜스 청소년"
+		"trans-youth-focus": "트랜스 청소년",
+		"women": "여성의 초점"
 	},
 	"sys": {
-		"CATEGORYNAME": "시스템"
+		"CATEGORYNAME": "시스템",
+		"incompatible-info": "양립할 수 없는 정보"
 	},
 	"tpop": {
 		"other": "대상 인구 - 기타"
@@ -147,6 +166,9 @@
 		"case-mananger": "사례 관리사",
 		"CATEGORYNAME": "서비스 사업자 선택권",
 		"community-org": "공동체 단체의 봉사자/직원",
+		"friend-family": "N/A (친구/가족을 대신에 검색합니다)",
+		"govt-agency": "정부기관",
+		"grassroots-direct": "Grassroots Direct 서비스 단체",
 		"healthcare": "의료 제공자",
 		"lawyer": "변호사",
 		"other": "기타 (명시하세요)",

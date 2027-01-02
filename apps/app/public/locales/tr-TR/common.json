@@ -63,7 +63,10 @@
 		"subject": "Hesabınızı onaylayın"
 	},
 	"confirm-modal": {
-		"delete-list": "Bu listeyi silmek ister misiniz?"
+		"delete-list": "Bu listeyi silmek ister misiniz?",
+		"delete-organization": "Bu organizasyonu silmek ister misiniz? Konumları ve hizmetleri de gizlenecek.",
+		"delete-location": "Bu konumu silmek ister misiniz?",
+		"delete-service": "Bu hizmeti silmek ister misiniz?"
 	},
 	"connect": "Bağlan",
 	"contact": "İletişim",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "E-posta adresini girin...",
 	"enter-password-placeholder": "Şifreyi girin...",
 	"enter-review": "Yorumunuzu girin...",
+	"error-generic": "Bir şeyler ters gitti, lütfen tekrar deneyin.",
 	"errors": {
 		"401-title": "Bunu yapmak için giriş yapmalısınız.",
 		"403-body": "Bu sayfaya erişim izniniz yok. Bu sayfaya yanlışlıkla ulaştığınızı düşünüyorsanız, lütfen amirinizle iletişime geçin.",
@@ -509,6 +513,7 @@
 		"email": "E-posta",
 		"home": "Ana Sayfa",
 		"hours": "Saatler",
+		"language": "Dil",
 		"location": "Yer",
 		"more": "daha",
 		"more-info": "Daha fazla bilgi",

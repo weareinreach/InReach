@@ -63,7 +63,10 @@
 		"subject": "Conferma il tuo account"
 	},
 	"confirm-modal": {
-		"delete-list": "Vuoi eliminare questo elenco?"
+		"delete-list": "Vuoi eliminare questo elenco?",
+		"delete-organization": "Do you want to delete this organization? Its locations and services will also be hidden.",
+		"delete-location": "Do you want to delete this location?",
+		"delete-service": "Do you want to delete this service?"
 	},
 	"connect": "Collegare",
 	"contact": "Contatto",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "Inserisci l'indirizzo email...",
 	"enter-password-placeholder": "Inserisci la password...",
 	"enter-review": "Inserisci la tua recensione...",
+	"error-generic": "Qualcosa è andato storto, riprova.",
 	"errors": {
 		"401-title": "Per farlo devi aver effettuato l'accesso.",
 		"403-body": "Non hai l'autorizzazione per accedere a questa pagina. Se ritieni di aver raggiunto questa pagina per errore, contatta il tuo supervisore.",
@@ -509,6 +513,7 @@
 		"email": "E-mail",
 		"home": "Casa",
 		"hours": "Ore",
+		"language": "Lingua",
 		"location": "Ubicazione",
 		"more": "di più",
 		"more-info": "Ulteriori informazioni",

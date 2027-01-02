@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Trasporto pubblico / indicazioni specifiche",
 		"has-confidentiality-policy": "Ha una politica di riservatezza",
 		"offers-remote-services": "Remoto",
+		"private-practice": "Studio privato",
+		"religiously-affiliated": "È affiliato religiosamente",
 		"time-walk-in": "Ha orari d'ingresso",
 		"wheelchair-accessible_true": "Accessibile",
 		"wheelchair-accessible_false": "Non accessibile",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Costo",
+		"cost-accepts-insurance": "Questo servizio accetta l'assicurazione",
+		"cost-accepts-insurance_default": "Questo servizio accetta l'assicurazione. Contatta direttamente l'organizzazione per ulteriori informazioni sui costi, sulle opzioni di assistenza finanziaria e sui dettagli della copertura assicurativa.",
+		"cost-accepts-insurance_withUrl": "Questo servizio accetta l'assicurazione. <Link href=\"{{url}}\">Fai clic qui per visitare la pagina</Link> dell'organizzazione per ulteriori informazioni su costi, opzioni di assistenza finanziaria e dettagli sulla copertura assicurativa.",
 		"cost-fees": "Assume un costo",
 		"cost-financial-assistance-available": "Assistenza finanziaria disponibile",
-		"cost-free": "Gratuito"
+		"cost-free": "Gratuito",
+		"cost-from": "Da {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "Costi determinati su una scala mobile",
+		"cost-sliding-scale_default": "Questo servizio ha tariffe decrescenti. L'importo pagato per i servizi viene adeguato in base al livello di reddito. Contatta direttamente l'organizzazione per ulteriori informazioni.",
+		"cost-sliding-scale_withUrl": "Questo servizio ha tariffe decrescenti. L'importo pagato per i servizi viene adeguato in base al livello di reddito. <Link href=\"{{url}}\">Fai clic qui per visitare la pagina dell'organizzazione per ulteriori informazioni.</Link>",
+		"cost-upTo": "A {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "Anzianɜ",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} e più vecchiə",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Requisiti di età",
+		"elig-age_error": "Specifica l'età minima, massima o un intervallo di età",
 		"other-describe": "Altro (descrizione testuale)",
 		"req-medical-insurance": "RICHIEDE l'assicurazione medica",
 		"req-photo-id": "RICHIEDE un documento d'identità con foto",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Leadership dell'Organizzazione",
 		"immigrant-led": "Guidati daɜ immigratɜ",
 		"lgbtq-led": "Guidato da persone LGBTQ+",
-		"trans-led": "Guidati da persone transgender"
+		"trans-led": "Guidati da persone transgender",
+		"women-led": "Guidato da donne"
 	},
 	"serviceaccess": {
 		"accessemail": "Istruzioni di accesso - E-mail",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Richiedentɜ asilo",
 		"bipoc-comm": "Comunità BIPOC",
+		"caregivers": "Comunità Di Assistenza",
 		"CATEGORYNAME": "Orientamento al servizio",
+		"disabled": "Comunità di persone con disabilità",
+		"elder": "Concentrato sugli anziani",
 		"gender-nc": "Non conforme al genere",
 		"hiv-comm": "Comunità HIV",
 		"immigrant-comm": "Comunità dɜ immigratɜ",
+		"incarcerated": "Comunità incarcerata",
 		"lgbtq-youth-focus": "Giovanɜ LGBTQ+",
 		"resettled-refugees": "Rifugiatɜ reinsediatɜ",
 		"spanish-speakers": "Persone che parlano spagnolo",
 		"trans-comm": "Comunità trans",
 		"trans-fem": "Donne trans/Trans femminile",
 		"trans-masc": "Uomini trans/Trans maschile",
-		"trans-youth-focus": "Giovanɜ trans"
+		"trans-youth-focus": "Giovanɜ trans",
+		"women": "Concentrato sulle donne"
 	},
 	"sys": {
-		"CATEGORYNAME": "Sistema"
+		"CATEGORYNAME": "Sistema",
+		"incompatible-info": "Informazioni incompatibili"
 	},
 	"tpop": {
 		"other": "Popolazione target - Altro"
@@ -147,6 +166,9 @@
 		"case-mananger": "Case manager",
 		"CATEGORYNAME": "Opzioni dəl fornitorə di servizi",
 		"community-org": "Volontariatə/personale presso un'organizzazione comunitaria",
+		"friend-family": "Non applicabile (Cerco per conto di amici/familiari)",
+		"govt-agency": "Agenzia governativa",
+		"grassroots-direct": "Organizzazione di servizi diretti di base",
 		"healthcare": "Operatorə sanitariə",
 		"lawyer": "Avvocatə",
 		"other": "Altro (specificare)",

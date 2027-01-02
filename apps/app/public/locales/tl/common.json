@@ -63,7 +63,10 @@
 		"subject": "Kumpirmahin ang iyong account"
 	},
 	"confirm-modal": {
-		"delete-list": "Do you want to delete this list?"
+		"delete-list": "Do you want to delete this list?",
+		"delete-organization": "Do you want to delete this organization? Its locations and services will also be hidden.",
+		"delete-location": "Do you want to delete this location?",
+		"delete-service": "Do you want to delete this service?"
 	},
 	"connect": "Kumonekta",
 	"contact": "Makipag-ugnay",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "Ipasok ang email address...",
 	"enter-password-placeholder": "Ipasok ang password...",
 	"enter-review": "Ipasok ang iyong pagsusuri...",
+	"error-generic": "Something went wrong, please try again.",
 	"errors": {
 		"401-title": "Dapat naka-log in ka para magawa iyon.",
 		"403-body": "Wala kang pahintulot na i-access ang pahinang ito. Kung sa tingin mo ay naabot mo ang pahinang ito sa pagkakamali, mangyaring makipag-ugnayan sa iyong superbisor.",
@@ -509,6 +513,7 @@
 		"email": "Email",
 		"home": "Tahanan",
 		"hours": "Oras",
+		"language": "Language",
 		"location": "Lokasyon",
 		"more": "higit pa",
 		"more-info": "Karagdagang informasiyon",

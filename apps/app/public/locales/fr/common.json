@@ -63,7 +63,10 @@
 		"subject": "Confirmer votre compte"
 	},
 	"confirm-modal": {
-		"delete-list": "Voulez-vous supprimer cette liste ?"
+		"delete-list": "Voulez-vous supprimer cette liste ?",
+		"delete-organization": "Voulez-vous supprimer cette organisation ? Ses emplacements et services seront également cachés.",
+		"delete-location": "Voulez-vous supprimer cet emplacement ?",
+		"delete-service": "Voulez-vous supprimer ce service ?"
 	},
 	"connect": "Se connecter",
 	"contact": "Contacter",
@@ -117,6 +120,7 @@
 	"enter-email-placeholder": "Entrer une adresse email...",
 	"enter-password-placeholder": "Entrer le mot de passe...",
 	"enter-review": "Entrer votre avis...",
+	"error-generic": "Une erreur s'est produite, veuillez réessayer.",
 	"errors": {
 		"401-title": "Vous devez être connecté.e pour faire cela.",
 		"403-body": "Vous n'êtes pas autorisé.e à accéder à cette page. Si vous pensez avoir atteint cette page par erreur, veuillez contacter votre superviseur.",
@@ -509,6 +513,7 @@
 		"email": "Courriel",
 		"home": "Page d'accueil",
 		"hours": "Heures",
+		"language": "Langue",
 		"location": "Localisation",
 		"more": "plus",
 		"more-info": "En savoir plus",

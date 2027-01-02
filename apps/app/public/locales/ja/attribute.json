@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "公共交通機関/特定の道順",
 		"has-confidentiality-policy": "機密保持方針があるもの",
 		"offers-remote-services": "リモート",
+		"private-practice": "個人的な練習",
+		"religiously-affiliated": "宗教に関係している",
 		"time-walk-in": "事前予約なしでの受け入れ時間あり",
 		"wheelchair-accessible_true": "利用可能な",
 		"wheelchair-accessible_false": "アクセス不可",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "料金",
+		"cost-accepts-insurance": "このサービスは保険を受け入れます",
+		"cost-accepts-insurance_default": "このサービスは保険を受け入れます。費用、資金援助のオプション、保険の適用範囲の詳細については、組織に直接お問い合わせください。",
+		"cost-accepts-insurance_withUrl": "このサービスは保険を受け入れます。費用、資金援助オプション、保険適用範囲の詳細については、<Link href=\"{{url}}\">こちらをクリックして</Link>組織のページをご覧ください。",
 		"cost-fees": "費用が発生する",
 		"cost-financial-assistance-available": "資金援助が利用可能です",
-		"cost-free": "無料"
+		"cost-free": "無料",
+		"cost-from": "{{price}} から",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "コストはスライディングスケールで決定",
+		"cost-sliding-scale_default": "このサービスにはスライディングスケールの料金がかかります。サービスに支払う金額は、収入レベルに応じて調整されます。詳細については、組織に直接お問い合わせください。",
+		"cost-sliding-scale_withUrl": "このサービスにスライディングスケールの料金がかかります。サービスに支払う金額は、収入レベルに応じて調整されます。<Link href=\"{{url}}\">こちらをクリックして、</Link>組織のページにアクセスしてください。",
+		"cost-upTo": "{{price}} まで"
 	},
 	"crisis-support-community": {
 		"elders": "高齢者",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} 超過",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "対象年齢",
+		"elig-age_error": "最小、最大、または年齢の範囲を指定してください",
 		"other-describe": "その他 (自由記述)",
 		"req-medical-insurance": "医療保険が必要なもの",
 		"req-photo-id": "写真付き身分証明書が必要なもの",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "組織リーダーシップ",
 		"immigrant-led": "移民主導",
 		"lgbtq-led": "LGBTQ+ LED表示",
-		"trans-led": "トランスジェンダー主導"
+		"trans-led": "トランスジェンダー主導",
+		"women-led": "女性主導"
 	},
 	"serviceaccess": {
 		"accessemail": "アクセス方法-電子メール",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "亡命希望者",
 		"bipoc-comm": "BIPOC（黒人、先住民、有色人種）コミュニティ",
+		"caregivers": "介護者コミュニティ",
 		"CATEGORYNAME": "サービスの対象者",
+		"disabled": "障がい者コミュニティ",
+		"elder": "老人の対象者",
 		"gender-nc": "ジェンダーノンコンフォーミング",
 		"hiv-comm": "HIVコミュニティ",
 		"immigrant-comm": "移民コミュニティ",
+		"incarcerated": "投獄された人々のコミュニティ",
 		"lgbtq-youth-focus": "LGBTQ+ の若者",
 		"resettled-refugees": "再定住した難民",
 		"spanish-speakers": "スペイン語話者",
 		"trans-comm": "トランスコミュニティ",
 		"trans-fem": "トランス女性/トランスフェミニン",
 		"trans-masc": "トランス男性/トランスマスキュリン",
-		"trans-youth-focus": "トランスジェンダーの若者"
+		"trans-youth-focus": "トランスジェンダーの若者",
+		"women": "女性に対象者"
 	},
 	"sys": {
-		"CATEGORYNAME": "システム"
+		"CATEGORYNAME": "システム",
+		"incompatible-info": "互換性のない情報"
 	},
 	"tpop": {
 		"other": "対象人口 ・ ほかの"
@@ -147,6 +166,9 @@
 		"case-mananger": "福祉相談員",
 		"CATEGORYNAME": "サービス提供者の選択肢",
 		"community-org": "コミュニティ組織のボランティア/スタッフ",
+		"friend-family": "該当なし (友人か家人のために)",
+		"govt-agency": "政府機関",
+		"grassroots-direct": "グラスルーツ直航組織",
 		"healthcare": "医療従事者",
 		"lawyer": "弁護士",
 		"other": "その他 (具体的に記入してください)",

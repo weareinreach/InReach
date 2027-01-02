@@ -6,6 +6,8 @@
 		"geo-public-transit-description": "Usafiri wa umma/maelekezo maalum",
 		"has-confidentiality-policy": "Ina Sera ya Usiri",
 		"offers-remote-services": "Remote",
+		"private-practice": "Mazoezi ya Kibinafsi",
+		"religiously-affiliated": "Ni uhusiano wa kidini",
 		"time-walk-in": "Ina Masaa ya Kutembea",
 		"wheelchair-accessible_true": "Inapatikana",
 		"wheelchair-accessible_false": "Haipatikani",
@@ -66,9 +68,18 @@
 	},
 	"cost": {
 		"CATEGORYNAME": "Gharama",
+		"cost-accepts-insurance": "Huduma hii inakubali bima",
+		"cost-accepts-insurance_default": "Huduma hii inakubali bima. Wasiliana na shirika moja kwa moja kwa maelezo zaidi kuhusu gharama, chaguo za usaidizi wa kifedha na maelezo ya bima.",
+		"cost-accepts-insurance_withUrl": "Huduma hii inakubali bima. <Link href=\"{{url}}\">Bofya hapa ili kutembelea ukurasa wa shirika</Link> kwa maelezo zaidi kuhusu gharama, chaguo za usaidizi wa kifedha na maelezo ya bima.",
 		"cost-fees": "Inapata gharama",
 		"cost-financial-assistance-available": "Financial assistance available",
-		"cost-free": "Bure ya gharama"
+		"cost-free": "Bure ya gharama",
+		"cost-from": "From {{price}}",
+		"cost-range": "{{price}}",
+		"cost-sliding-scale": "Gharama zilizoamuliwa kwa mizani ya kuteleza",
+		"cost-sliding-scale_default": "Huduma hii ina ada za mizani ya kuteleza. Kiasi unacholipa kwa huduma hurekebishwa kulingana na kiwango cha mapato yako. Wasiliana na shirika moja kwa moja kwa maelezo zaidi.",
+		"cost-sliding-scale_withUrl": "Huduma hii ina ada za mizani ya kuteleza. Kiasi unacholipa kwa huduma hurekebishwa kulingana na kiwango cha mapato yako. <Link href=\"{{url}}\">Bofya hapa ili kutembelea ukurasa wa shirika kwa maelezo zaidi.</Link>",
+		"cost-upTo": "Up to {{price}}"
 	},
 	"crisis-support-community": {
 		"elders": "Wazee",
@@ -80,6 +91,7 @@
 		"elig-age_min": "{{min}} na zaidi",
 		"elig-age_range": "{{min}} - {{max}}",
 		"elig-age": "Kustahiki umri",
+		"elig-age_error": "Please specify min, max, or an age range",
 		"other-describe": "Nyingine (maelezo ya maandishi ya bure)",
 		"req-medical-insurance": "Inahitaji bima ya matibabu",
 		"req-photo-id": "Inahitaji kitambulisho cha picha",
@@ -101,7 +113,8 @@
 		"CATEGORYNAME": "Uongozi wa Shirika",
 		"immigrant-led": "Wakiongozwa na wahamiaji",
 		"lgbtq-led": "LGBTQ+ Inayoongozwa",
-		"trans-led": "Transgender inayoongozwa"
+		"trans-led": "Transgender inayoongozwa",
+		"women-led": "Wanawake wakiongozwa"
 	},
 	"serviceaccess": {
 		"accessemail": "Maagizo ya Ufikiaji - Barua pepe",
@@ -118,20 +131,26 @@
 	"srvfocus": {
 		"asylum-seekers": "Wanaotafuta hifadhi",
 		"bipoc-comm": "Jumuiya ya BIPOC",
+		"caregivers": "Jumuiya ya walezi",
 		"CATEGORYNAME": "Kuzingatia Huduma",
+		"disabled": "Jumuiya ya Walemavu",
+		"elder": "Kuzingatia Wazee",
 		"gender-nc": "Jinsia Yasiyo ya Kufanana",
 		"hiv-comm": "Jumuiya ya VVU",
 		"immigrant-comm": "Jumuiya ya Wahamiaji",
+		"incarcerated": "Jumuiya ya wafungwa",
 		"lgbtq-youth-focus": "LGBTQ+Vijana",
 		"resettled-refugees": "Wakimbizi waliohamishwa",
 		"spanish-speakers": "Spika za Kihispania",
 		"trans-comm": "Jumuiya ya Trans",
 		"trans-fem": "Trans Wanawake/Trans Wanawake",
 		"trans-masc": "Wanaume wa Trans/Trans Kiume",
-		"trans-youth-focus": "Vijana wa Trans"
+		"trans-youth-focus": "Vijana wa Trans",
+		"women": "Kuzingatia Wanawake"
 	},
 	"sys": {
-		"CATEGORYNAME": "System"
+		"CATEGORYNAME": "System",
+		"incompatible-info": "Taarifa zisizokubaliana"
 	},
 	"tpop": {
 		"other": "Idadi Lengwa - Nyingine"
@@ -147,6 +166,9 @@
 		"case-mananger": "Meneja wa kesi",
 		"CATEGORYNAME": "Chaguzi za Mtoaji wa Huduma",
 		"community-org": "Kujitolea/wafanyakazi katika shirika la jamii",
+		"friend-family": "N/A (Kuangalia kwa niaba ya marafiki/familia)",
+		"govt-agency": "Wakala wa serikali",
+		"grassroots-direct": "Shirika la Huduma ya Moja kwa Moja ya Grasroots",
 		"healthcare": "Mtoaji wa huduma ya afya",
 		"lawyer": "Mwanasheria",
 		"other": "Nyingine (tafadhali taja)",
